@@ -8,6 +8,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/customvalidator"
 	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
+	"github.com/G-Core/terraform-provider-gcore/internal/userdata"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -212,10 +213,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"user_data": schema.StringAttribute{
-						Description:   "Optional custom user data (Base64-encoded)",
+						Description:   "Cloud-init user data as plain text; the provider base64-encodes it for the API. A base64-encoded value is still accepted but deprecated.",
 						Computed:      true,
 						Optional:      true,
-						PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+						PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), userdata.KeepPriorIfEquivalent()},
 					},
 				},
 				PlanModifiers: []planmodifier.Object{planmodifiers.RequiresReplaceOnConfigChange("credentials", "user_data")},

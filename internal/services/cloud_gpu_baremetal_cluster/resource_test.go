@@ -2,7 +2,6 @@ package cloud_gpu_baremetal_cluster_test
 
 import (
 	"context"
-	"encoding/base64"
 	"fmt"
 	"os"
 	"regexp"
@@ -175,7 +174,7 @@ func TestAccCloudGPUBaremetalCluster_userData(t *testing.T) {
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_gpu_baremetal_cluster.test",
 						tfjsonpath.New("servers_settings").AtMapKey("user_data"),
-						knownvalue.StringExact(base64.StdEncoding.EncodeToString([]byte("#!/bin/bash\necho initial\n")))),
+						knownvalue.StringExact("#!/bin/bash\necho initial\n")),
 					compareIDSame.AddStateValue(
 						"gcore_cloud_gpu_baremetal_cluster.test",
 						tfjsonpath.New("id"),
@@ -187,7 +186,7 @@ func TestAccCloudGPUBaremetalCluster_userData(t *testing.T) {
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_gpu_baremetal_cluster.test",
 						tfjsonpath.New("servers_settings").AtMapKey("user_data"),
-						knownvalue.StringExact(base64.StdEncoding.EncodeToString([]byte("#!/bin/bash\necho updated\n")))),
+						knownvalue.StringExact("#!/bin/bash\necho updated\n")),
 					compareIDSame.AddStateValue(
 						"gcore_cloud_gpu_baremetal_cluster.test",
 						tfjsonpath.New("id"),
@@ -302,8 +301,8 @@ resource "gcore_cloud_gpu_baremetal_cluster" "test" {
 }
 
 // testAccCloudGPUBaremetalClusterConfigWithUserData mirrors
-// testAccCloudGPUBaremetalClusterConfig with a user_data script. The attribute carries the
-// Base64-encoded script, matching what Read writes back into state.
+// testAccCloudGPUBaremetalClusterConfig with a plain-text user_data script; the provider
+// base64-encodes it for the API.
 func testAccCloudGPUBaremetalClusterConfigWithUserData(name, userData string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_gpu_baremetal_cluster" "test" {
@@ -325,7 +324,7 @@ resource "gcore_cloud_gpu_baremetal_cluster" "test" {
     user_data = %[7]q
   }
 }`, acctest.ProjectID(), acctest.RegionID(), name, gpuBmFlavor(), gpuBmImageID(), gpuBmSSHKey(),
-		base64.StdEncoding.EncodeToString([]byte(userData)))
+		userData)
 }
 
 // Synthetic IDs for the plan-only validation cases. These must be literals, not

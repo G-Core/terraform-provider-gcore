@@ -4,7 +4,6 @@ package cloud_gpu_baremetal_cluster
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -19,6 +18,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/customvalidator"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
+	"github.com/G-Core/terraform-provider-gcore/internal/userdata"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -94,7 +94,11 @@ func (r *CloudGPUBaremetalClusterResource) Create(ctx context.Context, req resou
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
+	// The API takes user_data base64-encoded; state keeps the configured form.
+	plainUserData := data.ServersSettings.UserData
+	data.ServersSettings.UserData = userdata.ForAPI(plainUserData)
 	dataBytes, err := data.MarshalJSON()
+	data.ServersSettings.UserData = plainUserData
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
@@ -476,11 +480,9 @@ func (r *CloudGPUBaremetalClusterResource) ImportState(ctx context.Context, req 
 			data.Tags = tags
 		}
 
-		// user_data: API returns plain text, but users send base64 encoded.
-		// Encode the API response so state matches what config would produce.
+		// user_data: the API returns plain text, as state holds it.
 		if rawResponse.ServersSettings.UserData != "" && data.ServersSettings != nil {
-			encoded := base64.StdEncoding.EncodeToString([]byte(rawResponse.ServersSettings.UserData))
-			data.ServersSettings.UserData = types.StringValue(encoded)
+			data.ServersSettings.UserData = types.StringValue(rawResponse.ServersSettings.UserData)
 		}
 
 		// credentials: API returns ssh_key_name and username at servers_settings level,
@@ -503,10 +505,43 @@ func (r *CloudGPUBaremetalClusterResource) ImportState(ctx context.Context, req 
 }
 
 func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	// No validation needed on create or destroy.
-	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+	if req.Plan.Raw.IsNull() {
 		return
 	}
+
+	// user_data diagnostics also run on create.
+	replaces := !req.State.Raw.IsNull() && planReplacesCluster(ctx, req.Plan, req.State, req.Config)
+	config, prior := types.StringNull(), types.StringNull()
+	if req.Config.Schema != nil && !req.Config.Raw.IsNull() {
+		var configSettings types.Object
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("servers_settings"), &configSettings)...)
+		if s := stringAt(configSettings, "user_data"); !s.IsUnknown() {
+			config = s
+		}
+	}
+	planned := rebuildTriggersOf(ctx, req.Plan)
+	// sent is what reaches the API: Create and a re-image send the planned
+	// value, which is the masked one when it was kept from state. On a replace
+	// core plans Create again from the configuration with no prior state, and
+	// that is what gets sent. An unknown trigger is checked by the plan core
+	// makes at apply time, with known values, before Update runs.
+	sent := planned.userData
+	var priorTriggers rebuildTriggers
+	if !req.State.Raw.IsNull() {
+		priorTriggers = rebuildTriggersOf(ctx, req.State)
+		prior = priorTriggers.userData
+		switch {
+		case replaces:
+			sent = config
+		case rebuildsOnApply(planned, priorTriggers) != rebuildYes:
+			sent = types.StringNull()
+		}
+	}
+	resp.Diagnostics.Append(userdata.PlanDiagnostics(config, planned.userData, prior, sent)...)
+	if req.State.Raw.IsNull() || resp.Diagnostics.HasError() {
+		return
+	}
+	userdata.SuppressFormOnlyChange(config, planned.userData, prior, req, resp)
 
 	// Fetch only servers_settings as framework Objects instead of decoding
 	// the whole model: the model uses plain Go slices (e.g. interfaces),
@@ -521,7 +556,7 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 	// On a plan that replaces the cluster, Create runs instead of Update:
 	// nothing below applies, and a new cluster may be built with any
 	// credentials or none. See planReplacesCluster in rebuild.go.
-	if planReplacesCluster(ctx, req.Plan, req.State, req.Config) {
+	if replaces {
 		return
 	}
 
@@ -538,15 +573,12 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 	}
 
 	// Re-image warning and key-removal guard; see rebuild.go.
-	planned := rebuildTriggersOf(ctx, req.Plan)
-	prior := rebuildTriggersOf(ctx, req.State)
-
-	if sshKeyRemoved(planned, prior) {
+	if sshKeyRemoved(planned, priorTriggers) {
 		resp.Diagnostics.Append(planTimeWarning(sshKeyRemovalError()))
 		return
 	}
 
-	if rebuildsOnApply(planned, prior) != rebuildNo {
+	if rebuildsOnApply(planned, priorTriggers) != rebuildNo {
 		resp.Diagnostics.Append(rebuildWarning())
 	}
 }

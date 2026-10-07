@@ -698,8 +698,8 @@ func TestApplyTriggerPayloadUsesPlannedValues(t *testing.T) {
 	if got := params.ServersSettings.Credentials.SSHKeyName.Value; got != "key-planned" {
 		t.Errorf("ssh_key_name: expected the planned value, got %q", got)
 	}
-	if got := params.ServersSettings.UserData.Value; got != "ud-planned" {
-		t.Errorf("user_data: expected the planned value, got %q", got)
+	if got := params.ServersSettings.UserData.Value; got != "dWQtcGxhbm5lZA==" {
+		t.Errorf("user_data: expected the planned value base64-encoded, got %q", got)
 	}
 
 	// image_id rides on imageChanged, the other two do not.

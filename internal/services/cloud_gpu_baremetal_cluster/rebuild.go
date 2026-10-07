@@ -7,6 +7,7 @@ import (
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
+	"github.com/G-Core/terraform-provider-gcore/internal/userdata"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -220,11 +221,9 @@ func sshKeyRemoved(planned, prior rebuildTriggers) bool {
 // the credential guards do not apply, since a new cluster can be built with
 // any credentials or none.
 //
-// The attribute modifiers run first and record their answer in the
-// framework's own response; the resource's ModifyPlan is handed a separate,
-// empty RequiresReplace. So the rules are re-derived here from the values the
-// modifiers compared. TestReplacementRulesMatchSchema fails if a modifier is
-// added, dropped or changed by codegen.
+// The rules are re-derived by planmodifiers.GPUClusterReplaced.
+// TestReplacementRulesMatchSchema fails if a modifier is added, dropped or
+// changed by codegen.
 //
 // A `terraform plan -replace=ADDR` or a replace_triggered_by is resolved by
 // core after this returns and never reaches the provider, so it is not
@@ -232,46 +231,7 @@ func sshKeyRemoved(planned, prior rebuildTriggers) bool {
 // replacement never runs, is the real stop) and the re-image warning may still
 // fire. The diagnostics and docs say so rather than assert an action.
 func planReplacesCluster(ctx context.Context, plan tfsdk.Plan, state tfsdk.State, config tfsdk.Config) bool {
-	// Without a config there is nothing to compare for the config-driven rules,
-	// and the test harness builds requests without one.
-	haveConfig := config.Schema != nil && !config.Raw.IsNull()
-
-	// flavor: RequiresReplace - the modifier's rule is !plan.Equal(state), and
-	// an unknown planned value counts as a change, the same way core treats an
-	// unknown on a replace path.
-	var planFlavor, stateFlavor types.String
-	if !plan.GetAttribute(ctx, path.Root("flavor"), &planFlavor).HasError() &&
-		!state.GetAttribute(ctx, path.Root("flavor"), &stateFlavor).HasError() &&
-		!planFlavor.Equal(stateFlavor) {
-		return true
-	}
-
-	// project_id, region_id: RequiresReplaceIfConfigured - a change while the
-	// attribute is set in the configuration.
-	if haveConfig {
-		for _, name := range []string{"project_id", "region_id"} {
-			var configVal, planVal, stateVal types.Int64
-			if config.GetAttribute(ctx, path.Root(name), &configVal).HasError() ||
-				plan.GetAttribute(ctx, path.Root(name), &planVal).HasError() ||
-				state.GetAttribute(ctx, path.Root(name), &stateVal).HasError() {
-				continue
-			}
-			if !configVal.IsNull() && !planVal.Equal(stateVal) {
-				return true
-			}
-		}
-
-		// servers_settings: RequiresReplaceOnConfigChange, ignoring the two
-		// fields that are applied by a re-image instead.
-		var configSettings, stateSettings types.Object
-		if !config.GetAttribute(ctx, path.Root("servers_settings"), &configSettings).HasError() &&
-			!state.GetAttribute(ctx, path.Root("servers_settings"), &stateSettings).HasError() &&
-			planmodifiers.ConfigChangedFromState(configSettings, stateSettings, serversSettingsReplaceIgnore...) {
-			return true
-		}
-	}
-
-	return false
+	return planmodifiers.GPUClusterReplaced(ctx, plan, state, config, serversSettingsReplaceIgnore...)
 }
 
 // serversSettingsReplaceIgnore is the ignore list handed to
@@ -284,7 +244,8 @@ var serversSettingsReplaceIgnore = []string{"credentials", "user_data"}
 // PATCH from the planned values, never from the model: by the time the
 // settings PATCH is built, earlier branches have folded API responses into
 // the model, and UnmarshalComputed does not honour user_data's no_refresh tag,
-// so the model can carry the API's user_data where the plan had none.
+// so the model can carry the API's user_data where the plan had none. user_data
+// is plain text in the plan and base64 on the wire.
 func applyTriggerPayload(params *cloud.GPUBaremetalClusterUpdateParams, planned rebuildTriggers, imageChanged bool) {
 	if imageChanged {
 		params.ImageID = param.NewOpt(planned.imageID.ValueString())
@@ -293,7 +254,7 @@ func applyTriggerPayload(params *cloud.GPUBaremetalClusterUpdateParams, planned 
 		params.ServersSettings.Credentials.SSHKeyName = param.NewOpt(planned.sshKeyName.ValueString())
 	}
 	if !planned.userData.IsNull() && !planned.userData.IsUnknown() {
-		params.ServersSettings.UserData = param.NewOpt(planned.userData.ValueString())
+		params.ServersSettings.UserData = param.NewOpt(userdata.ForAPI(planned.userData).ValueString())
 	}
 }
 

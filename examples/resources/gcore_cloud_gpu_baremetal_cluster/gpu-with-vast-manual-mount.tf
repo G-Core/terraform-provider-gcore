@@ -42,7 +42,7 @@ resource "gcore_cloud_gpu_baremetal_cluster" "gpu_cluster" {
       id         = gcore_cloud_file_share.vast.id
       mount_path = "/mnt/vast"
     }]
-    user_data = base64encode(<<-EOT
+    user_data = <<-EOT
       #cloud-config
       runcmd:
         - mkdir -p /mnt/vast
@@ -50,7 +50,6 @@ resource "gcore_cloud_gpu_baremetal_cluster" "gpu_cluster" {
         - apt-get install -y nfs-common
         - mount -o vers=3,nconnect=56,remoteports=dns,spread_reads,spread_writes,noextend ${data.gcore_cloud_file_share.vast.connection_point} /mnt/vast
     EOT
-    )
   }
 
   tags = {

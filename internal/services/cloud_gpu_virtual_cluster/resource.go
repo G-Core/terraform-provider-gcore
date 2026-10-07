@@ -4,7 +4,6 @@ package cloud_gpu_virtual_cluster
 
 import (
 	"context"
-	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -19,6 +18,8 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/customvalidator"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
+	"github.com/G-Core/terraform-provider-gcore/internal/userdata"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -92,7 +93,11 @@ func (r *CloudGPUVirtualClusterResource) Create(ctx context.Context, req resourc
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
+	// The API takes user_data base64-encoded; state keeps the configured form.
+	plainUserData := data.ServersSettings.UserData
+	data.ServersSettings.UserData = userdata.ForAPI(plainUserData)
 	dataBytes, err := data.MarshalJSON()
+	data.ServersSettings.UserData = plainUserData
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
@@ -396,11 +401,9 @@ func (r *CloudGPUVirtualClusterResource) ImportState(ctx context.Context, req re
 			}
 		}
 
-		// user_data: API returns plain text, but users send base64 encoded.
-		// Encode the API response so state matches what config would produce.
+		// user_data: the API returns plain text, as state holds it.
 		if rawResponse.ServersSettings.UserData != "" && data.ServersSettings != nil {
-			encoded := base64.StdEncoding.EncodeToString([]byte(rawResponse.ServersSettings.UserData))
-			data.ServersSettings.UserData = types.StringValue(encoded)
+			data.ServersSettings.UserData = types.StringValue(rawResponse.ServersSettings.UserData)
 		}
 
 		// credentials: API returns ssh_key_name and username at servers_settings level,
@@ -419,6 +422,31 @@ func (r *CloudGPUVirtualClusterResource) ImportState(ctx context.Context, req re
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudGPUVirtualClusterResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
-
+func (r *CloudGPUVirtualClusterResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+	userDataPath := path.Root("servers_settings").AtName("user_data")
+	config, planned, prior := types.StringNull(), types.StringNull(), types.StringNull()
+	if req.Config.Schema != nil {
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, userDataPath, &config)...)
+	}
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, userDataPath, &planned)...)
+	if !req.State.Raw.IsNull() {
+		resp.Diagnostics.Append(req.State.GetAttribute(ctx, userDataPath, &prior)...)
+	}
+	// sent is what reaches the API: Create sends the planned value. A user_data
+	// change, or another attribute, replaces the cluster; core then plans
+	// Create again from the configuration, and that is what gets sent.
+	sent := planned
+	if !req.State.Raw.IsNull() {
+		sent = types.StringNull()
+		if !planned.Equal(prior) || planmodifiers.GPUClusterReplaced(ctx, req.Plan, req.State, req.Config, "credentials.password_wo", "user_data") {
+			sent = config
+		}
+	}
+	resp.Diagnostics.Append(userdata.PlanDiagnostics(config, planned, prior, sent)...)
+	if !resp.Diagnostics.HasError() && !req.State.Raw.IsNull() {
+		userdata.SuppressFormOnlyChange(config, planned, prior, req, resp)
+	}
 }

@@ -63,6 +63,62 @@ API has no operation that takes a key away from running servers. Changing `usern
 the cluster is replaced (`terraform plan -replace`, `replace_triggered_by`, or a change to an
 attribute that forces replacement). Otherwise keep the previous values in the configuration.
 
+## User data
+
+User data is plain text: write the cloud-init document directly, with a heredoc or
+`yamlencode()`, and the provider base64-encodes it for the API.
+
+```terraform
+servers_settings = {
+  # ...
+  user_data = <<-EOT
+    #cloud-config
+    runcmd:
+      - echo hello > /tmp/hello
+  EOT
+}
+```
+
+```terraform
+servers_settings = {
+  # ...
+  user_data = join("\n", ["#cloud-config", yamlencode({
+    packages = ["nfs-common"]
+    runcmd   = ["mkdir -p /mnt/data"]
+  })])
+}
+```
+
+~> **Breaking change:** earlier versions took a base64-encoded value. Remove `base64encode()` from
+the configuration. A base64-encoded value still works: it is decoded, sent as before, and
+switching between the two forms plans no change, but every plan shows a deprecation warning
+until it is removed. State written by an earlier version keeps the base64 form until the value
+changes. Plan output now shows `user_data` as readable text; base64 never protected it.
+
+### Passwords in user data
+
+The API returns user data with the value of every `passwd:` and `password:` line replaced by
+`******`. After an import, state holds that masked text, and Terraform cannot tell whether the
+hidden values in your configuration match. When the configuration differs from state only in
+those lines, the plan keeps the imported value and shows a warning instead of re-imaging every
+server: changes to those lines are not detected on that cluster. To rebuild with the configured
+values on purpose, change another part of `user_data`.
+
+While state holds the masked text, a re-image for another reason (an `image_id` or `ssh_key_name`
+change) sends the planned `user_data`, which is that masked text when the configuration differs
+from it only in the hidden lines, and a replacement sends the configured `user_data` to the new
+cluster. If the value sent still has a `******` password, the plan fails rather than set that as
+the password. Under `lifecycle { ignore_changes = [servers_settings.user_data] }`, which hands
+Terraform the masked state value, put the real `user_data` in the configuration without
+`ignore_changes` for that apply; for a re-image, also change another part of `user_data` so the
+configured value is planned and sent. Removing the password lines instead re-images the servers
+without those passwords.
+
+The provider also warns at plan time when `user_data` has a `passwd:` or `password:` line. Prefer
+SSH keys with `lock_passwd: true`, or `hashed_passwd`, which the API does not mask, so it imports
+cleanly. `servers_settings.credentials.password_wo` also works, in place of `user_data`: the two
+are mutually exclusive.
+
 {{ .SchemaMarkdown | trimspace }}
 
 {{ if .HasImport }}
