@@ -186,3 +186,25 @@ Import is supported using the following syntax:
 $ terraform import gcore_cloud_gpu_virtual_cluster.example '<project_id>/<region_id>/<cluster_id>'
 ```
 
+### Importing a cluster that uses a password
+
+The API never returns the password, and `password_wo_version` is a counter kept only by the
+provider, so an imported cluster has no version in state. Describe its credentials with
+`username` and `password_wo` only, and leave `password_wo_version` out:
+
+```terraform
+credentials = {
+  username    = "ubuntu"
+  password_wo = var.cluster_password
+}
+```
+
+The next plan then shows no changes.
+
+~> **Adding `password_wo_version` later, or changing it, replaces the cluster** and deletes all
+of its volumes, as it does for a cluster created by Terraform.
+
+-> Without `password_wo_version`, changing `password_wo` has no effect: the password is sent only
+when the cluster is created, and the provider cannot see a write-only value change. The same
+applies to `gcore_cloud_instance`.
+

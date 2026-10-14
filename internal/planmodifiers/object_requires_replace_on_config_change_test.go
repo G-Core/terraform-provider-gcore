@@ -284,3 +284,36 @@ func TestRequiresReplaceOnConfigChange_IgnoreFields(t *testing.T) {
 		})
 	}
 }
+
+// A dotted ignore skips one nested leaf (a write-only value, null in state)
+// while its siblings still force replacement.
+func TestRequiresReplaceOnConfigChange_NestedIgnoreField(t *testing.T) {
+	t.Parallel()
+
+	credTypes := map[string]attr.Type{"username": types.StringType, "password_wo": types.StringType}
+	objTypes := map[string]attr.Type{"credentials": types.ObjectType{AttrTypes: credTypes}}
+	obj := func(username, password attr.Value) types.Object {
+		return types.ObjectValueMust(objTypes, map[string]attr.Value{
+			"credentials": types.ObjectValueMust(credTypes, map[string]attr.Value{"username": username, "password_wo": password}),
+		})
+	}
+	state := obj(types.StringValue("u"), types.StringNull())
+
+	for name, tc := range map[string]struct {
+		config         types.Object
+		expectsReplace bool
+	}{
+		"write-only value in config, null in state": {obj(types.StringValue("u"), types.StringValue("p")), false},
+		"sibling changed": {obj(types.StringValue("u2"), types.StringValue("p")), true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			req := planmodifier.ObjectRequest{Path: path.Root("s"), StateValue: state, ConfigValue: tc.config, PlanValue: tc.config}
+			resp := &planmodifier.ObjectResponse{PlanValue: tc.config}
+			planmodifiers.RequiresReplaceOnConfigChange("credentials.password_wo").PlanModifyObject(context.Background(), req, resp)
+			if resp.RequiresReplace != tc.expectsReplace {
+				t.Errorf("RequiresReplace = %v, want %v", resp.RequiresReplace, tc.expectsReplace)
+			}
+		})
+	}
+}

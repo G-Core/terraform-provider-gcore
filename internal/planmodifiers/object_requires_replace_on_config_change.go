@@ -2,6 +2,7 @@ package planmodifiers
 
 import (
 	"context"
+	"strings"
 
 	t "github.com/G-Core/terraform-provider-gcore/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -14,7 +15,9 @@ import (
 //
 // The optional ignoreFields parameter specifies top-level attribute names within
 // this object that should be excluded from the comparison (e.g. fields that are
-// updatable in-place and should not force replacement).
+// updatable in-place and should not force replacement). A dotted name such as
+// "credentials.password_wo" ignores one nested attribute; use it for write-only
+// leaves, which are always null in state and would otherwise always differ.
 //
 // This is useful for nested objects that contain both user-specified (Required/Optional)
 // and computed fields. Using the built-in RequiresReplace() would trigger replacement
@@ -78,8 +81,8 @@ func ConfigChangedFromState(configVal, stateVal attr.Value, ignoreFields ...stri
 // configValuesChangedFromState performs a deep comparison between config and state values,
 // only checking fields that are explicitly set in config (not null/unknown).
 // This allows computed fields in state to differ without triggering replacement.
-// The ignoreFields set contains top-level attribute names to skip during comparison;
-// it is only applied at the first level of recursion and passed as nil for deeper levels.
+// The ignoreFields set contains attribute names to skip during comparison; dotted
+// names are passed down to the named child object.
 func configValuesChangedFromState(configVal, stateVal attr.Value, ignoreFields map[string]struct{}) bool {
 	// If config value is null or unknown, consider it unchanged (computed field)
 	if configVal.IsNull() || configVal.IsUnknown() {
@@ -110,8 +113,8 @@ func configValuesChangedFromState(configVal, stateVal attr.Value, ignoreFields m
 					return true
 				}
 
-				// Don't propagate ignoreFields to deeper levels
-				if configValuesChangedFromState(configFieldVal, stateFieldVal, nil) {
+				// Only dotted ignores reach deeper levels
+				if configValuesChangedFromState(configFieldVal, stateFieldVal, nestedIgnoreFields(ignoreFields, field)) {
 					return true
 				}
 			}
@@ -138,4 +141,18 @@ func configValuesChangedFromState(configVal, stateVal attr.Value, ignoreFields m
 
 	// For primitive types, use direct comparison
 	return !configVal.Equal(stateVal)
+}
+
+// nestedIgnoreFields returns the ignore entries below field ("field.x" -> "x").
+func nestedIgnoreFields(ignoreFields map[string]struct{}, field string) map[string]struct{} {
+	var nested map[string]struct{}
+	for f := range ignoreFields {
+		if rest, ok := strings.CutPrefix(f, field+"."); ok {
+			if nested == nil {
+				nested = map[string]struct{}{}
+			}
+			nested[rest] = struct{}{}
+		}
+	}
+	return nested
 }

@@ -13,18 +13,19 @@ import (
 var _ validator.Object = CredentialsValidator{}
 
 // CredentialsValidator validates that either ssh_key_name is provided,
-// or both username and password_wo (with password_wo_version) are provided,
-// but not both authentication methods simultaneously.
+// or both username and password_wo are provided, but not both authentication
+// methods simultaneously. password_wo_version is optional: an imported cluster
+// has none in state, so requiring one would force a replace on the next plan.
 //
 // Used by both cloud_gpu_baremetal_cluster and cloud_gpu_virtual_cluster.
 type CredentialsValidator struct{}
 
 func (v CredentialsValidator) Description(_ context.Context) string {
-	return "validates that either ssh_key_name is provided, or both username and password_wo (with password_wo_version) are provided"
+	return "validates that either ssh_key_name is provided, or both username and password_wo are provided"
 }
 
 func (v CredentialsValidator) MarkdownDescription(_ context.Context) string {
-	return "validates that either ssh_key_name is provided, or both username and password_wo (with password_wo_version) are provided"
+	return "validates that either ssh_key_name is provided, or both username and password_wo are provided"
 }
 
 func (v CredentialsValidator) ValidateObject(_ context.Context, req validator.ObjectRequest, resp *validator.ObjectResponse) {
@@ -60,7 +61,6 @@ func checkCredentials(p path.Path, value basetypes.ObjectValue) diag.Diagnostics
 	passwordWoVersion := attrs["password_wo_version"]
 
 	known := func(v attr.Value) bool { return !v.IsNull() && !v.IsUnknown() }
-	unknown := func(v attr.Value) bool { return v.IsUnknown() }
 
 	hasSSHKey := known(sshKeyName)
 	hasUsername := known(username)
@@ -101,16 +101,7 @@ func checkCredentials(p path.Path, value basetypes.ObjectValue) diag.Diagnostics
 		diags.AddAttributeError(
 			p,
 			"Invalid credentials configuration",
-			"Either 'ssh_key_name' must be provided, or both 'username' and 'password_wo' (with 'password_wo_version') must be provided together.",
-		)
-	}
-
-	// Password without its version: decidable once the version is resolved.
-	if hasPasswordWo && !hasPasswordWoVersion && !unknown(passwordWoVersion) {
-		diags.AddAttributeError(
-			p,
-			"Missing password_wo_version",
-			"When using 'password_wo', you must also provide 'password_wo_version'. This field is used to track password changes since write-only fields are not stored in state.",
+			"Either 'ssh_key_name' must be provided, or both 'username' and 'password_wo' must be provided together.",
 		)
 	}
 
