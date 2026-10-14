@@ -125,10 +125,13 @@ func TestModifyPlanUserDataGuard(t *testing.T) {
 	}{
 		"masked-only change kept, warns": {config: udReal, planned: udMasked, prior: udMasked, want: "changes to lines the API hides are not detected"},
 		"ignore_changes keeps it quiet":  {config: udMasked, planned: udMasked, prior: udMasked},
-		"masked plus real edit errors":   {config: strings.Replace(udMasked, "hi", "bye", 1), planned: strings.Replace(udMasked, "hi", "bye", 1), prior: udMasked, wantError: true, want: "holds values the API hid"},
-		"other lines differ":             {config: strings.Replace(udReal, "hi", "bye", 1), planned: strings.Replace(udReal, "hi", "bye", 1), prior: udMasked, want: "has a password the API masks"},
-		"create warns":                   {config: udReal, planned: udReal, create: true, want: "has a password the API masks"},
-		"base64 config warns":            {config: b64(udPlain), planned: b64(udPlain), prior: b64(udPlain), want: "is base64-encoded"},
+		// A user_data change replaces the cluster: the create plan core makes
+		// next, from the same configuration, rejects the masked value.
+		"masked plus real edit defers":  {config: strings.Replace(udMasked, "hi", "bye", 1), planned: strings.Replace(udMasked, "hi", "bye", 1), prior: udMasked},
+		"masked value on create errors": {config: udMasked, planned: udMasked, create: true, wantError: true, want: "holds values the API hid"},
+		"other lines differ":            {config: strings.Replace(udReal, "hi", "bye", 1), planned: strings.Replace(udReal, "hi", "bye", 1), prior: udMasked, want: "has a password the API masks"},
+		"create warns":                  {config: udReal, planned: udReal, create: true, want: "has a password the API masks"},
+		"base64 config warns":           {config: b64(udPlain), planned: b64(udPlain), prior: b64(udPlain), want: "is base64-encoded"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -243,16 +246,19 @@ func withFlavor(raw tftypes.Value, flavor string) tftypes.Value {
 }
 
 // TestModifyPlanUserDataOnReplacement: when another attribute replaces the
-// cluster, core plans Create again from the configuration, so a masked-only
-// difference is not an error, but a masked value in the configuration (as
-// ignore_changes hands it over) would be sent to Create and is.
+// cluster, core plans Create again from the original configuration, and that
+// create plan checks the value sent. This plan reports no masked-value error,
+// even when its configuration holds the prior value (as ignore_changes hands
+// it over).
 func TestModifyPlanUserDataOnReplacement(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 	sch := ResourceSchema(ctx)
 	for name, tc := range map[string]struct{ config, planned, want string }{
 		"masked-only difference passes": {udReal, udMasked, ""},
-		"ignore_changes errors":         {udMasked, udMasked, "holds values the API hid"},
+		// Under ignore_changes this plan sees the prior (masked) value; core's
+		// create plan sees the original configuration and checks that instead.
+		"ignore_changes defers to create": {udMasked, udMasked, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()

@@ -53,19 +53,17 @@ replacement, since a `user_data` change replaces the cluster.
 
 ### Passwords in user data
 
-The API returns user data with the value of every `passwd:` and `password:` line replaced by
-`******`. After an import, state holds that masked text, and Terraform cannot tell whether the
+The API returns user data with the value of each line that starts (after indentation) with
+`passwd:` or `password:` replaced by `******`. After an import, state holds that masked text, and Terraform cannot tell whether the
 hidden values in your configuration match. When the configuration differs from state only in
 those lines, the plan keeps the imported value and shows a warning instead of replacing the
 cluster: changes to those lines are not detected on that cluster. To rebuild with the configured
 values on purpose, change another part of `user_data`.
 
 While state holds the masked text, a replacement for another reason sends the configured
-`user_data` to the new cluster. If the value sent still has a `******` password, the plan fails
-rather than set that as the password. This happens under
-`lifecycle { ignore_changes = [servers_settings.user_data] }`, which hands Terraform the masked
-state value. Put the real `user_data` in the configuration, without `ignore_changes` on it, for
-that apply.
+`user_data` to the new cluster, also under
+`lifecycle { ignore_changes = [servers_settings.user_data] }`. If the configured value itself
+still has a `******` password, the plan fails rather than set that as the password.
 
 The provider also warns at plan time when `user_data` has a `passwd:` or `password:` line. Prefer
 SSH keys with `lock_passwd: true`, or `hashed_passwd`, which the API does not mask, so it imports

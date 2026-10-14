@@ -522,9 +522,10 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 	planned := rebuildTriggersOf(ctx, req.Plan)
 	// sent is what reaches the API: Create and a re-image send the planned
 	// value, which is the masked one when it was kept from state. On a replace
-	// core plans Create again from the configuration with no prior state, and
-	// that is what gets sent. An unknown trigger is checked by the plan core
-	// makes at apply time, with known values, before Update runs.
+	// core plans Create again from the original configuration (without
+	// ignore_changes) and no prior state, and that plan checks what gets sent.
+	// An unknown trigger is checked by the plan core makes at apply time, with
+	// known values, before Update runs.
 	sent := planned.userData
 	var priorTriggers rebuildTriggers
 	if !req.State.Raw.IsNull() {
@@ -532,7 +533,7 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 		prior = priorTriggers.userData
 		switch {
 		case replaces:
-			sent = config
+			sent = types.StringUnknown()
 		case rebuildsOnApply(planned, priorTriggers) != rebuildYes:
 			sent = types.StringNull()
 		}

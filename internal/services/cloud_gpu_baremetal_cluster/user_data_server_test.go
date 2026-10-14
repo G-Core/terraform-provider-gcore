@@ -228,7 +228,9 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 		wantUserData string
 		wantDiag     string // substring of the joined summaries; "" means none
 		wantErr      bool
-		// The create call core makes on a replace.
+		// The create call core makes on a replace, and its configuration when
+		// ignore_changes changed this one.
+		createConfig               *spec
 		createUserData, createDiag string
 		createErr                  bool
 	}{
@@ -255,7 +257,12 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 		// create call plans and sends the configured (real) value.
 		"flavor change sends real values": {prior: imported, config: spec{"f2", "img-a", "k1", udReal}, wantReplace: true, wantUserData: udMasked,
 			createUserData: udReal, createDiag: password},
-		"ignore_changes + flavor change errors": {prior: imported, config: spec{"f2", "img-a", "k1", udMasked}, wantReplace: true, wantDiag: sendErr, wantErr: true,
+		// ignore_changes hands this plan the prior value as config; core plans
+		// the create from the original configuration, which holds real values.
+		"ignore_changes + flavor change sends real values": {prior: imported, config: spec{"f2", "img-a", "k1", udMasked}, wantReplace: true, wantUserData: udMasked,
+			createConfig: &spec{"f2", "img-a", "k1", udReal}, createUserData: udReal, createDiag: password},
+		// A masked value in the configuration itself is rejected by the create.
+		"masked config + flavor change errors": {prior: imported, config: spec{"f2", "img-a", "k1", udMasked}, wantReplace: true, wantUserData: udMasked,
 			createUserData: udMasked, createDiag: sendErr, createErr: true},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -279,7 +286,11 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 				if len(resp.RequiresReplace) == 0 && !tc.wantErr {
 					t.Errorf("expected a replace")
 				}
-				cresp, cplanned := planChange(t, tftypes.NewValue(tc.prior.Type(), nil), cluster(tc.config, false))
+				createConfig := tc.config
+				if tc.createConfig != nil {
+					createConfig = *tc.createConfig
+				}
+				cresp, cplanned := planChange(t, tftypes.NewValue(tc.prior.Type(), nil), cluster(createConfig, false))
 				got, hasErr = protoSummaries(t, cresp)
 				if hasErr != tc.createErr || !strings.Contains(got, tc.createDiag) {
 					t.Errorf("create diagnostics = %q (error %v), want %q (error %v)", got, hasErr, tc.createDiag, tc.createErr)

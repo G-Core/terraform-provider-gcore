@@ -158,7 +158,7 @@ const (
 
 	maskedSendSummary = "servers_settings.user_data holds values the API hid"
 	maskedSendDetail  = "user_data contains a passwd: or password: line whose value is ******, as the API " +
-		"returns it, and this plan sends user_data to the API (create, replace or re-image), which " +
+		"returns it, and this plan sends user_data to the API (create or re-image), which " +
 		"would set that literal value. Put the real user_data in the configuration, without " +
 		"ignore_changes on servers_settings.user_data for this apply. If it is there already, " +
 		"Terraform keeps the imported value because the two differ only in those lines: change " +
@@ -183,9 +183,10 @@ const (
 // warnings for a base64 configured value and for passwords the API masks.
 // planned is the value after plan modifiers; prior is null on create. sent is
 // the value the apply sends to the API, or null when it sends none: the
-// planned value on create or re-image, and the configured value on a replace,
-// since core then plans Create again from the configuration with no prior
-// state (under ignore_changes that configuration holds the prior value).
+// planned value on create or re-image. It is unknown on a replace: core then
+// plans Create again from the original configuration (without ignore_changes)
+// and no prior state, and that create plan checks the value it sends. This
+// plan's configuration may hold the prior value instead, under ignore_changes.
 func PlanDiagnostics(config, planned, prior, sent types.String) diag.Diagnostics {
 	var diags diag.Diagnostics
 	if known(config) {
@@ -196,7 +197,7 @@ func PlanDiagnostics(config, planned, prior, sent types.String) diag.Diagnostics
 	switch {
 	case known(sent) && maskedLine.MatchString(Normalize(sent.ValueString())):
 		diags.AddError(maskedSendSummary, maskedSendDetail)
-	case !known(sent) && keptMasked(config, planned, prior):
+	case sent.IsNull() && keptMasked(config, planned, prior):
 		diags.AddWarning(keptMaskedSummary, keptMaskedDetail)
 	case known(planned) && Mask(Normalize(planned.ValueString())) != Normalize(planned.ValueString()):
 		diags.AddWarning(passwordSummary, passwordDetail)

@@ -134,10 +134,11 @@ func TestModifyPlanReplacementSkipsUserDataGuard(t *testing.T) {
 	}
 }
 
-// TestModifyPlanUserDataResent: a replace sends the configured value, and a
-// re-image for another reason sends the planned one; either errors when the
-// value sent holds API-masked lines (as ignore_changes hands it over, or as
-// kept from state on a masked-only difference).
+// TestModifyPlanUserDataResent: a re-image for another reason sends the
+// planned value, and errors when it holds API-masked lines (as ignore_changes
+// hands it over, or as kept from state on a masked-only difference). A replace
+// is checked by the create plan core makes next from the original
+// configuration, so this plan does not error on it.
 func TestModifyPlanUserDataResent(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -155,7 +156,7 @@ func TestModifyPlanUserDataResent(t *testing.T) {
 		wantError                      string
 	}{
 		"replace, masked-only":     {"f2", "img-a", udReal, udMasked, ""},
-		"replace, ignore_changes":  {"f2", "img-a", udMasked, udMasked, "holds values the API hid"},
+		"replace, ignore_changes":  {"f2", "img-a", udMasked, udMasked, ""},
 		"re-image, masked-only":    {"f", "img-b", udReal, udMasked, "holds values the API hid"},
 		"re-image, ignore_changes": {"f", "img-b", udMasked, udMasked, "holds values the API hid"},
 	} {

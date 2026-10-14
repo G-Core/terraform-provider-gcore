@@ -437,12 +437,13 @@ func (r *CloudGPUVirtualClusterResource) ModifyPlan(ctx context.Context, req res
 	}
 	// sent is what reaches the API: Create sends the planned value. A user_data
 	// change, or another attribute, replaces the cluster; core then plans
-	// Create again from the configuration, and that is what gets sent.
+	// Create again from the original configuration, and that plan checks what
+	// gets sent (unknown here: this configuration may be ignore_changes' prior).
 	sent := planned
 	if !req.State.Raw.IsNull() {
 		sent = types.StringNull()
 		if !planned.Equal(prior) || planmodifiers.GPUClusterReplaced(ctx, req.Plan, req.State, req.Config, "credentials.password_wo", "user_data") {
-			sent = config
+			sent = types.StringUnknown()
 		}
 	}
 	resp.Diagnostics.Append(userdata.PlanDiagnostics(config, planned, prior, sent)...)

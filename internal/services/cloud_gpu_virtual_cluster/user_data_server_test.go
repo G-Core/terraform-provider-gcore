@@ -148,6 +148,7 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 		wantDiag       string
 		wantErr        bool
 		createUserData string // the create call core makes on a replace
+		createConfig   string // its configuration, when ignore_changes changed this one
 		createDiag     string
 		createErr      bool
 	}{
@@ -164,9 +165,12 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 		// create call plans and sends the configured (real) value.
 		"flavor change sends real values": {prior: imported, config: udReal, flavor: "f2", wantReplace: true, wantUserData: udMasked,
 			createUserData: udReal, createDiag: "has a password the API masks"},
-		// ignore_changes hands core the prior value as config: both calls see
-		// the masked value that Create would send.
-		"ignore_changes + flavor change errors": {prior: imported, config: udMasked, flavor: "f2", wantReplace: true, wantDiag: sendError, wantErr: true,
+		// ignore_changes hands this plan the prior value as config; core plans
+		// the create from the original configuration, which holds real values.
+		"ignore_changes + flavor change sends real values": {prior: imported, config: udMasked, flavor: "f2", wantReplace: true, wantUserData: udMasked,
+			createConfig: udReal, createUserData: udReal, createDiag: "has a password the API masks"},
+		// A masked value in the configuration itself is rejected by the create.
+		"masked config + flavor change errors": {prior: imported, config: udMasked, flavor: "f2", wantReplace: true, wantUserData: udMasked,
 			createUserData: udMasked, createDiag: sendError, createErr: true},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -182,7 +186,11 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 			if !tc.wantReplace {
 				return
 			}
-			cresp, cplanned := planChange(t, tftypes.NewValue(tc.prior.Type(), nil), configOf(ctx, tc.config, tc.flavor))
+			createConfig := tc.config
+			if tc.createConfig != "" {
+				createConfig = tc.createConfig
+			}
+			cresp, cplanned := planChange(t, tftypes.NewValue(tc.prior.Type(), nil), configOf(ctx, createConfig, tc.flavor))
 			got, hasErr = diagSummaries(t, cresp)
 			if hasErr != tc.createErr || !strings.Contains(got, tc.createDiag) {
 				t.Errorf("create diagnostics = %q (error %v), want %q (error %v)", got, hasErr, tc.createDiag, tc.createErr)
