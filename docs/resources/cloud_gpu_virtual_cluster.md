@@ -215,3 +215,7 @@ does **not** change the password, and nothing reports that. A replacement (for e
 change) still builds the new cluster with the configured credentials, so they must be real, never
 placeholders. A cluster that uses `ssh_key_name` imports without this block.
 
+Volume `tags` are imported too: keep each volume's existing tags in the configuration. Changing
+the value of a configured tag, or adding one, replaces the cluster. Removing a tag, `tags = {}`,
+or leaving `tags` out does not replace the cluster.
+

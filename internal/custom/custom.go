@@ -79,6 +79,15 @@ func parseTagsFromJSON(jsonBytes []byte) *map[string]types.String {
 	return &result
 }
 
+// ParseAPITags is parseTagsFromJSON for nested models that hold tags as a plain
+// map. It returns nil (not an empty map) when there are no user tags.
+func ParseAPITags(jsonBytes []byte) *map[string]types.String {
+	if tags := parseTagsFromJSON(jsonBytes); tags != nil && len(*tags) > 0 {
+		return tags
+	}
+	return nil
+}
+
 // ConvertAPITagsToCustomfieldMap parses raw API JSON and extracts the tags array,
 // returning a customfield.Map[types.String]. Filters out read_only system tags.
 // Returns false only if JSON parsing fails entirely.

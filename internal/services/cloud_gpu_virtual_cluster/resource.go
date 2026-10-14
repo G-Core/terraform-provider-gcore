@@ -374,11 +374,23 @@ func (r *CloudGPUVirtualClusterResource) ImportState(ctx context.Context, req re
 			UserData   string `json:"user_data"`
 			SSHKeyName string `json:"ssh_key_name"`
 			Username   string `json:"username"`
+
+			Volumes []json.RawMessage `json:"volumes"`
 		} `json:"servers_settings"`
 	}
 	if err := json.Unmarshal(bytes, &rawResponse); err == nil {
 		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
 			data.Tags = tags
+		}
+
+		// volumes[].tags: the model list was unmarshaled from this same array,
+		// so index i is the same volume (as for the source back-fill above).
+		if data.ServersSettings != nil && data.ServersSettings.Volumes != nil {
+			for i, vol := range *data.ServersSettings.Volumes {
+				if i < len(rawResponse.ServersSettings.Volumes) {
+					vol.Tags = custom.ParseAPITags(rawResponse.ServersSettings.Volumes[i])
+				}
+			}
 		}
 
 		// user_data: API returns plain text, but users send base64 encoded.
