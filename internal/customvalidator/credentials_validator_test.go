@@ -63,10 +63,9 @@ func TestCredentialsValidator(t *testing.T) {
 		// become valid, so they are rejected now.
 		{"null key and username, unknown password", credentials(t, null, null, types.StringUnknown(), nullVersion), "Invalid credentials configuration"},
 		{"null key and password, unknown username", credentials(t, null, types.StringUnknown(), null, nullVersion), "Invalid credentials configuration"},
-		// password_wo_version is optional: an imported cluster has none in
-		// state, so the password method stands on username + password_wo.
-		{"password without version, unknown key", credentials(t, types.StringUnknown(), null, types.StringValue("p"), nullVersion), ""},
-		{"password without version, unknown username", credentials(t, null, types.StringUnknown(), types.StringValue("p"), nullVersion), ""},
+		// The version check runs on its own, whatever else is unknown.
+		{"password without version, unknown key", credentials(t, types.StringUnknown(), null, types.StringValue("p"), nullVersion), "Missing password_wo_version"},
+		{"password without version, unknown username", credentials(t, null, types.StringUnknown(), types.StringValue("p"), nullVersion), "Missing password_wo_version"},
 		{"known empty key with unknown password", credentials(t, types.StringValue(""), null, types.StringUnknown(), nullVersion), "Empty ssh_key_name"},
 		{"unknown key with known username and password", credentials(t, types.StringUnknown(), types.StringValue("u"), types.StringValue("p"), types.Int64Value(1)), ""},
 		{"unknown username completes the pair", credentials(t, null, types.StringUnknown(), types.StringValue("p"), types.Int64Value(1)), ""},
@@ -77,7 +76,7 @@ func TestCredentialsValidator(t *testing.T) {
 		{"empty ssh key", credentials(t, types.StringValue(""), null, null, nullVersion), "Empty ssh_key_name"},
 		{"neither method", credentials(t, null, null, null, nullVersion), "Invalid credentials configuration"},
 		{"both methods", credentials(t, types.StringValue("k1"), types.StringValue("u"), types.StringValue("p"), types.Int64Value(1)), "Conflicting credentials configuration"},
-		{"password without version", credentials(t, null, types.StringValue("u"), types.StringValue("p"), nullVersion), ""},
+		{"password without version", credentials(t, null, types.StringValue("u"), types.StringValue("p"), nullVersion), "Missing password_wo_version"},
 	}
 
 	for _, tc := range testCases {
@@ -121,7 +120,7 @@ func TestValidateResolvedCredentials(t *testing.T) {
 	}{
 		{"key with version resolved to 1 conflicts", credentials(t, types.StringValue("existing-key"), null, null, types.Int64Value(1)), "Conflicting credentials configuration"},
 		{"key with password resolved conflicts", credentials(t, types.StringValue("k1"), null, types.StringValue("p"), types.Int64Null()), "Conflicting credentials configuration"},
-		{"password with version resolved to null", credentials(t, null, types.StringValue("u"), types.StringValue("p"), types.Int64Null()), ""},
+		{"password with version resolved to null", credentials(t, null, types.StringValue("u"), types.StringValue("p"), types.Int64Null()), "Missing password_wo_version"},
 		{"key resolved to empty", credentials(t, types.StringValue(""), null, null, types.Int64Null()), "Empty ssh_key_name"},
 		{"key resolved to null with no password method", credentials(t, null, null, null, types.Int64Null()), "Invalid credentials configuration"},
 		{"key resolved fine", credentials(t, types.StringValue("k1"), null, null, types.Int64Null()), ""},

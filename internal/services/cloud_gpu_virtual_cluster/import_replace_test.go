@@ -13,9 +13,9 @@ import (
 )
 
 // TestServersSettingsImportedPasswordDoesNotReplace runs the schema's own
-// servers_settings modifiers on post-import values: state has the username but
-// no password (write-only) and no version. The configured password_wo alone
-// must not ask for a replacement; a changed username still must.
+// servers_settings modifiers on password credentials. The configured
+// password_wo (write-only, always null in state) alone must not ask for a
+// replacement; a changed username or password_wo_version still must.
 func TestServersSettingsImportedPasswordDoesNotReplace(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -51,25 +51,30 @@ func TestServersSettingsImportedPasswordDoesNotReplace(t *testing.T) {
 		return types.ObjectValueMust(ssTypes, s)
 	}
 
-	state := settings(map[string]attr.Value{"username": types.StringValue("ubuntu")})
+	u := types.StringValue("ubuntu")
+	pw := types.StringValue("secret-password")
+	v1 := types.Int64Value(1)
+	created := settings(map[string]attr.Value{"username": u, "password_wo_version": v1})
+	imported := settings(map[string]attr.Value{"username": u})
 	for name, tc := range map[string]struct {
-		config         types.Object
+		state, config  types.Object
 		expectsReplace bool
 	}{
-		"imported config, no version": {settings(map[string]attr.Value{
-			"username": types.StringValue("ubuntu"), "password_wo": types.StringValue("secret-password"),
-		}), false},
-		"username changed": {settings(map[string]attr.Value{
-			"username": types.StringValue("admin"), "password_wo": types.StringValue("secret-password"),
-		}), true},
-		"version added": {settings(map[string]attr.Value{
-			"username": types.StringValue("ubuntu"), "password_wo": types.StringValue("secret-password"),
-			"password_wo_version": types.Int64Value(1),
-		}), true},
+		// Terraform-created cluster: the password is write-only, so it is
+		// configured but null in state; that alone must not replace.
+		"created, unchanged":        {created, settings(map[string]attr.Value{"username": u, "password_wo": pw, "password_wo_version": v1}), false},
+		"created, version bumped":   {created, settings(map[string]attr.Value{"username": u, "password_wo": pw, "password_wo_version": types.Int64Value(2)}), true},
+		"created, username changed": {created, settings(map[string]attr.Value{"username": types.StringValue("admin"), "password_wo": pw, "password_wo_version": v1}), true},
+		// Imported cluster under ignore_changes = [servers_settings.credentials]:
+		// core hands the provider the prior credentials as config.
+		"imported, ignore_changes": {imported, imported, false},
+		// Imported cluster without ignore_changes: the configured version is
+		// not in state, so the cluster is replaced (the documented warning).
+		"imported, no ignore_changes": {imported, settings(map[string]attr.Value{"username": u, "password_wo": pw, "password_wo_version": v1}), true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			req := planmodifier.ObjectRequest{Path: path.Root("servers_settings"), StateValue: state, ConfigValue: tc.config, PlanValue: tc.config}
+			req := planmodifier.ObjectRequest{Path: path.Root("servers_settings"), StateValue: tc.state, ConfigValue: tc.config, PlanValue: tc.config}
 			resp := &planmodifier.ObjectResponse{PlanValue: tc.config}
 			for _, m := range ss.ObjectPlanModifiers() {
 				m.PlanModifyObject(ctx, req, resp)

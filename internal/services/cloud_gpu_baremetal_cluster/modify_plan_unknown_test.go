@@ -168,37 +168,3 @@ func TestModifyPlanSSHKeyChangeAllowed(t *testing.T) {
 		t.Fatalf("expected no error for ssh_key_name-only change, got: %v", resp.Diagnostics)
 	}
 }
-
-// After import, state holds username but no password_wo_version (a
-// provider-only counter the API never returns). A config with username +
-// password_wo and no version must plan cleanly; adding a version later is
-// still a password change and is still rejected.
-func TestModifyPlanImportedPasswordCredentials(t *testing.T) {
-	t.Parallel()
-	ctx := context.Background()
-
-	stateRaw := rawObjectWith(ctx, t, map[string]tftypes.Value{
-		"servers_settings": serversSettingsWithCredentials(ctx, t, map[string]tftypes.Value{
-			"username": tftypes.NewValue(tftypes.String, "ubuntu"),
-		}),
-	})
-	// password_wo is write-only, so it is null in the plan either way.
-	noVersion := rawObjectWith(ctx, t, map[string]tftypes.Value{
-		"servers_settings": serversSettingsWithCredentials(ctx, t, map[string]tftypes.Value{
-			"username": tftypes.NewValue(tftypes.String, "ubuntu"),
-		}),
-	})
-	if resp := runModifyPlan(ctx, t, noVersion, stateRaw); resp.Diagnostics.HasError() {
-		t.Fatalf("expected no error after import without password_wo_version, got: %v", resp.Diagnostics)
-	}
-
-	withVersion := rawObjectWith(ctx, t, map[string]tftypes.Value{
-		"servers_settings": serversSettingsWithCredentials(ctx, t, map[string]tftypes.Value{
-			"username":            tftypes.NewValue(tftypes.String, "ubuntu"),
-			"password_wo_version": tftypes.NewValue(tftypes.Number, 1),
-		}),
-	})
-	if resp := runModifyPlan(ctx, t, withVersion, stateRaw); !resp.Diagnostics.HasError() {
-		t.Fatal("expected adding password_wo_version after import to be rejected")
-	}
-}
