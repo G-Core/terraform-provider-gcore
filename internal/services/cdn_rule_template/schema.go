@@ -744,7 +744,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"proxy_read_timeout": schema.SingleNestedAttribute{
-						Description: "The time limit for receiving a partial response from the origin.\nIf no response is received within this time, the connection will be closed.\n\n**Note:**\nWhen used with a WebSocket connection, this option supports values only in the range 1–20 seconds (instead of the usual 1–30 seconds).",
+						Description: "The time limit for receiving a partial response from the origin.\nIf no response is received within this time, the connection will be closed.\n\nWhen the option is not set, the timeout is 30 seconds.",
 						Computed:    true,
 						Optional:    true,
 						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyReadTimeoutModel](ctx),
@@ -754,7 +754,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Required:    true,
 							},
 							"value": schema.StringAttribute{
-								Description: "Timeout value in seconds.\n\nSupported range: **1s - 30s**.",
+								Description: "Timeout value in seconds.\n\nSupported range: **1s - 120s**.",
 								Required:    true,
 							},
 						},

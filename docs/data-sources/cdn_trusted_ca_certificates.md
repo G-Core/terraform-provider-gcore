@@ -16,7 +16,7 @@ Trusted CA certificates verify the authenticity of CDN origin servers during HTT
 data "gcore_cdn_trusted_ca_certificates" "example_cdn_trusted_ca_certificates" {
   automated = true
   resource_id = 0
-  validity_not_after_lte = "validity_not_after_lte"
+  validity_not_after_lte = "2019-12-27T18:11:19.117Z"
 }
 ```
 
@@ -48,7 +48,7 @@ Read-Only:
 - `cert_issuer` (String) Name of the certification center that issued the CA certificate.
 - `cert_subject_alt` (String) Alternative domain names that the CA certificate secures.
 - `cert_subject_cn` (String) Domain name that the CA certificate secures.
-- `deleted` (Boolean) Defines whether the certificate has been deleted. Parameter is **deprecated**.
+- `deleted` (Boolean, Deprecated) Defines whether the certificate has been deleted.
 
 Possible values:
 - **true** - Certificate has been deleted.

@@ -30,7 +30,7 @@ data "gcore_cdn_trusted_ca_certificate" "example_cdn_trusted_ca_certificate" {
 - `cert_issuer` (String) Name of the certification center that issued the CA certificate.
 - `cert_subject_alt` (String) Alternative domain names that the CA certificate secures.
 - `cert_subject_cn` (String) Domain name that the CA certificate secures.
-- `deleted` (Boolean) Defines whether the certificate has been deleted. Parameter is **deprecated**.
+- `deleted` (Boolean, Deprecated) Defines whether the certificate has been deleted.
 
 Possible values:
 - **true** - Certificate has been deleted.

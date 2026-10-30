@@ -5,6 +5,7 @@ package cdn_certificate
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -75,9 +76,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"deleted": schema.BoolAttribute{
-				Description:   "Defines whether the certificate has been deleted. Parameter is **deprecated**.\n\nPossible values:\n- **true** - Certificate has been deleted.\n- **false** - Certificate has not been deleted.",
-				Computed:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+				Description:        "Defines whether the certificate has been deleted.\n\nPossible values:\n- **true** - Certificate has been deleted.\n- **false** - Certificate has not been deleted.",
+				Computed:           true,
+				DeprecationMessage: "This attribute is deprecated.",
+				PlanModifiers:      []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"has_related_resources": schema.BoolAttribute{
 				Description:   "Defines whether the SSL certificate is used by a CDN resource or an alias.\n\nPossible values:\n- **true** - Certificate is used by a CDN resource or an alias.\n- **false** - Certificate is not used by a CDN resource or an alias.",
@@ -97,11 +99,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"validity_not_after": schema.StringAttribute{
 				Description:   "Date when certificate become untrusted (ISO 8601/RFC 3339 format, UTC.)",
 				Computed:      true,
+				CustomType:    timetypes.RFC3339Type{},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"validity_not_before": schema.StringAttribute{
 				Description:   "Date when certificate become valid (ISO 8601/RFC 3339 format, UTC.)",
 				Computed:      true,
+				CustomType:    timetypes.RFC3339Type{},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 		},

@@ -56,7 +56,7 @@ Possible values:
 - `cert_issuer` (String) Name of the certification center issued the SSL certificate.
 - `cert_subject_alt` (String) Alternative domain names that the SSL certificate secures.
 - `cert_subject_cn` (String) Domain name that the SSL certificate secures.
-- `deleted` (Boolean) Defines whether the certificate has been deleted. Parameter is **deprecated**.
+- `deleted` (Boolean, Deprecated) Defines whether the certificate has been deleted.
 
 Possible values:
 - **true** - Certificate has been deleted.

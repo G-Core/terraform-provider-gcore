@@ -343,8 +343,7 @@ Combine the specified variables to create a key for caching.
 - `proxy_read_timeout` (Attributes) The time limit for receiving a partial response from the origin.
 If no response is received within this time, the connection will be closed.
 
-**Note:**
-When used with a WebSocket connection, this option supports values only in the range 1–20 seconds (instead of the usual 1–30 seconds). (see [below for nested schema](#nestedatt--options--proxy_read_timeout))
+When the option is not set, the timeout is 30 seconds. (see [below for nested schema](#nestedatt--options--proxy_read_timeout))
 - `query_params_blacklist` (Attributes) Files with the specified query parameters are cached as one object, files with other parameters are cached as different objects.
 
 `ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously. (see [below for nested schema](#nestedatt--options--query_params_blacklist))
@@ -955,7 +954,7 @@ Possible values:
 - **false** - Option is disabled.
 - `value` (String) Timeout value in seconds.
 
-Supported range: **1s - 30s**.
+Supported range: **1s - 120s**.
 
 
 <a id="nestedatt--options--query_params_blacklist"></a>

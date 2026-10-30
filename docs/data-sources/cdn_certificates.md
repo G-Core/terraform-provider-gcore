@@ -16,7 +16,7 @@ CDN SSL certificates enable HTTPS content delivery, supporting both uploaded cer
 data "gcore_cdn_certificates" "example_cdn_certificates" {
   automated = true
   resource_id = 0
-  validity_not_after_lte = "validity_not_after_lte"
+  validity_not_after_lte = "2019-12-27T18:11:19.117Z"
 }
 ```
 
@@ -49,11 +49,11 @@ Read-Only:
 
 Possible values:
 - **true** - Certificate was issued automatically.
-- **false** - Certificate was added by a use.
+- **false** - Certificate was added by a user.
 - `cert_issuer` (String) Name of the certification center issued the SSL certificate.
 - `cert_subject_alt` (String) Alternative domain names that the SSL certificate secures.
 - `cert_subject_cn` (String) Domain name that the SSL certificate secures.
-- `deleted` (Boolean) Defines whether the certificate has been deleted. Parameter is **deprecated**.
+- `deleted` (Boolean, Deprecated) Defines whether the certificate has been deleted.
 
 Possible values:
 - **true** - Certificate has been deleted.

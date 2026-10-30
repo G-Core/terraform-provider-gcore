@@ -5,6 +5,7 @@ package cdn_trusted_ca_certificate
 import (
 	"context"
 
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -34,8 +35,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"deleted": schema.BoolAttribute{
-				Description: "Defines whether the certificate has been deleted. Parameter is **deprecated**.\n\nPossible values:\n- **true** - Certificate has been deleted.\n- **false** - Certificate has not been deleted.",
-				Computed:    true,
+				Description:        "Defines whether the certificate has been deleted.\n\nPossible values:\n- **true** - Certificate has been deleted.\n- **false** - Certificate has not been deleted.",
+				Computed:           true,
+				DeprecationMessage: "This attribute is deprecated.",
 			},
 			"has_related_resources": schema.BoolAttribute{
 				Description: "Defines whether the CA certificate is used by a CDN resource.\n\nPossible values:\n- **true** - Certificate is used by a CDN resource.\n- **false** - Certificate is not used by a CDN resource.",
@@ -52,10 +54,12 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"validity_not_after": schema.StringAttribute{
 				Description: "Date when the CA certificate become untrusted (ISO 8601/RFC 3339 format, UTC.)",
 				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
 			},
 			"validity_not_before": schema.StringAttribute{
 				Description: "Date when the CA certificate become valid (ISO 8601/RFC 3339 format, UTC.)",
 				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
 			},
 			"find_one_by": schema.SingleNestedAttribute{
 				Optional: true,
@@ -71,6 +75,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 					"validity_not_after_lte": schema.StringAttribute{
 						Description: "Date and time when the certificate become untrusted (ISO 8601/RFC 3339 format, UTC.)\n\nResponse will contain certificates valid until the specified time.",
 						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
 					},
 				},
 			},

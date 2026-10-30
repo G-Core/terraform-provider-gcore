@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
@@ -29,6 +30,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 			"validity_not_after_lte": schema.StringAttribute{
 				Description: "Date and time when the certificate become untrusted (ISO 8601/RFC 3339 format, UTC.)\n\nResponse will contain only certificates valid until the specified time.",
 				Optional:    true,
+				CustomType:  timetypes.RFC3339Type{},
 			},
 			"max_items": schema.Int64Attribute{
 				Description: "Max items to fetch, default: 1000",
@@ -48,7 +50,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"automated": schema.BoolAttribute{
-							Description: "How the SSL certificate was issued.\n\nPossible values:\n- **true** - Certificate was issued automatically.\n- **false** - Certificate was added by a use.",
+							Description: "How the SSL certificate was issued.\n\nPossible values:\n- **true** - Certificate was issued automatically.\n- **false** - Certificate was added by a user.",
 							Computed:    true,
 						},
 						"cert_issuer": schema.StringAttribute{
@@ -64,8 +66,9 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"deleted": schema.BoolAttribute{
-							Description: "Defines whether the certificate has been deleted. Parameter is **deprecated**.\n\nPossible values:\n- **true** - Certificate has been deleted.\n- **false** - Certificate has not been deleted.",
-							Computed:    true,
+							Description:        "Defines whether the certificate has been deleted.\n\nPossible values:\n- **true** - Certificate has been deleted.\n- **false** - Certificate has not been deleted.",
+							Computed:           true,
+							DeprecationMessage: "This attribute is deprecated.",
 						},
 						"has_related_resources": schema.BoolAttribute{
 							Description: "Defines whether the SSL certificate is used by a CDN resource or an alias.\n\nPossible values:\n- **true** - Certificate is used by a CDN resource or an alias.\n- **false** - Certificate is not used by a CDN resource or an alias.",
@@ -82,10 +85,12 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 						"validity_not_after": schema.StringAttribute{
 							Description: "Date when certificate become untrusted (ISO 8601/RFC 3339 format, UTC.)",
 							Computed:    true,
+							CustomType:  timetypes.RFC3339Type{},
 						},
 						"validity_not_before": schema.StringAttribute{
 							Description: "Date when certificate become valid (ISO 8601/RFC 3339 format, UTC.)",
 							Computed:    true,
+							CustomType:  timetypes.RFC3339Type{},
 						},
 					},
 				},

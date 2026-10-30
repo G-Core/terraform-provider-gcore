@@ -78,7 +78,7 @@ func (r *CDNCertificateResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 	res := new(http.Response)
-	err = r.client.CDN.Certificates.New(
+	_, err = r.client.CDN.Certificates.New(
 		ctx,
 		cdn.CertificateNewParams{},
 		option.WithRequestBody("application/json", dataBytes),
@@ -97,10 +97,6 @@ func (r *CDNCertificateResource) Create(ctx context.Context, req resource.Create
 	}
 
 	data.SslID = data.ID
-
-	// POST response returns "deleted":true while GET returns false.
-	// Override to avoid one-time drift on first refresh.
-	data.Deleted = types.BoolValue(false)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -161,7 +157,7 @@ func (r *CDNCertificateResource) Read(ctx context.Context, req resource.ReadRequ
 	res := new(http.Response)
 	_, err := r.client.CDN.Certificates.Get(
 		ctx,
-		data.SslID.ValueInt64(),
+		data.ID.ValueInt64(),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -195,7 +191,7 @@ func (r *CDNCertificateResource) Delete(ctx context.Context, req resource.Delete
 
 	err := r.client.CDN.Certificates.Delete(
 		ctx,
-		data.SslID.ValueInt64(),
+		data.ID.ValueInt64(),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
