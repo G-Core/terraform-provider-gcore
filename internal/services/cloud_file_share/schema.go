@@ -151,6 +151,60 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 						PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateForUnknownInclNull()},
 					},
+					"quota": schema.SingleNestedAttribute{
+						Description: "Default user and group quotas. Use the update request to add quotas for specified users and groups after they write to the file share.",
+						Optional:    true,
+						Attributes: map[string]schema.Attribute{
+							"default_group_quota": schema.SingleNestedAttribute{
+								Description: "Quota for each group without an override.",
+								Optional:    true,
+								Attributes: map[string]schema.Attribute{
+									"hard_limit": schema.Int64Attribute{
+										Description: "Maximum capacity in bytes. Write operations fail when the usage reaches this limit. It must not be more than the file share size.",
+										Required:    true,
+										Validators: []validator.Int64{
+											int64validator.AtLeast(1),
+										},
+									},
+									"grace_period": schema.StringAttribute{
+										Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.",
+										Optional:    true,
+									},
+									"soft_limit": schema.Int64Attribute{
+										Description: "Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.",
+										Optional:    true,
+										Validators: []validator.Int64{
+											int64validator.AtLeast(1),
+										},
+									},
+								},
+							},
+							"default_user_quota": schema.SingleNestedAttribute{
+								Description: "Quota for each user without an override.",
+								Optional:    true,
+								Attributes: map[string]schema.Attribute{
+									"hard_limit": schema.Int64Attribute{
+										Description: "Maximum capacity in bytes. Write operations fail when the usage reaches this limit. It must not be more than the file share size.",
+										Required:    true,
+										Validators: []validator.Int64{
+											int64validator.AtLeast(1),
+										},
+									},
+									"grace_period": schema.StringAttribute{
+										Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.",
+										Optional:    true,
+									},
+									"soft_limit": schema.Int64Attribute{
+										Description: "Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.",
+										Optional:    true,
+										Validators: []validator.Int64{
+											int64validator.AtLeast(1),
+										},
+									},
+								},
+							},
+						},
+					},
 					"root_squash": schema.BoolAttribute{
 						Description:   "Enables or disables root squash for NFS clients.\n  - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.\n  - If `false`, root squash is disabled: the NFS client `root` user retains root privileges. Use this option if you trust the root user not to perform operations that will corrupt data.",
 						Computed:      true,

@@ -75,14 +75,42 @@ type CloudFileSharesNetworkDataSourceModel struct {
 }
 
 type CloudFileSharesShareSettingsDataSourceModel struct {
-	TypeName          types.String `tfsdk:"type_name" json:"type_name,computed"`
-	Gid               types.Int64  `tfsdk:"gid" json:"gid,computed"`
-	Projid            types.Int64  `tfsdk:"projid" json:"projid,computed"`
-	Uid               types.Int64  `tfsdk:"uid" json:"uid,computed"`
-	AllowedCharacters types.String `tfsdk:"allowed_characters" json:"allowed_characters,computed"`
-	PathLength        types.String `tfsdk:"path_length" json:"path_length,computed"`
-	RootSquash        types.Bool   `tfsdk:"root_squash" json:"root_squash,computed"`
-	TrashAccess       types.Bool   `tfsdk:"trash_access" json:"trash_access,computed"`
+	TypeName          types.String                                                               `tfsdk:"type_name" json:"type_name,computed"`
+	Gid               types.Int64                                                                `tfsdk:"gid" json:"gid,computed"`
+	Projid            types.Int64                                                                `tfsdk:"projid" json:"projid,computed"`
+	Uid               types.Int64                                                                `tfsdk:"uid" json:"uid,computed"`
+	AllowedCharacters types.String                                                               `tfsdk:"allowed_characters" json:"allowed_characters,computed"`
+	PathLength        types.String                                                               `tfsdk:"path_length" json:"path_length,computed"`
+	Quota             customfield.NestedObject[CloudFileSharesShareSettingsQuotaDataSourceModel] `tfsdk:"quota" json:"quota,computed"`
+	RootSquash        types.Bool                                                                 `tfsdk:"root_squash" json:"root_squash,computed"`
+	TrashAccess       types.Bool                                                                 `tfsdk:"trash_access" json:"trash_access,computed"`
+}
+
+type CloudFileSharesShareSettingsQuotaDataSourceModel struct {
+	DefaultGroupQuota customfield.NestedObject[CloudFileSharesShareSettingsQuotaDefaultGroupQuotaDataSourceModel] `tfsdk:"default_group_quota" json:"default_group_quota,computed"`
+	DefaultUserQuota  customfield.NestedObject[CloudFileSharesShareSettingsQuotaDefaultUserQuotaDataSourceModel]  `tfsdk:"default_user_quota" json:"default_user_quota,computed"`
+	Overrides         customfield.NestedObjectList[CloudFileSharesShareSettingsQuotaOverridesDataSourceModel]     `tfsdk:"overrides" json:"overrides,computed"`
+}
+
+type CloudFileSharesShareSettingsQuotaDefaultGroupQuotaDataSourceModel struct {
+	GracePeriod types.String `tfsdk:"grace_period" json:"grace_period,computed"`
+	HardLimit   types.Int64  `tfsdk:"hard_limit" json:"hard_limit,computed"`
+	SoftLimit   types.Int64  `tfsdk:"soft_limit" json:"soft_limit,computed"`
+}
+
+type CloudFileSharesShareSettingsQuotaDefaultUserQuotaDataSourceModel struct {
+	GracePeriod types.String `tfsdk:"grace_period" json:"grace_period,computed"`
+	HardLimit   types.Int64  `tfsdk:"hard_limit" json:"hard_limit,computed"`
+	SoftLimit   types.Int64  `tfsdk:"soft_limit" json:"soft_limit,computed"`
+}
+
+type CloudFileSharesShareSettingsQuotaOverridesDataSourceModel struct {
+	GracePeriod    types.String `tfsdk:"grace_period" json:"grace_period,computed"`
+	HardLimit      types.Int64  `tfsdk:"hard_limit" json:"hard_limit,computed"`
+	Identifier     types.Int64  `tfsdk:"identifier" json:"identifier,computed"`
+	IdentifierType types.String `tfsdk:"identifier_type" json:"identifier_type,computed"`
+	SoftLimit      types.Int64  `tfsdk:"soft_limit" json:"soft_limit,computed"`
+	State          types.String `tfsdk:"state" json:"state,computed"`
 }
 
 type CloudFileSharesTagsDataSourceModel struct {

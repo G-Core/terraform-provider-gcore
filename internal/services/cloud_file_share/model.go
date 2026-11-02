@@ -46,10 +46,28 @@ type CloudFileShareNetworkModel struct {
 }
 
 type CloudFileShareShareSettingsModel struct {
-	Gid               types.Int64  `tfsdk:"gid" json:"gid,computed_optional"`
-	Uid               types.Int64  `tfsdk:"uid" json:"uid,computed_optional"`
-	AllowedCharacters types.String `tfsdk:"allowed_characters" json:"allowed_characters,computed_optional"`
-	PathLength        types.String `tfsdk:"path_length" json:"path_length,computed_optional"`
-	RootSquash        types.Bool   `tfsdk:"root_squash" json:"root_squash,computed_optional"`
-	TrashAccess       types.Bool   `tfsdk:"trash_access" json:"trash_access,computed_optional"`
+	Gid               types.Int64                            `tfsdk:"gid" json:"gid,computed_optional"`
+	Uid               types.Int64                            `tfsdk:"uid" json:"uid,computed_optional"`
+	AllowedCharacters types.String                           `tfsdk:"allowed_characters" json:"allowed_characters,computed_optional"`
+	PathLength        types.String                           `tfsdk:"path_length" json:"path_length,computed_optional"`
+	Quota             *CloudFileShareShareSettingsQuotaModel `tfsdk:"quota" json:"quota,optional"`
+	RootSquash        types.Bool                             `tfsdk:"root_squash" json:"root_squash,computed_optional"`
+	TrashAccess       types.Bool                             `tfsdk:"trash_access" json:"trash_access,computed_optional"`
+}
+
+type CloudFileShareShareSettingsQuotaModel struct {
+	DefaultGroupQuota *CloudFileShareShareSettingsQuotaDefaultGroupQuotaModel `tfsdk:"default_group_quota" json:"default_group_quota,optional"`
+	DefaultUserQuota  *CloudFileShareShareSettingsQuotaDefaultUserQuotaModel  `tfsdk:"default_user_quota" json:"default_user_quota,optional"`
+}
+
+type CloudFileShareShareSettingsQuotaDefaultGroupQuotaModel struct {
+	HardLimit   types.Int64  `tfsdk:"hard_limit" json:"hard_limit,required"`
+	GracePeriod types.String `tfsdk:"grace_period" json:"grace_period,optional"`
+	SoftLimit   types.Int64  `tfsdk:"soft_limit" json:"soft_limit,optional"`
+}
+
+type CloudFileShareShareSettingsQuotaDefaultUserQuotaModel struct {
+	HardLimit   types.Int64  `tfsdk:"hard_limit" json:"hard_limit,required"`
+	GracePeriod types.String `tfsdk:"grace_period" json:"grace_period,optional"`
+	SoftLimit   types.Int64  `tfsdk:"soft_limit" json:"soft_limit,optional"`
 }

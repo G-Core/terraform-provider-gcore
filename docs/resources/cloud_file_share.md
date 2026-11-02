@@ -119,6 +119,7 @@ Available values: "LCD", "NPL".
   - Lowest Common Denominator (LCD), imposes the lowest common denominator file length limit of all VAST Cluster-supported protocols. With this option, the limitation on the length of a single component of the path is 255 characters
   - Native Protocol Limit (NPL), imposes no limitation beyond that of the client protocol.
 Available values: "LCD", "NPL".
+- `quota` (Attributes) Default user and group quotas. Use the update request to add quotas for specified users and groups after they write to the file share. (see [below for nested schema](#nestedatt--share_settings--quota))
 - `root_squash` (Boolean) Enables or disables root squash for NFS clients.
   - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.
   - If `false`, root squash is disabled: the NFS client `root` user retains root privileges. Use this option if you trust the root user not to perform operations that will corrupt data.
@@ -128,6 +129,39 @@ Available values: "LCD", "NPL".
 
 Requires `root_squash` to be disabled, because VAST ignores trash folder access for hosts that are under root squash.
 - `uid` (Number) When set created file share will be owned by group with given UID
+
+<a id="nestedatt--share_settings--quota"></a>
+### Nested Schema for `share_settings.quota`
+
+Optional:
+
+- `default_group_quota` (Attributes) Quota for each group without an override. (see [below for nested schema](#nestedatt--share_settings--quota--default_group_quota))
+- `default_user_quota` (Attributes) Quota for each user without an override. (see [below for nested schema](#nestedatt--share_settings--quota--default_user_quota))
+
+<a id="nestedatt--share_settings--quota--default_group_quota"></a>
+### Nested Schema for `share_settings.quota.default_group_quota`
+
+Required:
+
+- `hard_limit` (Number) Maximum capacity in bytes. Write operations fail when the usage reaches this limit. It must not be more than the file share size.
+
+Optional:
+
+- `grace_period` (String) Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.
+- `soft_limit` (Number) Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.
+
+
+<a id="nestedatt--share_settings--quota--default_user_quota"></a>
+### Nested Schema for `share_settings.quota.default_user_quota`
+
+Required:
+
+- `hard_limit` (Number) Maximum capacity in bytes. Write operations fail when the usage reaches this limit. It must not be more than the file share size.
+
+Optional:
+
+- `grace_period` (String) Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.
+- `soft_limit` (Number) Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.
 
 
 ## Import

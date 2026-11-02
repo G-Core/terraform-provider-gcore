@@ -85,6 +85,7 @@ Read-Only:
 - `gid` (Number) Group ID being owner of the share
 - `path_length` (String) Available values: "LCD", "NPL".
 - `projid` (Number) Exascaler project ID
+- `quota` (Attributes) User and group quotas of the file share. The value is `null` if quotas are disabled or if the quotas are not available. (see [below for nested schema](#nestedatt--items--share_settings--quota))
 - `root_squash` (Boolean) Enables or disables root squash for NFS clients.
   - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.
   - If `false`, root squash is disabled: the NFS client `root` user retains root privileges.
@@ -92,6 +93,51 @@ Read-Only:
 - `type_name` (String) Standard file share type
 Available values: "standard", "ddn", "vast".
 - `uid` (Number) User ID being owner of the share
+
+<a id="nestedatt--items--share_settings--quota"></a>
+### Nested Schema for `items.share_settings.quota`
+
+Read-Only:
+
+- `default_group_quota` (Attributes) Quota for each group without an override. The value is `null` if there is no default. (see [below for nested schema](#nestedatt--items--share_settings--quota--default_group_quota))
+- `default_user_quota` (Attributes) Quota for each user without an override. The value is `null` if there is no default. (see [below for nested schema](#nestedatt--items--share_settings--quota--default_user_quota))
+- `overrides` (Attributes List) Quotas for specified users and groups. (see [below for nested schema](#nestedatt--items--share_settings--quota--overrides))
+
+<a id="nestedatt--items--share_settings--quota--default_group_quota"></a>
+### Nested Schema for `items.share_settings.quota.default_group_quota`
+
+Read-Only:
+
+- `grace_period` (String) Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format.
+- `hard_limit` (Number) Maximum capacity in bytes. Write operations fail when the usage reaches this limit.
+- `soft_limit` (Number) Capacity in bytes that starts the grace period.
+
+
+<a id="nestedatt--items--share_settings--quota--default_user_quota"></a>
+### Nested Schema for `items.share_settings.quota.default_user_quota`
+
+Read-Only:
+
+- `grace_period` (String) Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format.
+- `hard_limit` (Number) Maximum capacity in bytes. Write operations fail when the usage reaches this limit.
+- `soft_limit` (Number) Capacity in bytes that starts the grace period.
+
+
+<a id="nestedatt--items--share_settings--quota--overrides"></a>
+### Nested Schema for `items.share_settings.quota.overrides`
+
+Read-Only:
+
+- `grace_period` (String) Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format.
+- `hard_limit` (Number) Maximum capacity in bytes. Write operations fail when the usage reaches this limit.
+- `identifier` (Number) Numeric user ID or group ID.
+- `identifier_type` (String) Type of `identifier`. The value `uid` is for a user and `gid` is for a group.
+Available values: "gid", "uid".
+- `soft_limit` (Number) Capacity in bytes that starts the grace period.
+- `state` (String) Usage state of the quota. `OK` means that the usage is below the limits. `SOFT_EXCEEDED`, `INODE_SOFT_EXCEEDED` and `SOFT_BOTH_EXCEEDED` mean that the capacity, the number of files or both are above the soft limit. `GRACE_EXPIRED` means that the grace period is over and write operations fail. `HARD_EXCEEDED`, `INODE_HARD_EXCEEDED` and `HARD_BOTH_EXCEEDED` mean that the capacity, the number of files or both are at the hard limit and write operations fail. `FAILED` means that the system cannot get the state. `UNKNOWN` means that the state is not available.
+Available values: "FAILED", "GRACE_EXPIRED", "HARD_BOTH_EXCEEDED", "HARD_EXCEEDED", "INODE_HARD_EXCEEDED", "INODE_SOFT_EXCEEDED", "OK", "SOFT_BOTH_EXCEEDED", "SOFT_EXCEEDED", "UNKNOWN".
+
+
 
 
 <a id="nestedatt--items--tags"></a>

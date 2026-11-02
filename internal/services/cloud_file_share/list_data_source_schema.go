@@ -170,6 +170,101 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 										stringvalidator.OneOfCaseInsensitive("LCD", "NPL"),
 									},
 								},
+								"quota": schema.SingleNestedAttribute{
+									Description: "User and group quotas of the file share. The value is `null` if quotas are disabled or if the quotas are not available.",
+									Computed:    true,
+									CustomType:  customfield.NewNestedObjectType[CloudFileSharesShareSettingsQuotaDataSourceModel](ctx),
+									Attributes: map[string]schema.Attribute{
+										"default_group_quota": schema.SingleNestedAttribute{
+											Description: "Quota for each group without an override. The value is `null` if there is no default.",
+											Computed:    true,
+											CustomType:  customfield.NewNestedObjectType[CloudFileSharesShareSettingsQuotaDefaultGroupQuotaDataSourceModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"grace_period": schema.StringAttribute{
+													Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format.",
+													Computed:    true,
+												},
+												"hard_limit": schema.Int64Attribute{
+													Description: "Maximum capacity in bytes. Write operations fail when the usage reaches this limit.",
+													Computed:    true,
+												},
+												"soft_limit": schema.Int64Attribute{
+													Description: "Capacity in bytes that starts the grace period.",
+													Computed:    true,
+												},
+											},
+										},
+										"default_user_quota": schema.SingleNestedAttribute{
+											Description: "Quota for each user without an override. The value is `null` if there is no default.",
+											Computed:    true,
+											CustomType:  customfield.NewNestedObjectType[CloudFileSharesShareSettingsQuotaDefaultUserQuotaDataSourceModel](ctx),
+											Attributes: map[string]schema.Attribute{
+												"grace_period": schema.StringAttribute{
+													Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format.",
+													Computed:    true,
+												},
+												"hard_limit": schema.Int64Attribute{
+													Description: "Maximum capacity in bytes. Write operations fail when the usage reaches this limit.",
+													Computed:    true,
+												},
+												"soft_limit": schema.Int64Attribute{
+													Description: "Capacity in bytes that starts the grace period.",
+													Computed:    true,
+												},
+											},
+										},
+										"overrides": schema.ListNestedAttribute{
+											Description: "Quotas for specified users and groups.",
+											Computed:    true,
+											CustomType:  customfield.NewNestedObjectListType[CloudFileSharesShareSettingsQuotaOverridesDataSourceModel](ctx),
+											NestedObject: schema.NestedAttributeObject{
+												Attributes: map[string]schema.Attribute{
+													"grace_period": schema.StringAttribute{
+														Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format.",
+														Computed:    true,
+													},
+													"hard_limit": schema.Int64Attribute{
+														Description: "Maximum capacity in bytes. Write operations fail when the usage reaches this limit.",
+														Computed:    true,
+													},
+													"identifier": schema.Int64Attribute{
+														Description: "Numeric user ID or group ID.",
+														Computed:    true,
+													},
+													"identifier_type": schema.StringAttribute{
+														Description: "Type of `identifier`. The value `uid` is for a user and `gid` is for a group.\nAvailable values: \"gid\", \"uid\".",
+														Computed:    true,
+														Validators: []validator.String{
+															stringvalidator.OneOfCaseInsensitive("gid", "uid"),
+														},
+													},
+													"soft_limit": schema.Int64Attribute{
+														Description: "Capacity in bytes that starts the grace period.",
+														Computed:    true,
+													},
+													"state": schema.StringAttribute{
+														Description: "Usage state of the quota. `OK` means that the usage is below the limits. `SOFT_EXCEEDED`, `INODE_SOFT_EXCEEDED` and `SOFT_BOTH_EXCEEDED` mean that the capacity, the number of files or both are above the soft limit. `GRACE_EXPIRED` means that the grace period is over and write operations fail. `HARD_EXCEEDED`, `INODE_HARD_EXCEEDED` and `HARD_BOTH_EXCEEDED` mean that the capacity, the number of files or both are at the hard limit and write operations fail. `FAILED` means that the system cannot get the state. `UNKNOWN` means that the state is not available.\nAvailable values: \"FAILED\", \"GRACE_EXPIRED\", \"HARD_BOTH_EXCEEDED\", \"HARD_EXCEEDED\", \"INODE_HARD_EXCEEDED\", \"INODE_SOFT_EXCEEDED\", \"OK\", \"SOFT_BOTH_EXCEEDED\", \"SOFT_EXCEEDED\", \"UNKNOWN\".",
+														Computed:    true,
+														Validators: []validator.String{
+															stringvalidator.OneOfCaseInsensitive(
+																"FAILED",
+																"GRACE_EXPIRED",
+																"HARD_BOTH_EXCEEDED",
+																"HARD_EXCEEDED",
+																"INODE_HARD_EXCEEDED",
+																"INODE_SOFT_EXCEEDED",
+																"OK",
+																"SOFT_BOTH_EXCEEDED",
+																"SOFT_EXCEEDED",
+																"UNKNOWN",
+															),
+														},
+													},
+												},
+											},
+										},
+									},
+								},
 								"root_squash": schema.BoolAttribute{
 									Description: "Enables or disables root squash for NFS clients.\n  - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.\n  - If `false`, root squash is disabled: the NFS client `root` user retains root privileges.",
 									Computed:    true,
