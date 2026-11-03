@@ -153,7 +153,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"quota": schema.SingleNestedAttribute{
 						Description: "Default user and group quotas. Use the update request to add quotas for specified users and groups after they write to the file share.",
+						Computed:    true,
 						Optional:    true,
+						CustomType:  customfield.NewNestedObjectType[CloudFileShareShareSettingsQuotaModel](ctx),
 						Attributes: map[string]schema.Attribute{
 							"default_group_quota": schema.SingleNestedAttribute{
 								Description: "Quota for each group without an override.",

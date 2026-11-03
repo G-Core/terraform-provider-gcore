@@ -46,13 +46,13 @@ type CloudFileShareNetworkModel struct {
 }
 
 type CloudFileShareShareSettingsModel struct {
-	Gid               types.Int64                            `tfsdk:"gid" json:"gid,computed_optional"`
-	Uid               types.Int64                            `tfsdk:"uid" json:"uid,computed_optional"`
-	AllowedCharacters types.String                           `tfsdk:"allowed_characters" json:"allowed_characters,computed_optional"`
-	PathLength        types.String                           `tfsdk:"path_length" json:"path_length,computed_optional"`
-	Quota             *CloudFileShareShareSettingsQuotaModel `tfsdk:"quota" json:"quota,optional"`
-	RootSquash        types.Bool                             `tfsdk:"root_squash" json:"root_squash,computed_optional"`
-	TrashAccess       types.Bool                             `tfsdk:"trash_access" json:"trash_access,computed_optional"`
+	Gid               types.Int64                                                     `tfsdk:"gid" json:"gid,computed_optional"`
+	Uid               types.Int64                                                     `tfsdk:"uid" json:"uid,computed_optional"`
+	AllowedCharacters types.String                                                    `tfsdk:"allowed_characters" json:"allowed_characters,computed_optional"`
+	PathLength        types.String                                                    `tfsdk:"path_length" json:"path_length,computed_optional"`
+	Quota             customfield.NestedObject[CloudFileShareShareSettingsQuotaModel] `tfsdk:"quota" json:"quota,computed_optional"`
+	RootSquash        types.Bool                                                      `tfsdk:"root_squash" json:"root_squash,computed_optional"`
+	TrashAccess       types.Bool                                                      `tfsdk:"trash_access" json:"trash_access,computed_optional"`
 }
 
 type CloudFileShareShareSettingsQuotaModel struct {
