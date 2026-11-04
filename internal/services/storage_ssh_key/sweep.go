@@ -53,7 +53,7 @@ func sweepStorageSSHKeys(_ string) error {
 
 	for _, key := range doomed {
 		log.Printf("[INFO] Deleting storage ssh key: %s (%d)", key.Name, key.ID)
-		if err := target.Client.Storage.SSHKeys.Delete(ctx, key.ID); err != nil {
+		if err := target.Client.Storage.SSHKeys.Delete(ctx, key.ID, storage.SSHKeyDeleteParams{}); err != nil {
 			sweep.RecordFailure(resourceType, key.Name, err)
 			continue
 		}

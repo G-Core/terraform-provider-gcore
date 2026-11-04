@@ -15,6 +15,7 @@ Object storage access keys provide secure credentials for API access to object s
 ```terraform
 resource "gcore_storage_access_key" "example_storage_access_key" {
   storage_id = 0
+  expires_at = "2019-12-27T18:11:19.117Z"
   read_only = false
 }
 ```
@@ -28,6 +29,10 @@ resource "gcore_storage_access_key" "example_storage_access_key" {
 
 ### Optional
 
+- `expires_at` (String) ISO 8601 timestamp (RFC3339) after which the key is deleted from the backend and the cache.
+Must be in the future and within the next 5 minutes. A key created with an expiry is hidden
+from the access-key list and does not count toward the per-storage limit, so it is suited to
+short-lived browser/file-manager use. Omit for a key that never expires.
 - `read_only` (Boolean) Request a key scoped to read-only data access. Only supported for Standard storages; a
 Fast storage rejects true. Defaults to false (full read-write) when omitted.
 
@@ -37,6 +42,9 @@ Fast storage rejects true. Defaults to false (full read-write) when omitted.
 - `created_at` (String) ISO 8601 timestamp when the access key was created
 - `id` (String) Access key ID used as the username in S3 authentication. Pass this in the `AWS_ACCESS_KEY_ID` field of your S3 client.
 - `secret_key` (String, Sensitive) Secret key used as the password in S3 authentication. Save this now — it cannot be retrieved again.
+- `valid` (Boolean) False once the key's `expires_at` has passed; the key is removed by the background cleanup
+shortly afterwards. Always true for a key with no expiry. A key that does not exist returns
+404, so false never means "missing". Reflects the cached state, not a live backend check.
 
 ## Import
 

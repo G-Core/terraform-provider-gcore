@@ -61,7 +61,7 @@ func sweepStorageObjectStorage(_ string) error {
 
 	for _, st := range doomed {
 		log.Printf("[INFO] Deleting object storage: %s (%d)", st.Name, st.ID)
-		if err := target.Client.Storage.ObjectStorages.DeleteAndPoll(ctx, st.ID); err != nil {
+		if err := target.Client.Storage.ObjectStorages.DeleteAndPoll(ctx, st.ID, storage.ObjectStorageDeleteParams{}); err != nil {
 			sweep.RecordFailure(resourceType, st.Name, err)
 			continue
 		}

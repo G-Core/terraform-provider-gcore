@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 
+	"github.com/G-Core/gcore-go/storage"
 	"github.com/G-Core/terraform-provider-gcore/internal/acctest"
 )
 
@@ -63,7 +64,7 @@ func testAccCheckStorageSSHKeyDestroy(s *terraform.State) error {
 			return fmt.Errorf("failed to parse id %q: %w", rs.Primary.ID, err)
 		}
 
-		_, err = client.Storage.SSHKeys.Get(context.Background(), id)
+		_, err = client.Storage.SSHKeys.Get(context.Background(), id, storage.SSHKeyGetParams{})
 		if err == nil {
 			return fmt.Errorf("storage ssh key %d still exists", id)
 		}

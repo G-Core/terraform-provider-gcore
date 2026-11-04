@@ -38,7 +38,8 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"cors": schema.SingleNestedAttribute{
-				Optional: true,
+				Description: "Not supported on S3 Fast storages: any CORS object returns 400, omit it or send null.",
+				Optional:    true,
 				Attributes: map[string]schema.Attribute{
 					// Computed+Optional with no Default, so the framework plans this
 					// attribute as unknown whenever the cors block is present but
@@ -51,7 +52,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					// unknown, is omitted from the request body, and is resolved to null
 					// when the response is decoded.
 					"allowed_origins": schema.SetAttribute{
-						Description: "Web domains allowed to make direct browser requests. Must not be empty. To remove CORS, delete the `cors` block.",
+						Description: "Web domains allowed to make direct browser requests. Must not be empty. To remove CORS, delete the `cors` block. Not applicable to S3 Fast storages.",
 						Optional:    true,
 						Computed:    true,
 						CustomType:  customfield.NewSetType[types.String](ctx),

@@ -87,10 +87,17 @@ func (d *StorageSftpDataSource) Read(ctx context.Context, req datasource.ReadReq
 		data.StorageID = ts[0].ID
 	}
 
+	params, diags := data.toReadParams(ctx)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	res := new(http.Response)
 	_, err := d.client.Storage.SftpStorages.Get(
 		ctx,
 		data.StorageID.ValueInt64(),
+		params,
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)

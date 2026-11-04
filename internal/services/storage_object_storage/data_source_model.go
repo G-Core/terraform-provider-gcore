@@ -25,6 +25,12 @@ type StorageObjectStorageDataSourceModel struct {
 	FindOneBy          *StorageObjectStorageFindOneByDataSourceModel `tfsdk:"find_one_by"`
 }
 
+func (m *StorageObjectStorageDataSourceModel) toReadParams(_ context.Context) (params storage.ObjectStorageGetParams, diags diag.Diagnostics) {
+	params = storage.ObjectStorageGetParams{}
+
+	return
+}
+
 func (m *StorageObjectStorageDataSourceModel) toListParams(_ context.Context) (params storage.ObjectStorageListParams, diags diag.Diagnostics) {
 	params = storage.ObjectStorageListParams{}
 

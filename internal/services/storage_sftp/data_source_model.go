@@ -31,6 +31,12 @@ type StorageSftpDataSourceModel struct {
 	FindOneBy           *StorageSftpFindOneByDataSourceModel `tfsdk:"find_one_by"`
 }
 
+func (m *StorageSftpDataSourceModel) toReadParams(_ context.Context) (params storage.SftpStorageGetParams, diags diag.Diagnostics) {
+	params = storage.SftpStorageGetParams{}
+
+	return
+}
+
 func (m *StorageSftpDataSourceModel) toListParams(_ context.Context) (params storage.SftpStorageListParams, diags diag.Diagnostics) {
 	params = storage.SftpStorageListParams{}
 

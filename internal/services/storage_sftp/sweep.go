@@ -53,7 +53,7 @@ func sweepStorageSftp(_ string) error {
 
 	for _, st := range doomed {
 		log.Printf("[INFO] Deleting storage sftp: %s (%d)", st.Name, st.ID)
-		if err := target.Client.Storage.SftpStorages.DeleteAndPoll(ctx, st.ID); err != nil {
+		if err := target.Client.Storage.SftpStorages.DeleteAndPoll(ctx, st.ID, storage.SftpStorageDeleteParams{}); err != nil {
 			sweep.RecordFailure(resourceType, st.Name, err)
 			continue
 		}

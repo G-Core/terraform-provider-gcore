@@ -87,10 +87,17 @@ func (d *StorageSSHKeyDataSource) Read(ctx context.Context, req datasource.ReadR
 		data.SSHKeyID = ts[0].ID
 	}
 
+	params, diags := data.toReadParams(ctx)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	res := new(http.Response)
 	_, err := d.client.Storage.SSHKeys.Get(
 		ctx,
 		data.SSHKeyID.ValueInt64(),
+		params,
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)

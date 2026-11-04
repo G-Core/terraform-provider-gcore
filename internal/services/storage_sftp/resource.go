@@ -201,6 +201,7 @@ func (r *StorageSftpResource) Read(ctx context.Context, req resource.ReadRequest
 	_, err := r.client.Storage.SftpStorages.Get(
 		ctx,
 		data.ID.ValueInt64(),
+		storage.SftpStorageGetParams{},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -235,6 +236,7 @@ func (r *StorageSftpResource) Delete(ctx context.Context, req resource.DeleteReq
 	err := r.client.Storage.SftpStorages.DeleteAndPoll(
 		ctx,
 		data.ID.ValueInt64(),
+		storage.SftpStorageDeleteParams{},
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
@@ -265,6 +267,7 @@ func (r *StorageSftpResource) ImportState(ctx context.Context, req resource.Impo
 	_, err := r.client.Storage.SftpStorages.Get(
 		ctx,
 		path,
+		storage.SftpStorageGetParams{},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)

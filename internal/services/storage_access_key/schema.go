@@ -34,6 +34,12 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
+			"expires_at": schema.StringAttribute{
+				Description:   "ISO 8601 timestamp (RFC3339) after which the key is deleted from the backend and the cache.\nMust be in the future and within the next 5 minutes. A key created with an expiry is hidden\nfrom the access-key list and does not count toward the per-storage limit, so it is suited to\nshort-lived browser/file-manager use. Omit for a key that never expires.",
+				Optional:      true,
+				CustomType:    timetypes.RFC3339Type{},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
 			"read_only": schema.BoolAttribute{
 				Description:   "Request a key scoped to read-only data access. Only supported for Standard storages; a\nFast storage rejects true. Defaults to false (full read-write) when omitted.",
 				Optional:      true,
@@ -48,6 +54,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Secret key used as the password in S3 authentication. Save this now — it cannot be retrieved again.",
 				Computed:    true,
 				Sensitive:   true,
+			},
+			"valid": schema.BoolAttribute{
+				Description: "False once the key's `expires_at` has passed; the key is removed by the background cleanup\nshortly afterwards. Always true for a key with no expiry. A key that does not exist returns\n404, so false never means \"missing\". Reflects the cached state, not a live backend check.",
+				Computed:    true,
 			},
 		},
 	}

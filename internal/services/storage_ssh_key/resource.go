@@ -108,6 +108,7 @@ func (r *StorageSSHKeyResource) Read(ctx context.Context, req resource.ReadReque
 	_, err := r.client.Storage.SSHKeys.Get(
 		ctx,
 		data.ID.ValueInt64(),
+		storage.SSHKeyGetParams{},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -142,6 +143,7 @@ func (r *StorageSSHKeyResource) Delete(ctx context.Context, req resource.DeleteR
 	err := r.client.Storage.SSHKeys.Delete(
 		ctx,
 		data.ID.ValueInt64(),
+		storage.SSHKeyDeleteParams{},
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
@@ -172,6 +174,7 @@ func (r *StorageSSHKeyResource) ImportState(ctx context.Context, req resource.Im
 	_, err := r.client.Storage.SSHKeys.Get(
 		ctx,
 		path,
+		storage.SSHKeyGetParams{},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)

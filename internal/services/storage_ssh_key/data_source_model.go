@@ -21,6 +21,12 @@ type StorageSSHKeyDataSourceModel struct {
 	FindOneBy *StorageSSHKeyFindOneByDataSourceModel `tfsdk:"find_one_by"`
 }
 
+func (m *StorageSSHKeyDataSourceModel) toReadParams(_ context.Context) (params storage.SSHKeyGetParams, diags diag.Diagnostics) {
+	params = storage.SSHKeyGetParams{}
+
+	return
+}
+
 func (m *StorageSSHKeyDataSourceModel) toListParams(_ context.Context) (params storage.SSHKeyListParams, diags diag.Diagnostics) {
 	params = storage.SSHKeyListParams{}
 

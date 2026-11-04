@@ -87,10 +87,17 @@ func (d *StorageObjectStorageDataSource) Read(ctx context.Context, req datasourc
 		data.StorageID = ts[0].ID
 	}
 
+	params, diags := data.toReadParams(ctx)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	res := new(http.Response)
 	_, err := d.client.Storage.ObjectStorages.Get(
 		ctx,
 		data.StorageID.ValueInt64(),
+		params,
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)

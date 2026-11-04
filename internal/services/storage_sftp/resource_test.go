@@ -681,7 +681,7 @@ func testAccCheckStorageSftpDestroy(s *terraform.State) error {
 			return fmt.Errorf("failed to parse id %q: %w", rs.Primary.ID, err)
 		}
 
-		_, err = client.Storage.SftpStorages.Get(context.Background(), id)
+		_, err = client.Storage.SftpStorages.Get(context.Background(), id, storage.SftpStorageGetParams{})
 		if err == nil {
 			return fmt.Errorf("storage sftp %d still exists", id)
 		}
@@ -815,7 +815,7 @@ func testAccStorageSftpSkipUnlessLegacySetAccepted(t *testing.T) {
 		}
 		t.Fatalf("probing the legacy create body: %s", err)
 	}
-	if err := client.Storage.SftpStorages.DeleteAndPoll(ctx, created.ID); err != nil {
+	if err := client.Storage.SftpStorages.DeleteAndPoll(ctx, created.ID, storage.SftpStorageDeleteParams{}); err != nil {
 		t.Logf("deleting probe storage %d: %s (the sweeper will collect it)", created.ID, err)
 	}
 }

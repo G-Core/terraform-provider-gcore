@@ -458,7 +458,7 @@ func testAccCheckStorageObjectStorageBucketDestroy(s *terraform.State) error {
 			if err != nil {
 				return fmt.Errorf("failed to parse id %q: %w", rs.Primary.ID, err)
 			}
-			_, err = client.Storage.ObjectStorages.Get(context.Background(), id)
+			_, err = client.Storage.ObjectStorages.Get(context.Background(), id, storage.ObjectStorageGetParams{})
 			if err == nil {
 				return fmt.Errorf("object storage %d still exists", id)
 			}

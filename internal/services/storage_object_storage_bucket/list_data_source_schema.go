@@ -40,8 +40,9 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"cors": schema.SingleNestedAttribute{
-							Computed:   true,
-							CustomType: customfield.NewNestedObjectType[StorageObjectStorageBucketsCorsDataSourceModel](ctx),
+							Description: "On S3 Fast storages CORS is managed by the platform: the platform defaults are reported and cannot be changed.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectType[StorageObjectStorageBucketsCorsDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
 								"allowed_origins": schema.SetAttribute{
 									Description: `Web domains allowed to make direct browser requests to this bucket (e.g., "https://myapp.com"). Use "*" to allow any origin.`,

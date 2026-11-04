@@ -38,7 +38,7 @@ resource "gcore_storage_object_storage_bucket" "example_storage_object_storage_b
 
 ### Optional
 
-- `cors` (Attributes) (see [below for nested schema](#nestedatt--cors))
+- `cors` (Attributes) Not supported on S3 Fast storages: any CORS object returns 400, omit it or send null. (see [below for nested schema](#nestedatt--cors))
 - `policy` (Attributes) Access policy for the bucket. Removing this block leaves the bucket's current access setting unchanged. (see [below for nested schema](#nestedatt--policy))
 - `storage_object_storage_bucket_lifecycle` (Attributes) (see [below for nested schema](#nestedatt--storage_object_storage_bucket_lifecycle))
 
@@ -51,7 +51,7 @@ resource "gcore_storage_object_storage_bucket" "example_storage_object_storage_b
 
 Optional:
 
-- `allowed_origins` (Set of String) Web domains allowed to make direct browser requests. Must not be empty. To remove CORS, delete the `cors` block.
+- `allowed_origins` (Set of String) Web domains allowed to make direct browser requests. Must not be empty. To remove CORS, delete the `cors` block. Not applicable to S3 Fast storages.
 
 
 <a id="nestedatt--policy"></a>

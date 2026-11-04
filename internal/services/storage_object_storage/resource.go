@@ -108,6 +108,7 @@ func (r *StorageObjectStorageResource) Read(ctx context.Context, req resource.Re
 	_, err := r.client.Storage.ObjectStorages.Get(
 		ctx,
 		data.ID.ValueInt64(),
+		storage.ObjectStorageGetParams{},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -142,6 +143,7 @@ func (r *StorageObjectStorageResource) Delete(ctx context.Context, req resource.
 	err := r.client.Storage.ObjectStorages.DeleteAndPoll(
 		ctx,
 		data.ID.ValueInt64(),
+		storage.ObjectStorageDeleteParams{},
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
@@ -172,6 +174,7 @@ func (r *StorageObjectStorageResource) ImportState(ctx context.Context, req reso
 	_, err := r.client.Storage.ObjectStorages.Get(
 		ctx,
 		path,
+		storage.ObjectStorageGetParams{},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
