@@ -16,6 +16,16 @@ File shares provide NFS-based shared storage that can be mounted by virtual mach
 - A file share cannot move to another network. Changing `network.network_id`, or setting `network.subnet_id` to a different subnet, replaces the file share and deletes its data.
 - Removing the `network` block from the configuration keeps the file share and its network.
 
+## VAST quotas
+
+`vast` file shares can limit how much each user and each group stores, with `share_settings.quota`. Other share types have no quotas.
+
+- Limits are in bytes. `hard_limit` must not be more than the file share size. To raise `hard_limit` above the current size, increase `size` in the same apply: Terraform resizes the file share first.
+- `soft_limit` must not be more than `hard_limit`. `grace_period` needs `soft_limit`, and uses the `D HH:MM:SS` format, for example `"7 00:00:00"`, with a maximum of 365 days.
+- If you omit `quota`, Terraform keeps the quotas that the file share has, including quotas set outside Terraform.
+- Set `quota = {}` to remove both default quotas.
+- Terraform does not manage quotas for specified users and groups (overrides), and never disables quotas, because that removes all overrides permanently. Read the overrides with the `gcore_cloud_file_share` data source.
+
 ## Example Usage
 
 ### Standard NFS file share
@@ -56,6 +66,37 @@ resource "gcore_cloud_file_share" "file_share_vast" {
     allowed_characters = "LCD"
     path_length        = "LCD"
     root_squash        = true
+  }
+}
+```
+
+### VAST NFS file share with quotas
+
+Create a VAST NFS file share with default quotas for each user and each group.
+
+```terraform
+resource "gcore_cloud_file_share" "file_share_vast_quota" {
+  project_id = 1
+  region_id  = 1
+
+  name      = "tf-file-share-vast-quota"
+  size      = 10
+  type_name = "vast"
+  protocol  = "NFS"
+
+  share_settings = {
+    quota = {
+      # Each user can store 2 GiB. Above 1 GiB, a 7-day grace period starts.
+      default_user_quota = {
+        hard_limit   = 2147483648
+        soft_limit   = 1073741824
+        grace_period = "7 00:00:00"
+      }
+      # Each group can store 5 GiB
+      default_group_quota = {
+        hard_limit = 5368709120
+      }
+    }
   }
 }
 ```
