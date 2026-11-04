@@ -412,6 +412,14 @@ class Baseline(RepoTestCase):
         self.group(tests=["TestAccDNSZone_basic"])
         self.assertProblem("is not package-qualified")
 
+    def test_skip_result_is_valid(self):
+        self.group(result="skip")
+        self.assertValid()
+
+    def test_unknown_result_fails(self):
+        self.group(result="pass")
+        self.assertProblem("has result 'pass'")
+
     def test_test_in_two_groups_fails(self):
         self.group()
         self.repo.known["groups"].append(dict(self.repo.known["groups"][0], id="h"))
@@ -510,8 +518,11 @@ class Results(RepoTestCase):
             e["Test"] = test
         return json.dumps(e)
 
-    def outcome(self, lines, known=()):
-        self.repo.known["groups"] = [{"id": "g", "jira": "X-1", "reason": "r", "tests": list(known)}]
+    def outcome(self, lines, known=(), result=None):
+        group = {"id": "g", "jira": "X-1", "reason": "r", "tests": list(known)}
+        if result:
+            group["result"] = result
+        self.repo.known["groups"] = [group]
         jobs, _ = self.repo.plan(schedule="nightly")
         job = [j for j in jobs if j["name"] == "cloud"][0]
         packages, _ = lib.discover(self.repo.root)
@@ -551,6 +562,31 @@ class Results(RepoTestCase):
                             self.ev("pass", "cloud_volume", "TestAccCloudVolume_update")])
         self.assertEqual(out["unexpected_skips"], ["cloud_volume.TestAccCloudVolume_basic"])
         self.assertTrue(lib.failed(out))
+
+    def test_baselined_skip_is_accepted(self):
+        out = self.outcome([self.ev("skip", "cloud_volume", "TestAccCloudVolume_basic"),
+                            self.ev("pass", "cloud_volume", "TestAccCloudVolume_update")],
+                           known=["cloud_volume.TestAccCloudVolume_basic"], result="skip")
+        self.assertFalse(lib.failed(out))
+        self.assertEqual(out["accepted"], [("cloud_volume.TestAccCloudVolume_basic", "g")])
+        self.assertEqual(out["unexpected_skips"], [])
+
+    def test_baselined_failure_that_skips_fails(self):
+        out = self.outcome([self.ev("skip", "cloud_volume", "TestAccCloudVolume_basic"),
+                            self.ev("pass", "cloud_volume", "TestAccCloudVolume_update")],
+                           known=["cloud_volume.TestAccCloudVolume_basic"])
+        self.assertTrue(lib.failed(out))
+        self.assertEqual(out["unexpected_skips"], ["cloud_volume.TestAccCloudVolume_basic"])
+        self.assertEqual(out["accepted"], [])
+
+    def test_baselined_skip_that_fails_fails(self):
+        out = self.outcome([self.ev("fail", "cloud_volume", "TestAccCloudVolume_basic"),
+                            self.ev("pass", "cloud_volume", "TestAccCloudVolume_update"),
+                            self.ev("fail", "cloud_volume")],
+                           known=["cloud_volume.TestAccCloudVolume_basic"], result="skip")
+        self.assertTrue(lib.failed(out))
+        self.assertEqual(out["unexpected_failures"], ["cloud_volume.TestAccCloudVolume_basic"])
+        self.assertEqual(out["accepted"], [])
 
     def test_package_failure_without_failing_test_fails(self):
         out = self.outcome([self.ev("pass", "cloud_volume", "TestAccCloudVolume_basic"),

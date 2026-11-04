@@ -451,6 +451,9 @@ def validate(root):
         for field in ("id", "jira", "reason", "tests"):
             if not group.get(field):
                 problems.append("known-failures group %r is missing %r" % (gid, field))
+        if group.get("result", "fail") not in BASELINE_RESULTS:
+            problems.append("known-failures group %r has result %r - want one of %s"
+                            % (gid, group["result"], ", ".join(BASELINE_RESULTS)))
         if group.get("jira") and not TICKET.match(group["jira"]):
             problems.append("known-failures group %r has malformed ticket %r" % (gid, group["jira"]))
         for ref in group.get("tests", []):
@@ -527,9 +530,16 @@ def parse_go_test_json(lines):
     return results, package_failed
 
 
+# The result a baselined test is expected to produce. A group accepts only its
+# own: a known failure that starts skipping, or a known skip that starts
+# failing, is reported as unexpected.
+BASELINE_RESULTS = ("fail", "skip")
+
+
 def accepted_failures(config):
-    """{test_id: group id} for every test in known-failures.json."""
-    return {ref: g["id"] for g in config["known"].get("groups", []) for ref in g.get("tests", [])}
+    """{test_id: (group id, expected result)} for every test in known-failures.json."""
+    return {ref: (g["id"], g.get("result", "fail"))
+            for g in config["known"].get("groups", []) for ref in g.get("tests", [])}
 
 
 def classify(job, packages, results, package_failed, accepted):
@@ -550,17 +560,18 @@ def classify(job, packages, results, package_failed, accepted):
         action = results.get(tid)
         if action is None:
             out["missing"].append(tid)
-        elif action == "skip":
-            out["unexpected_skips"].append(tid)
-        elif action == "fail":
-            if tid in accepted:
-                out["accepted"].append((tid, accepted[tid]))
+        elif action in BASELINE_RESULTS:
+            group, result = accepted.get(tid, (None, None))
+            if result == action:
+                out["accepted"].append((tid, group))
+            elif action == "skip":
+                out["unexpected_skips"].append(tid)
             else:
                 out["unexpected_failures"].append(tid)
         else:
             out["passed"] += 1
             if tid in accepted:
-                out["now_passing"].append((tid, accepted[tid]))
+                out["now_passing"].append((tid, accepted[tid][0]))
     for tid in sorted(results):
         if results[tid] == "fail" and tid not in expected:
             out["unexpected_failures"].append(tid)

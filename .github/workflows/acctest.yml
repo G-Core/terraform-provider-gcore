@@ -1,0 +1,84 @@
+name: Acceptance Tests
+
+# Plans an acceptance-test run and runs each planned job through
+# acctest-run.yml, which tests, reports and sweeps its own resources.
+#
+# Manual for now: the schedules are enabled once failure and cancellation
+# cleanup have been verified. groups narrows the run, for checking the
+# pipeline on a cheap group first.
+
+on:
+  workflow_dispatch:
+    inputs:
+      schedule:
+        description: Which scope to plan
+        required: true
+        default: nightly
+        type: choice
+        options:
+          - nightly
+          - weekly
+      groups:
+        description: Comma-separated policy groups to run (empty runs the whole scope)
+        required: false
+        default: ''
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    if: github.repository == 'G-Core/terraform-provider-gcore-staging'
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Plan the run
+        id: plan
+        env:
+          SCHEDULE: ${{ inputs.schedule }}
+          GROUPS: ${{ inputs.groups }}
+        run: |
+          set -euo pipefail
+          plan=$(python3 .github/acctest/scripts/plan.py --schedule "$SCHEDULE")
+          if [ -n "$GROUPS" ]; then
+            wanted=$(jq -Rc 'split(",") | map(gsub("^\\s+|\\s+$"; "")) | map(select(. != ""))' <<<"$GROUPS")
+            if [ "$wanted" = "[]" ]; then
+              echo "::error::groups names no group: leave it empty to run the whole $SCHEDULE plan"
+              exit 1
+            fi
+            unknown=$(jq -r --argjson w "$wanted" '[.include[].name] as $have | $w - $have | join(", ")' <<<"$plan")
+            if [ -n "$unknown" ]; then
+              echo "::error::not in the $SCHEDULE plan: $unknown"
+              exit 1
+            fi
+            plan=$(jq -c --argjson w "$wanted" '.include |= map(select(.name as $n | $w | index($n)))' <<<"$plan")
+          fi
+          echo "matrix=$(jq -c . <<<"$plan")" >> "$GITHUB_OUTPUT"
+          jq -r '.include[] | "\(.name)\t\(.ownership_key)\t\(.timeout_minutes)m"' <<<"$plan"
+
+  run:
+    name: ${{ matrix.name }}
+    needs: plan
+    strategy:
+      # One product failing says nothing about the others.
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    concurrency:
+      # Jobs on the same target share its quotas, so they run one at a time.
+      # The lock is held here rather than inside acctest-run.yml so it covers
+      # the sweep too: the next run's tests must not compete with this run's
+      # deletes. GitHub keeps one pending job per group and cancels an older
+      # pending one; a cancelled job never started, so it created nothing.
+      group: acctest-${{ matrix.ownership_key }}
+      cancel-in-progress: false
+    uses: ./.github/workflows/acctest-run.yml
+    with:
+      job: ${{ toJSON(matrix) }}
+    secrets: inherit

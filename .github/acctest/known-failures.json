@@ -1,11 +1,16 @@
 {
   "$comment": [
-    "Acceptance-test failures that are known and not regressions, grouped by root cause.",
+    "Acceptance-test failures and skips that are known and not regressions, grouped by root cause.",
     "",
     "check-results.py reports these as accepted, separately from unexpected failures,",
     "which still fail the job. Each group needs an id, a ticket, a reason and",
     "package-qualified test names. A renamed test is no longer exempt until its new",
-    "name is added; a deleted test only produces a warning."
+    "name is added; a deleted test only produces a warning.",
+    "",
+    "A test whose feature is not available in any region skips until its variable is",
+    "set in the acctest environment. List it in a group with \"result\": \"skip\" so the",
+    "skip is accepted; the report flags it as now passing once the variable is set and",
+    "the test runs. A group accepts only its own result, which defaults to fail."
   ],
   "groups": [
     {
@@ -95,6 +100,15 @@
         "cloud_load_balancer.TestAccCloudLoadBalancer_tags",
         "cloud_load_balancer.TestAccCloudLoadBalancer_update",
         "cloud_load_balancer.TestAccCloudLoadBalancerDataSource_basic"
+      ]
+    },
+    {
+      "id": "file-share-ddn-unavailable",
+      "jira": "GCLOUD2-30110",
+      "result": "skip",
+      "reason": "DDN file shares are not available in production in any region yet, so GCORE_FILE_SHARE_DDN_REGION_ID stays unset and the test skips.",
+      "tests": [
+        "cloud_file_share.TestAccCloudFileShare_ddnNoDrift"
       ]
     }
   ]

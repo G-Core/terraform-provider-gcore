@@ -1,0 +1,173 @@
+name: Acceptance Test Run
+
+# Runs one planned acceptance-test job, publishes its report, then sweeps the
+# resources carrying its run token through acctest-sweep-job.yml. Callers pass
+# one job object from plan.py.
+#
+# The run token is the caller's run ID and attempt plus the job's ownership
+# key, so every job of every attempt owns its resources alone: a job's sweep
+# can never delete what another job or a re-run is still using. The
+# cancellation cleanup rebuilds the same tokens from the plan.
+#
+# The caller holds the target's lock around this whole workflow, so the next
+# run on the target waits for this run's sweep as well as its tests.
+
+on:
+  workflow_call:
+    inputs:
+      job:
+        description: One job object from plan.py, as JSON
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  GOPRIVATE: github.com/G-Core/gcore-go,github.com/G-Core/gcore-go-staging
+  GCORE_ACCTEST_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-${{ fromJSON(inputs.job).ownership_key }}
+
+jobs:
+  test:
+    name: Test ${{ fromJSON(inputs.job).name }}
+    runs-on: ubuntu-latest
+    environment: ${{ fromJSON(inputs.job).environment }}
+    timeout-minutes: ${{ fromJSON(inputs.job).timeout_minutes }}
+    steps:
+      - name: Record start
+        run: echo "JOB_STARTED=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Generate gcore-sdk-bot read token
+        id: app-token
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.GCORE_SDK_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.GCORE_SDK_BOT_PRIVATE_KEY }}
+          owner: G-Core
+          repositories: gcore-go-staging
+          permission-contents: read
+
+      - uses: ./.github/actions/setup-go
+        with:
+          go-repo-read-token: ${{ steps.app-token.outputs.token }}
+
+      # Build against the same SDK as the CI workflow, so the tests compile
+      # wherever the provider does.
+      - name: Link staging SDK
+        env:
+          GH_REF: ${{ github.ref_name }}
+        run: |
+          for ref in "$GH_REF" main; do
+            if go list -m "github.com/G-Core/gcore-go-staging@$ref" >/dev/null 2>&1; then
+              echo "Linking to gcore-go-staging@$ref"
+              ./scripts/link "github.com/G-Core/gcore-go-staging@$ref"
+              exit 0
+            fi
+          done
+          echo "No linkable gcore-go-staging branch (@$GH_REF or @main); building against pinned release."
+
+      # The wrapper rewrites terraform's output, which terraform-plugin-testing
+      # parses, so it stays off.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.5
+          terraform_wrapper: false
+
+      - name: Run acceptance tests
+        env:
+          JOB: ${{ inputs.job }}
+          GCORE_API_KEY: ${{ secrets.GCORE_API_KEY }}
+          GCORE_CLOUD_PROJECT_ID: ${{ vars.GCORE_CLOUD_PROJECT_ID }}
+          # Account-level targets name no region, but PreCheck requires one.
+          GCORE_CLOUD_REGION_ID: ${{ fromJSON(inputs.job).region_id || vars.GCORE_CLOUD_REGION_ID }}
+          # Same reasoning as scripts/acctest: a polling timeout unwinds and
+          # still destroys, where the go test timeout panics past cleanup.
+          GCORE_POLLING_TIMEOUT_SECONDS: '1200'
+          # The GPU tests skip without these. Their region is the GPU job's
+          # target, so the job's own sweep covers what they create.
+          GCORE_GPU_VIRTUAL_CLUSTER_FLAVOR: ${{ vars.GCORE_GPU_VIRTUAL_CLUSTER_FLAVOR }}
+          GCORE_GPU_VIRTUAL_CLUSTER_IMAGE_ID: ${{ vars.GCORE_GPU_VIRTUAL_CLUSTER_IMAGE_ID }}
+          GCORE_GPU_VIRTUAL_CLUSTER_SSH_KEY: ${{ vars.GCORE_GPU_VIRTUAL_CLUSTER_SSH_KEY }}
+          # The VAST file share tests create their shares in this region, which
+          # the sweep job also sweeps.
+          GCORE_FILE_SHARE_VAST_REGION_ID: ${{ vars.GCORE_FILE_SHARE_VAST_REGION_ID }}
+        run: |
+          set -euo pipefail
+          printf '%s\n' "$JOB" > job.json
+          mkdir -p results
+          p=$(jq -r .go_test_p job.json)
+          parallel=$(jq -r .go_test_parallel job.json)
+          # Stop the tests 10 minutes before the job timeout, so the go test
+          # timeout fires first and the report and upload still run.
+          deadline=$(( JOB_STARTED + ($(jq -r .timeout_minutes job.json) - 10) * 60 ))
+          echo "run id: $GCORE_ACCTEST_RUN_ID"
+
+          n=0
+          while read -r inv; do
+            n=$((n + 1))
+            pkgs=()
+            while read -r pkg; do
+              if [[ ! "$pkg" =~ ^[a-z0-9_]+$ ]]; then
+                echo "::error::unexpected package name '$pkg'"
+                exit 1
+              fi
+              pkgs+=("$pkg")
+            done < <(jq -r '.packages[]' <<<"$inv")
+            left=$(( deadline - $(date +%s) ))
+            if [ "$left" -lt 60 ]; then
+              echo "::error::no time left for invocation $n; its tests are reported as missing"
+              break
+            fi
+            regex=$(jq -r '.run_regex // "^TestAcc"' <<<"$inv")
+            echo "::group::invocation $n: ${pkgs[*]} (-run $regex, ${left}s left)"
+            # The exit status is ignored: the report decides the outcome,
+            # since accepted failures fail go test too. go test -timeout
+            # limits each package on its own, so timeout bounds the whole
+            # invocation, and its tests that have not finished are reported
+            # as missing.
+            TF_ACC=1 timeout --kill-after=30 "$left" \
+              go test -json -count=1 -p="$p" -parallel="$parallel" \
+              -timeout="${left}s" -run="$regex" "${pkgs[@]/#/./internal/services/}" \
+              | tee "results/$n.json" \
+              | jq -j --unbuffered 'select(.Action == "output") | .Output' || true
+            echo "::endgroup::"
+          done < <(jq -c '.invocations[]' job.json)
+
+      - name: Report
+        if: always()
+        run: |
+          set -euo pipefail
+          if ! compgen -G 'results/*.json' >/dev/null; then
+            echo "::error::no test results: see the Run acceptance tests log"
+            exit 1
+          fi
+          python3 .github/acctest/scripts/check-results.py --job job.json results/*.json \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: acctest-${{ fromJSON(inputs.job).name }}-${{ github.run_attempt }}
+          path: |
+            job.json
+            results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  sweep:
+    name: Sweep
+    needs: test
+    # Also after a failure, a timeout or a cancellation: those are the runs
+    # most likely to have left something behind.
+    if: always()
+    uses: ./.github/workflows/acctest-sweep-job.yml
+    with:
+      job: ${{ inputs.job }}
+      # The same token as GCORE_ACCTEST_RUN_ID, which with: cannot read.
+      run_id: ${{ github.run_id }}-${{ github.run_attempt }}-${{ fromJSON(inputs.job).ownership_key }}
+    secrets: inherit

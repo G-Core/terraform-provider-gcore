@@ -23,7 +23,7 @@ SECTIONS = (
     ("missing", "Missing results (expected, never reported)"),
     ("unexpected_skips", "Unexpected skips"),
     ("package_errors", "Package errors (failed with no failing test)"),
-    ("accepted", "Accepted failures (known-failures.json)"),
+    ("accepted", "Accepted failures and skips (known-failures.json)"),
     ("now_passing", "Baselined but now passing - remove from known-failures.json"),
 )
 
