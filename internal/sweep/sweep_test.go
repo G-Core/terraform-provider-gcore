@@ -67,6 +67,7 @@ import (
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_advanced_rule"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_custom_rule"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_firewall_rule"
+	_ "github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_settings"
 )
 
 func TestMain(m *testing.M) {
