@@ -171,6 +171,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									"grace_period": schema.StringAttribute{
 										Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.",
 										Optional:    true,
+										Validators:  []validator.String{gracePeriodValidator{}},
 									},
 									"soft_limit": schema.Int64Attribute{
 										Description: "Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.",
@@ -195,6 +196,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									"grace_period": schema.StringAttribute{
 										Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.",
 										Optional:    true,
+										Validators:  []validator.String{gracePeriodValidator{}},
 									},
 									"soft_limit": schema.Int64Attribute{
 										Description: "Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.",
@@ -314,6 +316,7 @@ func (r *CloudFileShareResource) ConfigValidators(_ context.Context) []resource.
 	return []resource.ConfigValidator{
 		&typeNameShareSettingsValidator{},
 		&typeNameNetworkValidator{},
+		&quotaValidator{},
 	}
 }
 
