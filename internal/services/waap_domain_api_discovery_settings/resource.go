@@ -82,6 +82,17 @@ func (r *WaapDomainAPIDiscoverySettingsResource) Create(ctx context.Context, req
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
+	// The PATCH response holds only the fields sent (WS-3982), so read back the full settings.
+	_, err = r.client.Waap.Domains.APIDiscovery.Settings.Get(
+		ctx,
+		data.DomainID.ValueInt64(),
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read settings after write", err.Error())
+		return
+	}
 	bytes, _ := io.ReadAll(res.Body)
 	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
@@ -126,6 +137,17 @@ func (r *WaapDomainAPIDiscoverySettingsResource) Update(ctx context.Context, req
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		return
+	}
+	// The PATCH response holds only the fields sent (WS-3982), so read back the full settings.
+	_, err = r.client.Waap.Domains.APIDiscovery.Settings.Get(
+		ctx,
+		data.DomainID.ValueInt64(),
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read settings after write", err.Error())
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
