@@ -152,7 +152,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateForUnknownInclNull()},
 					},
 					"quota": schema.SingleNestedAttribute{
-						Description: "Default user and group quotas. Use the update request to add quotas for specified users and groups after they write to the file share.",
+						Description: "Default user and group quotas. If you omit `quota`, Terraform keeps the quotas that the file share has. Set `quota = {}` to remove both defaults. Terraform never disables quotas, because that also removes the overrides for specified users and groups, which Terraform does not manage.",
 						Computed:    true,
 						Optional:    true,
 						CustomType:  customfield.NewNestedObjectType[CloudFileShareShareSettingsQuotaModel](ctx),
@@ -206,6 +206,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 						},
+						// Omitting quota must keep the state value. Planning null
+						// would send quota: null, which disables quotas and removes
+						// all defaults and overrides permanently.
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 					},
 					"root_squash": schema.BoolAttribute{
 						Description:   "Enables or disables root squash for NFS clients.\n  - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.\n  - If `false`, root squash is disabled: the NFS client `root` user retains root privileges. Use this option if you trust the root user not to perform operations that will corrupt data.",

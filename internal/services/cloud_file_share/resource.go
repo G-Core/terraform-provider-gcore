@@ -126,6 +126,20 @@ func (r *CloudFileShareResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
+	// The API checks quota hard limits against the current size, so the share
+	// must be resized before the update raises its limits. The API cannot
+	// shrink a file share, so a resize always grows it.
+	if !data.Size.Equal(state.Size) {
+		// The resize response carries the current tags. Keep the planned ones,
+		// or the update below would not send a tag change.
+		plannedTags := data.Tags
+		resp.Diagnostics.Append(r.resize(ctx, data)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		data.Tags = plannedTags
+	}
+
 	// Check if fields that can be updated using the Update method have changed.
 	// Tags are unknown when not configured and any other attribute changes, and
 	// sending a PATCH for them alone fails because the body has no name or tags.
@@ -152,38 +166,6 @@ func (r *CloudFileShareResource) Update(ctx context.Context, req resource.Update
 			data.ID.ValueString(),
 			params,
 			option.WithRequestBody("application/json", dataBytes),
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to make http request", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-			return
-		}
-		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-			data.Tags = tags
-		}
-	}
-
-	// Check if size has changed, which requires a resize operation
-	if !data.Size.Equal(state.Size) {
-		params := cloud.FileShareResizeParams{Size: data.Size.ValueInt64()}
-		if !data.ProjectID.IsNull() {
-			params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-		if !data.RegionID.IsNull() {
-			params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-		res := new(http.Response)
-		_, err := r.client.Cloud.FileShares.ResizeAndPoll(
-			ctx,
-			data.ID.ValueString(),
-			params,
 			option.WithResponseBodyInto(&res),
 			option.WithMiddleware(logging.Middleware(ctx)),
 		)
@@ -368,6 +350,6 @@ func (r *CloudFileShareResource) ImportState(ctx context.Context, req resource.I
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudFileShareResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
-
+func (r *CloudFileShareResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	keepStateWhenNothingChanges(req, resp)
 }
