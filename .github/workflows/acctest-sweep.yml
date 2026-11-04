@@ -1,0 +1,70 @@
+name: Acceptance Test Sweep
+
+# Deletes what one finished acceptance-test run left behind. Sweepers only
+# delete resources carrying that run's token, so a sweep cannot touch another
+# run's resources. It can still delete the named run's resources while they are
+# in use, so only dispatch it once that run has finished.
+#
+# The group picks the job from the plan, which gives the environment, the
+# region and the sweepers for the resources that job's packages create.
+# acctest-sweep-job.yml does the sweep itself.
+
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: GCORE_ACCTEST_RUN_ID of the finished run
+        required: true
+        type: string
+      group:
+        description: Policy group the run tested (cloud, cloud-gpu, cdn, dns, fastedge, storage, waap)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    name: Resolve sweep target
+    runs-on: ubuntu-latest
+    if: github.repository == 'G-Core/terraform-provider-gcore-staging'
+    outputs:
+      job: ${{ steps.job.outputs.job }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Find the group's job in the plan
+        id: job
+        env:
+          RUN_ID: ${{ inputs.run_id }}
+          GROUP: ${{ inputs.group }}
+        run: |
+          set -euo pipefail
+          # The run ID ends up in the sweep's environment and log lines.
+          if [[ ! "$RUN_ID" =~ ^[A-Za-z0-9._-]+$ ]]; then
+            echo "::error::run_id may contain only letters, digits, '.', '_' and '-'"
+            exit 1
+          fi
+          job=$({
+            python3 .github/acctest/scripts/plan.py --schedule nightly
+            python3 .github/acctest/scripts/plan.py --schedule weekly
+          } | jq -sc --arg g "$GROUP" '[.[].include[] | select(.name == $g)] | first // empty')
+          if [ -z "$job" ]; then
+            echo "::error::no planned job is named '$GROUP'"
+            exit 1
+          fi
+          echo "job=$job" >> "$GITHUB_OUTPUT"
+          echo "group=$GROUP environment=$(jq -r .environment <<<"$job") region=$(jq -r '.region_id // "default"' <<<"$job")"
+          echo "sweepers: $(jq -r '.sweepers | join(",")' <<<"$job")"
+
+  sweep:
+    name: Sweep
+    needs: plan
+    uses: ./.github/workflows/acctest-sweep-job.yml
+    with:
+      job: ${{ needs.plan.outputs.job }}
+      run_id: ${{ inputs.run_id }}
+    secrets: inherit

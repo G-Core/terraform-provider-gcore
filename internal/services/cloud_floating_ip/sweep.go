@@ -16,6 +16,8 @@ func init() {
 	resource.AddTestSweepers("gcore_cloud_floating_ip", &resource.Sweeper{
 		Name: "gcore_cloud_floating_ip",
 		F:    sweepCloudFloatingIPs,
+		// An address is skipped while attached, so sweep what holds it first.
+		Dependencies: []string{"gcore_cloud_load_balancer", "gcore_cloud_instance"},
 	})
 }
 

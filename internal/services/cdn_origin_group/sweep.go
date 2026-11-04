@@ -15,6 +15,8 @@ func init() {
 	resource.AddTestSweepers("gcore_cdn_origin_group", &resource.Sweeper{
 		Name: "gcore_cdn_origin_group",
 		F:    sweepCDNOriginGroups,
+		// A group is skipped while a CDN resource uses it, so sweep those first.
+		Dependencies: []string{"gcore_cdn_resource"},
 	})
 }
 
