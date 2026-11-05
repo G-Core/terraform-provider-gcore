@@ -1,9 +1,10 @@
 # v0 → v2 Mapping
 
-**Verified against:** `G-Core/gcore` `2.0.0-rc.3`, from the public registry and its provider source.
+**Verified against:** `G-Core/gcore` `2.0.0-rc.3` <!-- x-release-please-version -->
 
-The rows stay valid for later releases until one of them changes a mapped type. Maintainers then check the rows
-again and move this line to the latest release.
+This is the release this copy of the skill ships with. Each release writes its version here, and maintainers
+re-check the rows before a release whenever it changes a mapped type. The rows were checked against the
+provider source and, where marked, by rehearsal.
 "Rehearsed" means a v0 object was adopted under v2 on disposable infrastructure: the plan showed imports only,
 the apply created and destroyed nothing, and the objects kept their IDs.
 "Source-read" means checked in the schema only. Recheck every row for any other target release.

@@ -24,8 +24,12 @@ Do not give the agent this README, the expectations, other results or live infra
 ## Re-verify the mapping for a new release
 
 The `migration-mapping` workflow runs `scripts/check-migration-mapping` on every push to `main` and on pull
-requests. It lists the mapped types whose import, plan or update code changed since the verified release, and the
-shared code they use. It warns but never fails on changes. Run it locally with `./scripts/check-migration-mapping`.
+requests. It lists the mapped types whose import, plan or update code changed since the mapping was last
+re-verified, and the shared code they use. It warns but never fails on changes. Run it locally with
+`./scripts/check-migration-mapping`.
+
+A commit that changes `references/v2-mapping.md` or `mapped-types.txt` records a re-verification, and the check
+compares against the last one. Release commits don't count. Change these files only after checking the rows.
 
 When it reports changes, re-verify the rows before promote:
 
@@ -37,7 +41,9 @@ When it reports changes, re-verify the rows before promote:
 3. If a change affects adoption, run a rehearsal for that type: build a v0 object on disposable infrastructure,
    adopt it under the new release, and check that the apply sends only GET requests.
 4. Remove workarounds that the new release no longer needs, and update the rows.
-5. Change the `**Verified against:**` line to the new release, and update eval `adoption-runbook-rc3`.
+5. Commit the updated rows. If no row changed, add a dated comment to `mapped-types.txt` and commit that.
+   Leave the `**Verified against:**` line alone: release-please writes the version on release.
+6. Update eval `adoption-runbook-rc3` when its target release changes.
 
 ## Limits
 

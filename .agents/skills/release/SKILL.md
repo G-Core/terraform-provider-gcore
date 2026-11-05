@@ -140,9 +140,9 @@ does not match, classify as a hard failure.
 
 ### Step 3b — Check the Migration Mapping
 
-The user skill `plugins/gcore-terraform/skills/gcore-terraform-migration/` ships in this release. Its mapping is
-valid from the release on its `**Verified against:**` line until a mapped type changes. The `migration-mapping`
-check reports such changes. It runs on every staging push, so the mapping should already be up to date before
+The user skill `plugins/gcore-terraform/skills/gcore-terraform-migration/` ships in this release, and the release
+PR writes the version into its `**Verified against:**` line. The `migration-mapping` check reports mapped-type
+changes since the mapping was last re-verified. It runs on every staging push, so the mapping should already be up to date before
 promote; this step only confirms it.
 
 1. In the Step 3 output, find the `migration-mapping` check and the run ID in its link.
@@ -154,8 +154,8 @@ gh run view {RUN_ID} --repo G-Core/terraform-provider-gcore --log | grep 'migrat
 
 | Result | Action |
 |---|---|
-| `no mapped-type changes since <tag>` | Report **mapping current**, proceed |
-| `changes since <tag> in N mapped types (<types>)` | List the types. Say the mapping was not re-verified before promote. Merge only after explicit confirmation |
+| `no mapped-type changes since the last re-verification (<sha>)` | Report **mapping current**, proceed |
+| `changes since the last re-verification (<sha>) in N mapped types (<types>)` | List the types. Say the mapping was not re-verified before promote. Merge only after explicit confirmation |
 | `error:` or no check | Report it. Merge only after explicit confirmation |
 
 This step never blocks a release on its own.

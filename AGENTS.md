@@ -351,10 +351,12 @@ This repository holds two kinds of skills. Keep them apart.
 
 Evals and fixtures for user skills live in `tests/skills/<skill>/`, outside the plugin.
 
-The `gcore-terraform-migration` mapping is valid from the release on its `**Verified against:**` line until a mapped
-type changes. The `migration-mapping` workflow (`scripts/check-migration-mapping`) warns about such changes on every
-push to `main` and on pull requests. Re-verify the affected rows before promote, so one promote is enough for a
-release. If you add a v2 type to the mapping, add it to `tests/skills/gcore-terraform-migration/mapped-types.txt`.
+The `gcore-terraform-migration` mapping names the release it ships with, and release-please writes that version.
+The `migration-mapping` workflow (`scripts/check-migration-mapping`) warns on every push to `main` and on pull
+requests when a mapped type changed since the mapping was last re-verified. Re-verify the affected rows before
+promote and commit the result, so one promote is enough for a release. A commit to the mapping or to
+`tests/skills/gcore-terraform-migration/mapped-types.txt` counts as a re-verification. If you add a v2 type to the
+mapping, add it to `mapped-types.txt`.
 
 ## Plan Modifiers
 

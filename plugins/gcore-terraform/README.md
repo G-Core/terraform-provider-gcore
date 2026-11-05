@@ -8,26 +8,27 @@ configuration, not in this one.
 | `gcore-terraform-migration` | Move a project from provider v0 (`0.x`) to v2 by adopting the existing objects, with no infrastructure change |
 
 Each skill matches the provider release it ships with.
-The migration skill names the release it was checked against at the top of `references/v2-mapping.md`.
-Use the skill from the same tag as the provider version you migrate to.
+The migration skill names that release at the top of `references/v2-mapping.md`.
+Install the skills from the same tag as the provider version you migrate to.
+
+<!-- x-release-please-start-version -->
 
 ## Install in Claude Code
 
-Add this repository's `v2` branch as a plugin marketplace, then install the plugin. The default branch holds
-provider v0 and has no plugin, so keep the `#v2` suffix:
+Add this repository as a plugin marketplace at the tag of your target provider release, then install the
+plugin:
 
 ```text
-/plugin marketplace add G-Core/terraform-provider-gcore#v2
+/plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.3
 /plugin install gcore-terraform@gcore-terraform
 ```
 
-To pin the skills to one provider release, add the marketplace at that tag instead, for example
-`G-Core/terraform-provider-gcore#v2.0.0`.
+The `#v2` branch has the skills' unreleased changes. The default branch holds provider v0 and has no plugin.
 
 From a shell, `--sparse` checks out only the plugin files instead of the whole provider repository:
 
 ```sh
-claude plugin marketplace add G-Core/terraform-provider-gcore#v2 --sparse .claude-plugin plugins
+claude plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.3 --sparse .claude-plugin plugins
 claude plugin install gcore-terraform@gcore-terraform
 ```
 
@@ -37,10 +38,12 @@ The skills use the standard `SKILL.md` format. Copy the skill folder from the re
 folder, for example `.agents/skills/` or `.claude/skills/`:
 
 ```sh
-git clone --depth 1 --branch v2.0.0 https://github.com/G-Core/terraform-provider-gcore.git /tmp/gcore-tf
+git clone --depth 1 --branch v2.0.0-rc.3 https://github.com/G-Core/terraform-provider-gcore.git /tmp/gcore-tf
 mkdir -p .agents/skills
 cp -R /tmp/gcore-tf/plugins/gcore-terraform/skills/gcore-terraform-migration .agents/skills/
 ```
+
+<!-- x-release-please-end -->
 
 ## Use the migration skill
 
