@@ -345,8 +345,9 @@ This repository holds two kinds of skills. Keep them apart.
 
 - **Maintainer skills** in `.agents/skills/` (`.claude/skills` links to it). They load for anyone working in this
   repository: `acctest`, `plan-modifiers`, `release`, `schema-behaviors`.
-- **User skills** in `plugins/gcore-terraform/skills/`. Users run them in their own Terraform repositories.
-  They ship with each release and must not mention internal projects, people, tickets or tools.
+- **User skills** in `plugins/gcore-terraform/skills/`. Users install them as a plugin from
+  `.claude-plugin/marketplace.json` and run them in their own Terraform repositories. They ship with each release
+  and must not mention internal projects, people, tickets or tools.
 
 ## Plan Modifiers
 
