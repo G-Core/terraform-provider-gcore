@@ -1,0 +1,245 @@
+# v0 → v2 Mapping
+
+**Verified against:** `G-Core/gcore` `2.0.0-rc.3`, from the public registry and its provider source.
+
+The rows stay valid for later releases until one of them changes a mapped type. Maintainers then check the rows
+again and move this line to the latest release.
+"Rehearsed" means a v0 object was adopted under v2 on disposable infrastructure: the plan showed imports only,
+the apply created and destroyed nothing, and the objects kept their IDs.
+"Source-read" means checked in the schema only. Recheck every row for any other target release.
+"Rehearsed on rc.2" means the rehearsal ran on `2.0.0-rc.2`, and the `2.0.0-rc.3` changes to that type were
+checked in the source only.
+
+Both majors use the same source address, `registry.terraform.io/g-core/gcore`. The v2 binary has no schema for
+v0 types, and no state upgraders or move support for them. So adoption means removing the v0 entry from state and
+importing the object under its v2 type. See [the adoption procedure](adoption-procedure.md).
+
+Import IDs change separator. v0 used `<project>:<region>:<id>`, and v2 uses `<project>/<region>/<id>`.
+
+## Provider
+
+| v0 | v2 |
+| --- | --- |
+| `permanent_api_token`, env `GCORE_PERMANENT_TOKEN` | `api_key`, env `GCORE_API_KEY` |
+| `api_endpoint`, env `GCORE_API_ENDPOINT` | `base_url`, env `GCORE_BASE_URL` |
+| per-resource `project_id` / `region_id` | same; also provider-level `GCORE_CLOUD_PROJECT_ID` / `GCORE_CLOUD_REGION_ID` |
+
+`import` blocks need Terraform 1.5 or later; `for_each` on an `import` block needs 1.7. Raise `required_version`
+accordingly: v0-era roots often say `>= 0.13.0`.
+
+## Resources
+
+| v0 | v2 | Import ID | Status |
+| --- | --- | --- | --- |
+| `gcore_network` | `gcore_cloud_network` | `p/r/<network_id>` | Rehearsed |
+| `gcore_subnet` | `gcore_cloud_network_subnet` | `p/r/<subnet_id>` | Rehearsed |
+| `gcore_router` | `gcore_cloud_network_router` | `p/r/<router_id>` | Rehearsed, with a workaround |
+| `gcore_k8sv2` | `gcore_cloud_k8s_cluster` | `p/r/<cluster_name>` | Rehearsed, with a workaround |
+| `gcore_k8sv2.security_group_rules` | `gcore_cloud_security_group_rule` | `p/r/<sg_id>/<rule_id>` | Rehearsed |
+| `gcore_reservedfixedip` | `gcore_cloud_reserved_fixed_ip` | `p/r/<port_id>` | Rehearsed |
+| `gcore_floatingip` | `gcore_cloud_floating_ip` | `p/r/<floating_ip_id>` | Rehearsed, with a workaround |
+| `gcore_instancev2` | `gcore_cloud_instance` | `p/r/<instance_id>` | Rehearsed, with workarounds |
+| `gcore_volume` | `gcore_cloud_volume` | `p/r/<volume_id>` | Rehearsed on rc.2 |
+| `gcore_securitygroup` | `gcore_cloud_security_group` plus `gcore_cloud_security_group_rule` | group `p/r/<id>`, rule `p/r/<group_id>/<rule_id>` | Source-read |
+| `gcore_keypair` | `gcore_cloud_ssh_key` | `p/<ssh_key_id>` (no region) | Rehearsed from 0.8.3 and 0.34.0 |
+| `gcore_loadbalancerv2` | `gcore_cloud_load_balancer` | `p/r/<lb_id>` | Rehearsed from 0.8.3 on rc.2 |
+| `gcore_lblistener` | `gcore_cloud_load_balancer_listener` | `p/r/<listener_id>` | Rehearsed from 0.8.3 on rc.2, with a workaround |
+| `gcore_lbpool` | `gcore_cloud_load_balancer_pool` | `p/r/<pool_id>` | Rehearsed from 0.8.3 on rc.2, with workarounds |
+| `gcore_lbpool.health_monitor` | `gcore_cloud_load_balancer_pool_health_monitor` | `p/r/<pool_id>` | Source-read |
+| `gcore_lbmember` | `gcore_cloud_load_balancer_pool_member` | `p/r/<pool_id>/<member_id>` | Rehearsed from 0.8.3 |
+
+## Data Sources
+
+| v0 | v2 | Status |
+| --- | --- | --- |
+| `gcore_k8sv2_kubeconfig` | `gcore_cloud_k8s_cluster_kubeconfig` | Rehearsed. Same inputs, same base64 `client_certificate`, `client_key`, `cluster_ca_certificate`, `host` |
+| `gcore_network` | `gcore_cloud_network` | Rehearsed. `name = "…"` becomes `find_one_by = { name = "…" }`; `.id` and `.subnets` (subnet IDs) are exported |
+| `gcore_securitygroup` | `gcore_cloud_security_group` | Rehearsed. `name = "…"` becomes `find_one_by = { name = "…" }` |
+
+A v0 data source left in state does not break the v2 plan. A refresh-only apply replaces the entry.
+
+## Per-Type Changes And Hazards
+
+### Network and subnet
+
+A type rename only. The v0 subnet argument `connect_to_network_router` does not exist in v2. Remove it if the
+configuration sets it. The rehearsal left it at the v0 default, so the effect of an explicit value is untested.
+
+### Router
+
+Blocks become attributes: `external_gateway_info = { ... }` and `interfaces = [{ ... }]`.
+
+v2 does not read `interfaces` back from the API. `subnet_id` and `type` are `no_refresh`, so an imported router
+has `interfaces = [{}]`. Without a workaround the plan re-attaches a subnet that is already attached.
+Add `lifecycle { ignore_changes = [interfaces] }`. One in-place update remains, `type: null -> "subnet"`,
+from the attribute default. It changes state only: empty-subnet entries are skipped and interfaces are
+excluded from the PATCH body. Explain this diff to the user rather than hiding it.
+
+`external_gateway_info` with only `enable_snat = true` imports without a diff. An omitted `external_gateway_info`
+is also safe: `UseStateForUnknown` keeps the imported gateway, and the router PATCH can't remove it anyway.
+The import fills in `type = "manual"` and the external `network_id`.
+Configurations that set `type = "default"` have not been rehearsed.
+
+### Kubernetes cluster
+
+`pool { ... }` blocks become one `pools = [{ ... }]` list. There is no separate v2 pool resource.
+The import ID is the cluster **name**, not a UUID.
+
+Pools are compared by list position in the plan. Import returns them in API order, which need not match the
+configuration. A mismatch shows as flavor, node-count, name, taint and label swaps between pools.
+The provider updates pools by name, so apply would not change them, but the plan cannot pass review.
+Order `pools` in configuration to match the imported order, and confirm the plan shows no pool changes.
+
+v2 has no cluster-level `security_group_rules`. See the next section.
+
+`authentication { oidc { ... } }` becomes `authentication = { oidc = { ... } }` with the same field names. Rehearsed
+from 0.34.0: it imports without a diff, and the unset OIDC fields are Computed. v0 before about 0.30 has no
+`authentication` block.
+
+**`keypair` holds whatever the cluster was created with, and it is RequiresReplace.** Configurations often pass
+`gcore_keypair.x.sshkey_id`, the key's UUID, where v0 documents a name. The API stores and returns that UUID. Keep
+it: `keypair = gcore_cloud_ssh_key.x.id`. Switching to `.name` plans a **cluster replacement**. Check the value
+with `GET /cloud/v2/k8s/clusters/<p>/<r>/<name>` → `keypair`.
+
+### Cluster security-group rules
+
+v0 `gcore_k8sv2.security_group_rules` managed rules on the platform-created worker security group
+`<cluster_name>-<region_id>-<project_id>-worker`. The v0 state holds its ID as `security_group_id`, and each
+rule's `id`.
+
+In v2, declare one `gcore_cloud_security_group_rule` per rule. Resolve `group_id` with
+`data "gcore_cloud_security_group"` and `find_one_by = { name = "..." }`. Build the name from literals and variables.
+Do not add `depends_on` to that data source, and do not reference cluster attributes in it: every rule attribute forces
+replacement, and an unknown `group_id` turns the imports into
+destroy-and-recreate.
+
+Before adoption, check that the rules exist. v0 adds them only after the cluster is ready, and it only logs
+failures. An interrupted create leaves the cluster without them, and v0 then plans `+ security_group_rules`.
+
+### Reserved fixed IP
+
+A type rename only. The import ID is the port ID, which is also the v0 resource ID. `fixed_ip_address` is still
+exported, so outputs and downstream `terraform_remote_state` consumers keep working.
+
+### Floating IP
+
+In v2, an omitted `port_id` means **detach**, because it uses null-for-removal. v0 ignored attachments made
+outside Terraform. If the IP is attached by hand, by a script or by a controller, the v2 plan detaches it.
+Either set `port_id` explicitly or add `lifecycle { ignore_changes = [port_id, fixed_ip_address] }`.
+Always ask whether floating IPs are attached outside Terraform before proposing a plan, and confirm the
+answer with an API read. v0 state does not record such attachments.
+
+### Instance
+
+Rehearsed from `0.31.3` with four shapes: private-only, private plus public, public-only, and a VM created outside
+Terraform and then imported into v0.
+
+| v0 | v2 |
+| --- | --- |
+| `flavor_id` | `flavor` |
+| `keypair_name` | `ssh_key_name`. Import resolves the key UUID to its name, so it matches without adoption |
+| `volume { volume_id, boot_index }` | `volumes = [{ volume_id, boot_index }]` |
+| `interface { name, type, network_id, subnet_id, security_groups = [id] }` | `interfaces = [{ interface_name, type, network_id, subnet_id, security_groups = [{ id }] }]` |
+| `metadata_map` | `tags`. The API's system tags (`os_*`, `image_*`, `task_id`) are filtered out, so a user map imports clean |
+| `name_template = "…{metadata_key}…"` | Not supported. Render `name` in HCL (see below) |
+
+**Interface order.** This is the main hazard. v0 `interface` is a set, sorted by `order` before create.
+Configurations that never set `order` attach NICs in set-hash order, so the HCL order says nothing.
+v2 imports interfaces in API order and compares them by list position. On a mismatch, the plan swaps type, name
+and network between entries. Update ignores changes that keep the same interface count, so apply sends nothing,
+but **state then pairs each port with the wrong interface**. A later removal of one interface detaches the other.
+Read the order per VM from `GET /cloud/v1/instances/<p>/<r>/<id>/interfaces` and order `interfaces` to match.
+With `for_each`, a per-entry flag works, for example `fe_first = true` choosing `concat(fe, be)` over
+`concat(be, fe)`. Don't assume one rule for every VM.
+
+**Interface type.** Import reports a private port as `type = "subnet"` with its `subnet_id`, even if v0 used
+`any_subnet`. Keeping `any_subnet` gives a state-only `type`/`subnet_id` diff. Using `type = "subnet"` with the
+subnet ID removes it, for example `try(each.value.subnet_id, one(data.gcore_cloud_network.x.subnets))`.
+`one()` fails if the network has more than one subnet; then keep `any_subnet` and explain the diff.
+
+**`name` and `name_template`.** `name` is Optional and not Computed. Omitting it plans `name -> null`, which Update
+skips (no rename). v2 `name_template` supports only `{ip_octets}`, `{two_ip_octets}` and `{one_ip_octet}`.
+A v0 template with metadata placeholders such as `{instance_role}` can't carry over. If it stays in the
+configuration, v2 adopts it into state after import, and a VM added later is created with the literal template.
+Render the name instead, for example `name = replace(var.template, "{instance_role}", each.key)`, and leave
+`name_template` unset. **Do this before the adopting apply.** After adoption, removing `name_template` plans a
+replacement.
+
+**Import adoption.** `name_template`, `ssh_key_name`, `user_data`, `username`, `servergroup_id`, `configuration`
+and `allow_app_ports` are create-only. Right after an import, a configured value is written to state without
+being checked. The plan warns "Adopting create-only attributes into state after import". The window lasts until
+the first apply after the import, and one apply longer for `import` blocks. A `-refresh-only` run in between
+consumes it, and the next plan then shows a replacement. Prefer configurations that need no adoption.
+
+**v0 import workarounds.** VMs created outside Terraform and imported into v0 often needed `keypair_name = ""`,
+`name_template = ""` or a synthesized `interface_name = "interface_<port_id>"` to plan clean. In v2 these become
+an adopted `""` or a `+ interface_name` diff, because the API has none. Set them to `null`.
+
+**State-only diffs after import.** Import does not read per-interface `security_groups`, and leaves
+`volumes[].boot_index` null on purpose. Configured values show as `null -> value`. Update handles per-interface
+security groups only when it attaches a new interface, and `boot_index` not at all, so nothing is sent. The API
+check is that the port already has exactly those groups.
+
+### Volume
+
+Add `source = "image"` (or `snapshot` / `new-volume`), then keep `image_id`, `size`, `name` and `type_name`.
+
+**`type_name` is read on import.** It comes from the API's `volume_type`. A matching value plans nothing, and an
+omitted one keeps the imported type. A different value is an API change. Between `standard` and `ssd_hiiops`, the
+volume is retyped in place. Any other pair plans a replacement. Reject both, and set `type_name` to the live type.
+
+**Import adoption.** Import doesn't read `source`, `image_id`, `snapshot_id`, `instance_id_to_attach_to` or
+`attachment_tag`. They are create-only, and they adopt the same way as the instance's create-only attributes (see
+the instance section): the plan warns "Adopting create-only attributes into state after import", and the values
+are written to state, not sent to the API. The apply fails if `image_id` contradicts the volume's image metadata,
+or `instance_id_to_attach_to` its attachments. `source`, `snapshot_id` and `attachment_tag` are trusted as
+configured. Do not put `source` in `ignore_changes`: the plan then refuses the adoption.
+
+### SSH key
+
+`sshkey_name` becomes `name`; `public_key` and `project_id` stay. v0 `sshkey_id` is the key's UUID and becomes
+`.id`. `name` and `public_key` force replacement, so copy them exactly. `shared_in_project` defaults to `true`;
+keys created by v0 are already shared, so it imports without a diff. Check `GET /cloud/v1/ssh_keys/<p>` for keys
+created another way.
+
+### Load balancer, listener, pool, member
+
+Rehearsed from 0.8.3 with an LB on a reserved external IP (`vip_port_id`), an HTTP and a TCP listener, two PROXY
+pools with TCP health monitors, and members as separate resources. The LB and members import without a diff.
+
+**Pool `members` is wiped unless ignored.** The v2 pool's `members` is Optional and Computed, with a plan modifier
+that turns an omitted value into `[]` once state exists. An imported pool whose config omits `members` plans
+`members = []`, and the PATCH removes every member. With members managed as `gcore_cloud_load_balancer_pool_member`
+resources, add `lifecycle { ignore_changes = [members] }` to the pool. This is permanent, not part of the
+temporary `migration.tf`. Do not declare members both inline and as separate resources.
+
+**Pool parents.** v0 `loadbalancer_id` becomes `load_balancer_id`. Import fills `listener_id` and
+`load_balancer_id` from the pool's listener and load balancer lists. A configured value from those lists plans
+nothing. Any other value plans a replacement.
+
+**VIP network.** `2.0.0-rc.3` removed `vip_network_id` and `vip_subnet_id`. Drop them. Import fills `vip_port_id`,
+so leave it unset or set it to the imported value. Another value plans a replacement.
+
+**Listener create-only attributes.** Import doesn't read `insert_x_forwarded` or `default_pool_id`. They adopt like
+the instance's create-only attributes: written to state with the adoption warning, not sent. Set them to the
+listener's real values; nothing checks them.
+
+**Optional-only fields that import fills.** Listener `admin_state_up` and `user_list`, and pool
+`timeout_member_connect` and `timeout_member_data`, have no default and aren't Computed. Import reads the live
+values (`true`, `[]`, `0`, `0`), so leaving them unset plans `-> null`, and the PATCH sends `null`. Set them to the
+live values. See the `value -> null` rule in [the adoption procedure](adoption-procedure.md).
+
+**Health monitor.** Since `2.0.0-rc.3` the pool has no `healthmonitor` attribute. The v0 `health_monitor { ... }`
+block becomes a `gcore_cloud_load_balancer_pool_health_monitor` resource with `pool_id` and the same fields,
+imported by pool ID. A pool without that resource keeps its monitor, unmanaged. `type` forces replacement, so copy
+it exactly. `admin_state_up` defaults to `true` and `max_retries_down` to `3`: set them when the live values differ.
+`domain_name` and `http_version` are Optional-only, so set them to the live values (the `value -> null` rule).
+
+The LB `flavor` is `no_refresh`, but import fills it from the API's flavor name, so a matching `flavor` doesn't plan
+a resize.
+
+**Members from external discovery.** `for_each` over a `data "external"` script that lists node IPs is common.
+A script that uses `curl -s` without error checks returns `{}` on a connection reset, and the plan then destroys
+every member. That happens on v0 too. Recommend `set -euo pipefail`, `curl -fsS --retry 3`, and an exit code of 1
+when the list is empty. The keys of the member `import` map must equal the script's output at migration time.
+
