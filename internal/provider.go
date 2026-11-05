@@ -86,6 +86,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/services/storage_ssh_key"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_advanced_rule"
+	"github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_api_discovery_settings"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_custom_rule"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_firewall_rule"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/waap_domain_policy"
@@ -283,6 +284,7 @@ func (p *GcoreProvider) Resources(ctx context.Context) []func() resource.Resourc
 		waap_domain.NewResource,
 		waap_domain_policy.NewResource,
 		waap_domain_settings.NewResource,
+		waap_domain_api_discovery_settings.NewResource,
 		waap_domain_custom_rule.NewResource,
 		waap_domain_firewall_rule.NewResource,
 		waap_domain_advanced_rule.NewResource,
@@ -396,6 +398,7 @@ func (p *GcoreProvider) DataSources(ctx context.Context) []func() datasource.Dat
 		waap_domain_policy.NewWaapDomainPolicyDataSource,
 		waap_domain_policy.NewWaapDomainPoliciesDataSource,
 		waap_domain_settings.NewWaapDomainSettingsDataSource,
+		waap_domain_api_discovery_settings.NewWaapDomainAPIDiscoverySettingsDataSource,
 		waap_domain_custom_rule.NewWaapDomainCustomRuleDataSource,
 		waap_domain_custom_rule.NewWaapDomainCustomRulesDataSource,
 		waap_domain_firewall_rule.NewWaapDomainFirewallRuleDataSource,
