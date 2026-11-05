@@ -9,6 +9,7 @@ They are for maintainers and are not part of the plugin.
   They check intake questions, safe handling of unknown versions and state, and the adoption runbook.
 - `fixtures/customer-project/`: a synthetic two-root project (cluster and deployment) that every prompt uses.
   Its README lists what it keeps and what it leaves out.
+- `mapped-types.txt`: the v2 types in the mapping, used by `scripts/check-migration-mapping`.
 
 ## How to run
 
@@ -22,7 +23,11 @@ Do not give the agent this README, the expectations, other results or live infra
 
 ## Re-verify the mapping for a new release
 
-When a release changes a mapped type, re-verify the rows before users get them:
+The `migration-mapping` workflow runs `scripts/check-migration-mapping` on every push to `main` and on pull
+requests. It lists the mapped types whose import, plan or update code changed since the verified release, and the
+shared code they use. It warns but never fails on changes. Run it locally with `./scripts/check-migration-mapping`.
+
+When it reports changes, re-verify the rows before promote:
 
 1. For each type in `references/v2-mapping.md`, diff `internal/services/<type>/` between the last verified tag and
    the new one. Diff the shared packages too: `internal/apijson/`, `internal/importpath/`, `internal/planmodifiers/`

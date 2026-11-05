@@ -1,0 +1,19 @@
+# v2 types named in plugins/gcore-terraform/skills/gcore-terraform-migration/references/v2-mapping.md.
+# scripts/check-migration-mapping fails when this list and the mapping disagree.
+gcore_cloud_floating_ip
+gcore_cloud_instance
+gcore_cloud_k8s_cluster
+gcore_cloud_k8s_cluster_kubeconfig
+gcore_cloud_load_balancer
+gcore_cloud_load_balancer_listener
+gcore_cloud_load_balancer_pool
+gcore_cloud_load_balancer_pool_health_monitor
+gcore_cloud_load_balancer_pool_member
+gcore_cloud_network
+gcore_cloud_network_router
+gcore_cloud_network_subnet
+gcore_cloud_reserved_fixed_ip
+gcore_cloud_security_group
+gcore_cloud_security_group_rule
+gcore_cloud_ssh_key
+gcore_cloud_volume

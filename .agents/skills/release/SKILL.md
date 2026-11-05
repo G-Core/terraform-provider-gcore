@@ -12,6 +12,7 @@ allowed-tools: >
   Bash(gh pr view * --repo G-Core/terraform-provider-gcore *),
   Bash(gh pr diff * --repo G-Core/terraform-provider-gcore *),
   Bash(gh pr checks * --repo G-Core/terraform-provider-gcore *),
+  Bash(gh run view * --repo G-Core/terraform-provider-gcore *),
   Bash(gh pr merge * --repo G-Core/terraform-provider-gcore *),
   Bash(gh release view --repo G-Core/terraform-provider-gcore *),
   Bash(gh release edit * --repo G-Core/terraform-provider-gcore *),
@@ -118,7 +119,7 @@ Fetch all three in parallel:
 
 ```bash
 gh pr checks {N} --repo G-Core/terraform-provider-gcore \
-  --json name,state,bucket
+  --json name,state,bucket,link
 ```
 
 Exit codes: `0` = all pass, `8` = pending, `1` = failure.
@@ -136,6 +137,28 @@ collect every check whose state is failing. If every failing check's
 `fossa`, `fossa / fossa`, `fossa/license-scanning`, `fossa-scan`,
 etc.), classify the run as a FOSSA-only failure. If any failing check
 does not match, classify as a hard failure.
+
+### Step 3b — Check the Migration Mapping
+
+The user skill `plugins/gcore-terraform/skills/gcore-terraform-migration/` ships in this release. Its mapping is
+valid from the release on its `**Verified against:**` line until a mapped type changes. The `migration-mapping`
+check reports such changes. It runs on every staging push, so the mapping should already be up to date before
+promote; this step only confirms it.
+
+1. In the Step 3 output, find the `migration-mapping` check and the run ID in its link.
+2. Read its result line:
+
+```bash
+gh run view {RUN_ID} --repo G-Core/terraform-provider-gcore --log | grep 'migration-mapping:'
+```
+
+| Result | Action |
+|---|---|
+| `no mapped-type changes since <tag>` | Report **mapping current**, proceed |
+| `changes since <tag> in N mapped types (<types>)` | List the types. Say the mapping was not re-verified before promote. Merge only after explicit confirmation |
+| `error:` or no check | Report it. Merge only after explicit confirmation |
+
+This step never blocks a release on its own.
 
 ### Step 4 — Generate Human-Readable Release Notes
 
@@ -225,7 +248,8 @@ Present to the user:
 1. CI status (from Step 3)
 2. Generated release notes preview (disclaimer + Part 1 from Step 4)
 3. Auto-generated changelog (Part 2 from PR body)
-4. Recommended merge method: **rebase**
+4. Migration mapping result (from Step 3b)
+5. Recommended merge method: **rebase**
 
 **Ask for explicit confirmation before merging.**
 

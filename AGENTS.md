@@ -351,6 +351,11 @@ This repository holds two kinds of skills. Keep them apart.
 
 Evals and fixtures for user skills live in `tests/skills/<skill>/`, outside the plugin.
 
+The `gcore-terraform-migration` mapping is valid from the release on its `**Verified against:**` line until a mapped
+type changes. The `migration-mapping` workflow (`scripts/check-migration-mapping`) warns about such changes on every
+push to `main` and on pull requests. Re-verify the affected rows before promote, so one promote is enough for a
+release. If you add a v2 type to the mapping, add it to `tests/skills/gcore-terraform-migration/mapped-types.txt`.
+
 ## Plan Modifiers
 
 See the `plan-modifiers` skill (`.agents/skills/plan-modifiers/SKILL.md`) for conventions on creating and organizing custom Terraform plan modifiers.

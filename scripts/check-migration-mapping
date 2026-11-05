@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+
+# Report mapped v2 types whose adoption code changed since the release that the
+# migration mapping was last verified against.
+#
+# Exit 0 when the check ran, with or without changes: a change is a prompt to
+# re-verify the mapping, not a failure. Exit 1 when the check cannot run: the
+# types list and the mapping disagree, a type has no service directory, or the
+# verified release cannot be found.
+
+set -euo pipefail
+
+cd "$(dirname "$0")/.."
+
+MAPPING=plugins/gcore-terraform/skills/gcore-terraform-migration/references/v2-mapping.md
+TYPES=tests/skills/gcore-terraform-migration/mapped-types.txt
+REF=${1:-HEAD}
+
+fail() {
+  echo "migration-mapping: error: $*" >&2
+  [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::error::$*"
+  exit 1
+}
+
+version=$(sed -n 's/^\*\*Verified against:\*\* `G-Core\/gcore` `\([^`]*\)`.*/\1/p' "$MAPPING")
+[[ -n "$version" ]] || fail "no **Verified against:** line in $MAPPING"
+tag="v$version"
+
+listed=$(grep -v -e '^#' -e '^$' "$TYPES" | sort -u)
+mentioned=$(grep -o 'gcore_cloud_[a-z0-9_]*' "$MAPPING" | sort -u)
+if [[ "$listed" != "$mentioned" ]]; then
+  fail "$TYPES and the mapping disagree: $(diff <(echo "$listed") <(echo "$mentioned") | grep '^[<>]' | tr '\n' ' ')"
+fi
+
+# Release tags exist only in the production repository. Staging gets the release
+# commit back through "Sync from production", so find it by its subject there.
+if base=$(git rev-parse -q --verify "refs/tags/$tag^{commit}"); then
+  :
+else
+  base=$(git log "$REF" --format=%H --grep="^release: ${version//./\\.}\$" -1)
+  [[ -n "$base" ]] || fail "no tag $tag and no \"release: $version\" commit in the history of $REF"
+fi
+
+# Files that decide how import, plan and update behave. Tests, list data sources
+# and sweepers do not affect adoption.
+exclude=(':(exclude,glob)**/*_test.go' ':(exclude,glob)**/list_data_source*.go' ':(exclude,glob)**/sweep.go')
+shared=(internal/apijson internal/planmodifiers internal/importpath internal/importadoption)
+
+changed_types=()
+report=""
+for type in $listed; do
+  dir="internal/services/${type#gcore_}"
+  git cat-file -e "$REF:$dir" 2>/dev/null || fail "$type has no directory $dir at $REF"
+  files=$(git diff --name-only "$base" "$REF" -- "$dir" "${exclude[@]}")
+  if [[ -n "$files" ]]; then
+    changed_types+=("$type")
+    report+="$type:"$'\n'"$(sed 's/^/  /' <<<"$files")"$'\n'
+  fi
+done
+shared_files=$(git diff --name-only "$base" "$REF" -- "${shared[@]}" "${exclude[@]}")
+if [[ -n "$shared_files" ]]; then
+  report+="shared code:"$'\n'"$(sed 's/^/  /' <<<"$shared_files")"$'\n'
+fi
+
+if [[ -z "$report" ]]; then
+  summary="migration-mapping: no mapped-type changes since $tag"
+  echo "$summary"
+else
+  summary="migration-mapping: changes since $tag in ${#changed_types[@]} mapped types${changed_types[*]:+ (${changed_types[*]})}${shared_files:+ and shared code}"
+  echo "$summary. Re-verify the affected rows (see tests/skills/gcore-terraform-migration/README.md)."
+  printf '%s' "$report"
+  [[ -n "${GITHUB_ACTIONS:-}" ]] && echo "::warning title=Migration mapping::$summary"
+fi
+
+if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+  {
+    echo "## Migration mapping"
+    echo
+    echo "$summary."
+    if [[ -n "$report" ]]; then
+      echo
+      echo '```text'
+      printf '%s' "$report"
+      echo '```'
+    fi
+  } >>"$GITHUB_STEP_SUMMARY"
+fi

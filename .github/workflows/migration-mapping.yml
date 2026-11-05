@@ -1,0 +1,29 @@
+name: Migration mapping
+on:
+  # Same triggers as CI: one run per head SHA.
+  push:
+    branches:
+      - main
+  pull_request:
+    branches-ignore:
+      - 'stl-preview-head/**'
+      - 'stl-preview-base/**'
+
+permissions:
+  contents: read
+
+jobs:
+  # Reports mapped v2 types changed since the release the migration mapping was
+  # verified against. Changes produce a warning, not a failure: most are not
+  # relevant to adoption, and codegen pushes to main cannot be blocked anyway.
+  migration-mapping:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned checkout keeps source retrieval reproducible while using the latest stable fixes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Full history, to find the release commit the mapping was verified against.
+          fetch-depth: 0
+
+      - name: Check the migration mapping
+        run: ./scripts/check-migration-mapping
