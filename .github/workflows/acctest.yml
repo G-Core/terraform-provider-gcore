@@ -3,11 +3,17 @@ name: Acceptance Tests
 # Plans an acceptance-test run and runs each planned job through
 # acctest-run.yml, which tests, reports and sweeps its own resources.
 #
-# Manual for now: the schedules are enabled once failure and cancellation
-# cleanup have been verified. groups narrows the run, for checking the
+# Runs the nightly scope on workday mornings and the GPU scope once a week.
+# A manual run picks its scope, and groups narrows it, for checking the
 # pipeline on a cheap group first.
 
 on:
+  schedule:
+    # Times are UTC. Minute 17 avoids the top of the hour, when GitHub delays
+    # or drops scheduled runs under load. Keep the weekly cron in sync with the
+    # plan step below.
+    - cron: '17 2 * * 1-5' # nightly, Monday to Friday
+    - cron: '17 4 * * 6' # weekly GPU, Saturday
   workflow_dispatch:
     inputs:
       schedule:
@@ -42,7 +48,8 @@ jobs:
       - name: Plan the run
         id: plan
         env:
-          SCHEDULE: ${{ inputs.schedule }}
+          # A scheduled run has no inputs, so its cron picks the scope.
+          SCHEDULE: ${{ github.event.schedule == '17 4 * * 6' && 'weekly' || inputs.schedule || 'nightly' }}
           GROUPS: ${{ inputs.groups }}
         run: |
           set -euo pipefail
