@@ -349,6 +349,8 @@ This repository holds two kinds of skills. Keep them apart.
   `.claude-plugin/marketplace.json` and run them in their own Terraform repositories. They ship with each release
   and must not mention internal projects, people, tickets or tools.
 
+Evals and fixtures for user skills live in `tests/skills/<skill>/`, outside the plugin.
+
 ## Plan Modifiers
 
 See the `plan-modifiers` skill (`.agents/skills/plan-modifiers/SKILL.md`) for conventions on creating and organizing custom Terraform plan modifiers.
