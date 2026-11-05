@@ -9,6 +9,13 @@ description: |-
 
 WAAP domains enable Web Application and API Protection for monitoring and defending web applications against security threats.
 
+## Manage each domain from one configuration
+
+`gcore_waap_domain`, `gcore_waap_domain_settings` and `gcore_waap_domain_api_discovery_settings` don't create
+anything. They take over an existing domain by its ID, and destroy leaves the domain and its settings in place.
+So Terraform can't tell when two configurations manage the same domain. Each apply then overwrites the values the
+other set, and both plans keep showing changes. Manage each domain from a single configuration.
+
 ## Example Usage
 
 ### All attributes
