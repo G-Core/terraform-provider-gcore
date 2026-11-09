@@ -41,18 +41,10 @@
       "reason": "acctest.CheckResourceDestroyed checks once with no retry, so a resource still briefly visible after deletion is reported as dangling.",
       "tests": [
         "cloud_inference_secret.TestAccCloudInferenceSecret_basic",
+        "cloud_inference_secret.TestAccCloudInferenceSecret_import",
         "cloud_inference_secret.TestAccCloudInferenceSecret_update",
         "cloud_inference_secret.TestAccCloudInferenceSecretDataSource_basic",
         "cloud_network.TestAccCloudNetworkDataSource_basic"
-      ]
-    },
-    {
-      "id": "planchecks-preapply-with-planonly",
-      "jira": "GCLOUD2-30110",
-      "reason": "A step combines PlanOnly with ConfigPlanChecks.PreApply, which terraform-plugin-testing rejects.",
-      "tests": [
-        "cloud_instance.TestAccCloudInstance_importAdoptionApplies",
-        "cloud_instance.TestAccCloudInstance_importThenNoopApplyThenSetForcesReplace"
       ]
     },
     {
@@ -61,15 +53,6 @@
       "reason": "The test declares an empty gcore_cloud_project data source, but the schema requires project_id or find_one_by.",
       "tests": [
         "cloud_project.TestAccCloudProjectDataSource_defaultProject"
-      ]
-    },
-    {
-      "id": "inplace-update-replaces-resource",
-      "jira": "GCLOUD2-30110",
-      "reason": "An update expected in place replaces the resource: the ID changes across the step.",
-      "tests": [
-        "cloud_file_share.TestAccCloudFileShare_update",
-        "cloud_network_subnet.TestAccCloudNetworkSubnet_update"
       ]
     },
     {
@@ -89,17 +72,11 @@
       ]
     },
     {
-      "id": "loadbalancer-name-pattern-unexplained",
+      "id": "loadbalancer-resize-vrrp-ips-inconsistent",
       "jira": "GCLOUD2-30110",
-      "reason": "Create fails with a name-pattern validation error for names that match the pattern. Cause not yet determined.",
+      "reason": "After a resize the API returns vrrp_ips with different addresses and roles, so the apply fails with an inconsistent result.",
       "tests": [
-        "cloud_load_balancer.TestAccCloudLoadBalancer_basic",
-        "cloud_load_balancer.TestAccCloudLoadBalancer_import",
-        "cloud_load_balancer.TestAccCloudLoadBalancer_resize",
-        "cloud_load_balancer.TestAccCloudLoadBalancer_separateFloatingIP",
-        "cloud_load_balancer.TestAccCloudLoadBalancer_tags",
-        "cloud_load_balancer.TestAccCloudLoadBalancer_update",
-        "cloud_load_balancer.TestAccCloudLoadBalancerDataSource_basic"
+        "cloud_load_balancer.TestAccCloudLoadBalancer_resize"
       ]
     },
     {

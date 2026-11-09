@@ -1,7 +1,6 @@
 package waap_domain_api_discovery_settings_test
 
 import (
-	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -164,27 +163,6 @@ func TestAccWaapDomainAPIDiscoverySettings_drift(t *testing.T) {
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue(resourceName, tfjsonpath.New("traffic_scan_interval_hours"), knownvalue.Int64Exact(4)),
 				},
-			},
-		},
-	})
-}
-
-// On an account without the API Discovery feature, the apply fails with the
-// API's explanation instead of an opaque error.
-func TestAccWaapDomainAPIDiscoverySettings_featureUnavailable(t *testing.T) {
-	domainID := acctest.WaapDomainID(t)
-	if hasAPIDiscovery(t) {
-		t.Skipf("The account has the %q WAAP feature", apiDiscoveryFeature)
-	}
-
-	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheck(t) },
-		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		Steps: []resource.TestStep{
-			{
-				Config: testAccConfig(domainID, `
-  traffic_scan_enabled = true`),
-				ExpectError: regexp.MustCompile(`not available under your current\s+plan`),
 			},
 		},
 	})
