@@ -17,20 +17,17 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/acctest"
 )
 
-// k8sClusterVersion/k8sClusterFlavorID mirror the constants used by the
-// cloud_k8s_cluster package's own tests; Go test helpers are not importable
-// across packages, so the cluster resource config below is duplicated here
-// rather than shared.
-const (
-	k8sClusterVersion  = "v1.33.13"
-	k8sClusterFlavorID = "g1-standard-2-4"
-)
+// k8sClusterFlavorID mirrors the constant used by the cloud_k8s_cluster
+// package's own tests; Go test helpers are not importable across packages, so
+// the cluster resource config below is duplicated here rather than shared.
+const k8sClusterFlavorID = "g1-standard-2-4"
 
 // Pools do not exist without a cluster, so this test creates a cluster (with
 // its default pool) and then reads the list data source (deferred via
 // depends_on) to assert the pool is returned.
 func TestAccCloudK8SClusterPoolsDataSource_basic(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -38,7 +35,7 @@ func TestAccCloudK8SClusterPoolsDataSource_basic(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudK8SClusterPoolClusterDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterPoolsDataSourceConfig(rName),
+				Config: testAccCloudK8SClusterPoolsDataSourceConfig(rName, version),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.gcore_cloud_k8s_cluster_pools.test",
 						tfjsonpath.New("items"), knownvalue.ListSizeExact(1)),
@@ -95,7 +92,7 @@ func testAccCheckCloudK8SClusterPoolClusterDestroy(s *terraform.State) error {
 	return nil
 }
 
-func testAccCloudK8SClusterPoolsDataSourceConfig(name string) string {
+func testAccCloudK8SClusterPoolsDataSourceConfig(name, version string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
@@ -130,5 +127,5 @@ data "gcore_cloud_k8s_cluster_pools" "test" {
   cluster_name = gcore_cloud_k8s_cluster.test.name
   depends_on   = [gcore_cloud_k8s_cluster.test]
 }
-`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID)
+`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID)
 }

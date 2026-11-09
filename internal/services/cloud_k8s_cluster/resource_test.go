@@ -19,10 +19,6 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/acctest"
 )
 
-// k8sClusterVersion is the Kubernetes version used in tests.
-// It should be a supported version in the target region.
-const k8sClusterVersion = "v1.33.13"
-
 // k8sClusterFlavorID is the VM flavor ID used for worker node pools in tests.
 // This is a small VM flavor suitable for testing.
 const k8sClusterFlavorID = "g1-standard-2-4"
@@ -69,6 +65,7 @@ func testAccCheckCloudK8SClusterDestroy(s *terraform.State) error {
 
 func TestAccCloudK8SCluster_basic(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -76,7 +73,7 @@ func TestAccCloudK8SCluster_basic(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterConfig(rName),
+				Config: testAccCloudK8SClusterConfig(rName, version),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
 						tfjsonpath.New("name"), knownvalue.StringExact(rName)),
@@ -85,7 +82,7 @@ func TestAccCloudK8SCluster_basic(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
 						tfjsonpath.New("status"), knownvalue.StringExact("Provisioned")),
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
-						tfjsonpath.New("version"), knownvalue.StringExact(k8sClusterVersion)),
+						tfjsonpath.New("version"), knownvalue.StringExact(version)),
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
 						tfjsonpath.New("created_at"), knownvalue.NotNull()),
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
@@ -101,6 +98,7 @@ func TestAccCloudK8SCluster_basic(t *testing.T) {
 
 func TestAccCloudK8SCluster_updatePool(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 	compareIDSame := statecheck.CompareValue(compare.ValuesSame())
 
 	resource.ParallelTest(t, resource.TestCase{
@@ -109,7 +107,7 @@ func TestAccCloudK8SCluster_updatePool(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterConfig(rName),
+				Config: testAccCloudK8SClusterConfig(rName, version),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
 						tfjsonpath.New("name"), knownvalue.StringExact(rName)),
@@ -120,7 +118,7 @@ func TestAccCloudK8SCluster_updatePool(t *testing.T) {
 				},
 			},
 			{
-				Config: testAccCloudK8SClusterConfigWithNodeCount(rName, 2),
+				Config: testAccCloudK8SClusterConfigWithNodeCount(rName, version, 2),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
 						tfjsonpath.New("name"), knownvalue.StringExact(rName)),
@@ -206,6 +204,7 @@ func testAccCapturePoolIDs(resourceName string, dst map[string]string) resource.
 // (GCLOUD2-20597). Pool changes are correlated by name, not list index.
 func TestAccCloudK8SCluster_insertPoolMiddle(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 	compareClusterIDSame := statecheck.CompareValue(compare.ValuesSame())
 
 	poolIDsBefore := map[string]string{}
@@ -217,7 +216,7 @@ func TestAccCloudK8SCluster_insertPoolMiddle(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterConfigTwoPools(rName),
+				Config: testAccCloudK8SClusterConfigTwoPools(rName, version),
 				Check:  testAccCapturePoolIDs("gcore_cloud_k8s_cluster.test", poolIDsBefore),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
@@ -232,7 +231,7 @@ func TestAccCloudK8SCluster_insertPoolMiddle(t *testing.T) {
 				},
 			},
 			{
-				Config: testAccCloudK8SClusterConfigThreePoolsMiddle(rName),
+				Config: testAccCloudK8SClusterConfigThreePoolsMiddle(rName, version),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						// The cluster itself must be updated in place, never replaced.
@@ -296,6 +295,7 @@ func TestAccCloudK8SCluster_insertPoolMiddle(t *testing.T) {
 
 func TestAccCloudK8SCluster_import(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -303,7 +303,7 @@ func TestAccCloudK8SCluster_import(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterConfig(rName),
+				Config: testAccCloudK8SClusterConfig(rName, version),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_k8s_cluster.test",
 						tfjsonpath.New("name"), knownvalue.StringExact(rName)),
@@ -323,7 +323,7 @@ func TestAccCloudK8SCluster_import(t *testing.T) {
 	})
 }
 
-func testAccCloudK8SClusterConfig(name string) string {
+func testAccCloudK8SClusterConfig(name, version string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
@@ -350,10 +350,10 @@ resource "gcore_cloud_k8s_cluster" "test" {
       is_public_ipv4     = true
     }
   ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID)
+}`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID)
 }
 
-func testAccCloudK8SClusterConfigWithNodeCount(name string, minNodeCount int) string {
+func testAccCloudK8SClusterConfigWithNodeCount(name, version string, minNodeCount int) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
@@ -380,10 +380,10 @@ resource "gcore_cloud_k8s_cluster" "test" {
       is_public_ipv4     = true
     }
   ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID, minNodeCount)
+}`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID, minNodeCount)
 }
 
-func testAccCloudK8SClusterConfigTwoPools(name string) string {
+func testAccCloudK8SClusterConfigTwoPools(name, version string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
@@ -423,10 +423,10 @@ resource "gcore_cloud_k8s_cluster" "test" {
       }
     }
   ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID)
+}`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID)
 }
 
-func testAccCloudK8SClusterConfigThreePoolsMiddle(name string) string {
+func testAccCloudK8SClusterConfigThreePoolsMiddle(name, version string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
@@ -475,13 +475,13 @@ resource "gcore_cloud_k8s_cluster" "test" {
       }
     }
   ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID)
+}`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID)
 }
 
 // testAccCloudK8SClusterConfigNamedPools renders a cluster with two pools
 // whose names, labels and max_node_count are parameterized, letting tests
 // swap names/attributes between steps.
-func testAccCloudK8SClusterConfigNamedPools(name, pool1Name, pool1Env string, pool1Max int, pool2Name, pool2Env string, pool2Max int) string {
+func testAccCloudK8SClusterConfigNamedPools(name, version, pool1Name, pool1Env string, pool1Max int, pool2Name, pool2Env string, pool2Max int) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
@@ -524,7 +524,7 @@ resource "gcore_cloud_k8s_cluster" "test" {
       }
     }
   ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID,
+}`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID,
 		pool1Name, pool1Env, pool1Max, pool2Name, pool2Env, pool2Max)
 }
 
@@ -534,6 +534,7 @@ resource "gcore_cloud_k8s_cluster" "test" {
 // name — no recreation, no cross-pool value mixing.
 func TestAccCloudK8SCluster_swapPoolNames(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 
 	poolIDsBefore := map[string]string{}
 	poolIDsAfter := map[string]string{}
@@ -545,13 +546,13 @@ func TestAccCloudK8SCluster_swapPoolNames(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				// pool-a{env=prod,max=2}, pool-b{env=staging,max=3}
-				Config: testAccCloudK8SClusterConfigNamedPools(rName,
+				Config: testAccCloudK8SClusterConfigNamedPools(rName, version,
 					"pool-a", "prod", 2, "pool-b", "staging", 3),
 				Check: testAccCapturePoolIDs("gcore_cloud_k8s_cluster.test", poolIDsBefore),
 			},
 			{
 				// Names swapped: pool-b{env=prod,max=2}, pool-a{env=staging,max=3}
-				Config: testAccCloudK8SClusterConfigNamedPools(rName,
+				Config: testAccCloudK8SClusterConfigNamedPools(rName, version,
 					"pool-b", "prod", 2, "pool-a", "staging", 3),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
@@ -604,7 +605,7 @@ func TestAccCloudK8SCluster_swapPoolNames(t *testing.T) {
 	})
 }
 
-func testAccCloudK8SClusterConfigInsertUpdateStep(name string, poolAMax int, withMiddle bool) string {
+func testAccCloudK8SClusterConfigInsertUpdateStep(name, version string, poolAMax int, withMiddle bool) string {
 	middle := ""
 	if withMiddle {
 		middle = fmt.Sprintf(`
@@ -661,7 +662,7 @@ resource "gcore_cloud_k8s_cluster" "test" {
       }
     }
   ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, k8sClusterVersion, k8sClusterFlavorID, poolAMax, middle)
+}`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID, poolAMax, middle)
 }
 
 // TestAccCloudK8SCluster_insertPoolMiddleWithUpdate reproduces GCLOUD2-20597
@@ -670,6 +671,7 @@ resource "gcore_cloud_k8s_cluster" "test" {
 // apply must be consistent, and a follow-up plan must be empty.
 func TestAccCloudK8SCluster_insertPoolMiddleWithUpdate(t *testing.T) {
 	rName := acctest.RandomName()
+	version := acctest.LatestK8SVersion(t)
 
 	poolIDsBefore := map[string]string{}
 	poolIDsAfter := map[string]string{}
@@ -680,12 +682,12 @@ func TestAccCloudK8SCluster_insertPoolMiddleWithUpdate(t *testing.T) {
 		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterConfigInsertUpdateStep(rName, 2, false),
+				Config: testAccCloudK8SClusterConfigInsertUpdateStep(rName, version, 2, false),
 				Check:  testAccCapturePoolIDs("gcore_cloud_k8s_cluster.test", poolIDsBefore),
 			},
 			{
 				// Insert middle-pool AND change pool-a max_node_count 2 -> 3.
-				Config: testAccCloudK8SClusterConfigInsertUpdateStep(rName, 3, true),
+				Config: testAccCloudK8SClusterConfigInsertUpdateStep(rName, version, 3, true),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("gcore_cloud_k8s_cluster.test", plancheck.ResourceActionUpdate),
