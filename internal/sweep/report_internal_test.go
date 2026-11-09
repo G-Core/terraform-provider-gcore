@@ -40,6 +40,39 @@ func TestFinalExitCode(t *testing.T) {
 		}
 	})
 
+	// Resources are listed up front and deleted one by one, so something else
+	// can remove one in between: a parent's delete cascading to it, or a test
+	// still tearing down. Either way the resource is gone.
+	t.Run("a delete that finds nothing counts as deleted", func(t *testing.T) {
+		reset()
+		RecordListed("gcore_cloud_volume", 1)
+		notFound := fmt.Errorf("deleting volume: %w", &gcore.Error{StatusCode: http.StatusNotFound})
+		// Sweepers that also return their delete errors rely on the nil to
+		// leave a handled 404 out of them.
+		if err := RecordFailure("gcore_cloud_volume", "tf-test-abcd-aaaaaa", notFound); err != nil {
+			t.Errorf("RecordFailure() = %v, want nil for a 404", err)
+		}
+
+		c := count("gcore_cloud_volume")
+		if c.matched != 1 || c.deleted != 1 || c.failed != 0 {
+			t.Errorf("matched=%d deleted=%d failed=%d, want 1/1/0", c.matched, c.deleted, c.failed)
+		}
+		if got := FinalExitCode(); got != 0 {
+			t.Errorf("FinalExitCode() = %d, want 0", got)
+		}
+	})
+
+	t.Run("other API errors on delete still fail the run", func(t *testing.T) {
+		reset()
+		conflict := &gcore.Error{StatusCode: http.StatusConflict}
+		if err := RecordFailure("gcore_cloud_volume", "tf-test-abcd-aaaaaa", conflict); err != conflict {
+			t.Errorf("RecordFailure() = %v, want the original error", err)
+		}
+		if got := FinalExitCode(); got != 1 {
+			t.Errorf("FinalExitCode() = %d, want 1", got)
+		}
+	})
+
 	// An account the sweep cannot see looks exactly like an account with
 	// nothing left in it.
 	t.Run("a refused list fails the run", func(t *testing.T) {

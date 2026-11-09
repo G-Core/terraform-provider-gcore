@@ -72,8 +72,9 @@ func sweepWaapDomainCustomRules(_ string) error {
 			DomainID: domainID,
 		})
 		if err != nil {
-			sweep.RecordFailure(resourceType, rule.name, err)
-			errs = append(errs, fmt.Errorf("error deleting WAAP custom rule %d on domain %d: %w", rule.id, domainID, err))
+			if err := sweep.RecordFailure(resourceType, rule.name, err); err != nil {
+				errs = append(errs, fmt.Errorf("error deleting WAAP custom rule %d on domain %d: %w", rule.id, domainID, err))
+			}
 			continue
 		}
 		sweep.RecordDeleted(resourceType, rule.name)

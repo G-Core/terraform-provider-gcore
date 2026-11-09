@@ -1,11 +1,15 @@
 package sweep
 
 import (
+	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"os"
 	"sort"
 	"sync"
+
+	"github.com/G-Core/gcore-go"
 )
 
 // Sweep outcomes are counted per sweeper so a run can be read rather than
@@ -57,7 +61,22 @@ func RecordDeleted(resourceType, name string) {
 // RecordFailure notes a resource that matched but could not be deleted. The
 // sweep continues -- one stuck resource must not abandon the rest -- but the
 // exit code will reflect it.
-func RecordFailure(resourceType, name string, err error) {
+//
+// A 404 is the exception and counts as a delete. Sweepers list first and delete
+// afterwards, so a resource can disappear in between, for example when deleting
+// its parent removes it too. Counting that as a failure failed the run for a
+// resource that was already gone.
+//
+// It returns err when it counted a failure and nil for a 404, so a sweeper
+// that also returns its delete errors leaves out the ones handled here.
+func RecordFailure(resourceType, name string, err error) error {
+	var apiErr *gcore.Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+		log.Printf("[INFO] %s %s was already gone when the sweep tried to delete it", resourceType, name)
+		RecordDeleted(resourceType, name)
+		return nil
+	}
+
 	mu.Lock()
 	defer mu.Unlock()
 	c := count(resourceType)
@@ -67,6 +86,7 @@ func RecordFailure(resourceType, name string, err error) {
 		c.firstFailure = err
 	}
 	log.Printf("[ERROR] Failed to delete %s %s: %s", resourceType, name, err)
+	return err
 }
 
 // RecordSkipped notes a resource a sweeper saw and deliberately left alone
