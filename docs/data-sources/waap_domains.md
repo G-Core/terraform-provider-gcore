@@ -28,7 +28,7 @@ data "gcore_waap_domains" "example_waap_domains" {
 
 - `ids` (List of Number) Filter domains based on their IDs
 - `max_items` (Number) Max items to fetch, default: 1000
-- `name` (String) Filter domains based on the domain name. Supports '*' as a wildcard character
+- `name` (String) Filter domains based on the domain name or any of its aliases. Supports '*' as a wildcard character
 - `ordering` (String) Sort the response by given field.
 Available values: "id", "name", "status", "created_at", "-id", "-name", "-status", "-created_at", "total_requests", "-total_requests", "attacks_detected", "-attacks_detected".
 - `status` (String) Filter domains based on the domain status
