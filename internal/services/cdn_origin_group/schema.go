@@ -85,7 +85,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									WriteOnly:   true,
 								},
 								"s3_bucket_name": schema.StringAttribute{
-									Description: "S3 bucket name.\n\nIf `s3_type` is `gcore`, the bucket must exist in the selected storage.",
+									Description: "S3 bucket name.\n\nRestrictions:\n- If `s3_type` is `amazon`: from 3 to 63 lowercase Latin letters (a-z), numbers (0-9),\n  dots and dashes; must start and end with a letter or number, must not contain two\n  dots in a row, and must not be formatted as an IP address.\n- If `s3_type` is `other`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes,\n  underscores and colons.\n- If `s3_type` is `gcore`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes and\n  underscores. The bucket must exist in the selected storage.",
 									Optional:    true,
 								},
 								"s3_secret_access_key": schema.StringAttribute{
@@ -114,7 +114,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									Optional:    true,
 								},
 								"s3_storage_hostname": schema.StringAttribute{
-									Description: "S3 storage hostname.\n\nThe parameter is required if `s3_type` is `other`. Not allowed if `s3_type` is\n`gcore`: the CDN fills it and does not return it.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
+									Description: "S3 storage hostname.\n\nThe parameter is required if `s3_type` is `other`. Not allowed if `s3_type` is\n`gcore`: the CDN fills it and does not return it.\n\nA hostname or an IPv4 address, optionally followed by a colon and a port from 1 to\n65535. IPv6 addresses are not supported.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
 									Optional:    true,
 								},
 								"storage_id": schema.Int64Attribute{

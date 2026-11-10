@@ -63,15 +63,15 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:         customfield.NewNestedObjectType[CDNOriginGroupAuthDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"s3_access_key_id": schema.StringAttribute{
-						Description: "Access key ID for the S3 account.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 3 to 512 characters.",
+						Description: "Access key ID for the S3 account.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 4 to 255 characters.",
 						Computed:    true,
 					},
 					"s3_bucket_name": schema.StringAttribute{
-						Description: "S3 bucket name.",
+						Description: "S3 bucket name.\n\nRestrictions:\n- If \"s3_type\": amazon, from 3 to 63 lowercase Latin letters (a-z), numbers (0-9), dots\n  and dashes; must start and end with a letter or number, must not contain two dots in\n  a row, and must not be formatted as an IP address.\n- If \"s3_type\": other, Latin letters (A-Z, a-z), numbers (0-9), dots, dashes,\n  underscores and colons.",
 						Computed:    true,
 					},
 					"s3_secret_access_key": schema.StringAttribute{
-						Description: "Secret access key for the S3 account.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- If \"s3_type\": amazon, length should be 40 characters.\n- If \"s3_type\": other, length should be from 16 to 255 characters.",
+						Description: "Secret access key for the S3 account.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- From 16 to 255 characters.",
 						Computed:    true,
 					},
 					"s3_type": schema.StringAttribute{
@@ -83,7 +83,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 						Computed:    true,
 					},
 					"s3_storage_hostname": schema.StringAttribute{
-						Description: "S3 storage hostname.\n\nThe parameter is required, if \"s3_type\": other.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
+						Description: "S3 storage hostname.\n\nThe parameter is required, if \"s3_type\": other.\n\nA hostname or an IPv4 address, optionally followed by a colon and a port from 1 to\n65535. IPv6 addresses are not supported.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
 						Computed:    true,
 					},
 				},
@@ -116,7 +116,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  customfield.NewNestedObjectType[CDNOriginGroupSourcesConfigDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
 								"s3_bucket_name": schema.StringAttribute{
-									Description: "S3 bucket name.\n\nIf `s3_type` is `gcore`, the bucket must exist in the selected storage.",
+									Description: "S3 bucket name.\n\nRestrictions:\n- If `s3_type` is `amazon`: from 3 to 63 lowercase Latin letters (a-z), numbers (0-9),\n  dots and dashes; must start and end with a letter or number, must not contain two\n  dots in a row, and must not be formatted as an IP address.\n- If `s3_type` is `other`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes,\n  underscores and colons.\n- If `s3_type` is `gcore`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes and\n  underscores. The bucket must exist in the selected storage.",
 									Computed:    true,
 								},
 								"s3_type": schema.StringAttribute{
@@ -147,7 +147,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 									Computed:    true,
 								},
 								"s3_storage_hostname": schema.StringAttribute{
-									Description: "S3 storage hostname.\n\nThe parameter is required if `s3_type` is `other`. Not allowed if `s3_type` is\n`gcore`: the CDN fills it and does not return it.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
+									Description: "S3 storage hostname.\n\nThe parameter is required if `s3_type` is `other`. Not allowed if `s3_type` is\n`gcore`: the CDN fills it and does not return it.\n\nA hostname or an IPv4 address, optionally followed by a colon and a port from 1 to\n65535. IPv6 addresses are not supported.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
 									Computed:    true,
 								},
 								"storage_id": schema.Int64Attribute{
