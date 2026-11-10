@@ -231,14 +231,7 @@ Restrictions:
 - `s3_auth_type` (String) S3 authentication type.
 - `s3_bucket_name` (String) S3 bucket name.
 
-Restrictions:
-- If `s3_type` is `amazon`: from 3 to 63 lowercase Latin letters (a-z), numbers (0-9),
-  dots and dashes; must start and end with a letter or number, must not contain two
-  dots in a row, and must not be formatted as an IP address.
-- If `s3_type` is `other`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes,
-  underscores and colons.
-- If `s3_type` is `gcore`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes and
-  underscores. The bucket must exist in the selected storage.
+If `s3_type` is `gcore`, the bucket must exist in the selected storage.
 - `s3_region` (String) S3 storage region.
 
 The parameter is required if `s3_type` is `amazon`. Not allowed if `s3_type` is
@@ -257,9 +250,6 @@ Restrictions:
 
 The parameter is required if `s3_type` is `other`. Not allowed if `s3_type` is
 `gcore`: the CDN fills it and does not return it.
-
-A hostname or an IPv4 address, optionally followed by a colon and a port from 1 to
-65535. IPv6 addresses are not supported.
 
 Must be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.
 - `s3_type` (String) Storage type compatible with S3.
