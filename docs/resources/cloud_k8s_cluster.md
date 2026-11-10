@@ -175,7 +175,7 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
 ### Read-Only
 
 - `created_at` (String) Function creation date
-- `creator_task_id` (String) Task that created this entity
+- `creator_task_id` (String) Task that created this entity. Null when no record of that task exists
 - `id` (String) The name of the cluster
 - `is_public` (Boolean) Cluster is public
 - `status` (String) Status
