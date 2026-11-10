@@ -87,7 +87,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 						ElementType: types.Int64Type,
 					},
 					"name": schema.StringAttribute{
-						Description: "Filter domains based on the domain name. Supports '*' as a wildcard character",
+						Description: "Filter domains based on the domain name or any of its aliases. Supports '*' as a wildcard character",
 						Optional:    true,
 					},
 					"ordering": schema.StringAttribute{
