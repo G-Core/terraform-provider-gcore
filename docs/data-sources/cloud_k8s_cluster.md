@@ -35,16 +35,16 @@ data "gcore_cloud_k8s_cluster" "example_cloud_k8s_cluster" {
 ### Read-Only
 
 - `add_ons` (Attributes) Cluster add-ons configuration (see [below for nested schema](#nestedatt--add_ons))
-- `authentication` (Attributes) Cluster authentication settings. Null when the cluster has no authentication settings (see [below for nested schema](#nestedatt--authentication))
+- `authentication` (Attributes) Cluster authentication settings (see [below for nested schema](#nestedatt--authentication))
 - `autoscaler_config` (Map of String) Cluster autoscaler configuration.
 
   It contains overrides to the default cluster-autoscaler parameters provided by the platform.
-- `cni` (Attributes) Cluster CNI settings. Null when the cluster does not report its CNI settings (see [below for nested schema](#nestedatt--cni))
+- `cni` (Attributes) Cluster CNI settings (see [below for nested schema](#nestedatt--cni))
 - `created_at` (String) Function creation date
-- `creator_task_id` (String) Task that created this entity. Null when no record of that task exists
+- `creator_task_id` (String) Task that created this entity
 - `csi` (Attributes) Cluster CSI settings (see [below for nested schema](#nestedatt--csi))
-- `fixed_network` (String) Fixed network id. An empty string when not set
-- `fixed_subnet` (String) Fixed subnet id. An empty string when not set
+- `fixed_network` (String) Fixed network id
+- `fixed_subnet` (String) Fixed subnet id
 - `id` (String) Cluster name
 - `is_ipv6` (Boolean) Enable public v6 address
 - `is_public` (Boolean) Cluster is public
@@ -52,10 +52,10 @@ data "gcore_cloud_k8s_cluster" "example_cloud_k8s_cluster" {
 - `logging` (Attributes) Logging configuration (see [below for nested schema](#nestedatt--logging))
 - `name` (String) Name
 - `pods_ip_pool` (String) The IP pool for the pods
-- `pods_ipv6_pool` (String) The IPv6 pool for the pods. Null when `is_ipv6` is false
+- `pods_ipv6_pool` (String) The IPv6 pool for the pods
 - `pools` (Attributes List) pools (see [below for nested schema](#nestedatt--pools))
 - `services_ip_pool` (String) The IP pool for the services
-- `services_ipv6_pool` (String) The IPv6 pool for the services. Null when `is_ipv6` is false
+- `services_ipv6_pool` (String) The IPv6 pool for the services
 - `status` (String) Status
 Available values: "Deleting", "Failed", "Pending", "Provisioned", "Provisioning", "Unknown".
 - `version` (String) K8s version
@@ -78,16 +78,12 @@ This add-on is only supported in clusters running Kubernetes v1.31 and v1.32 wit
 - `file_share_id` (String) ID of a VAST file share used as Slurm storage.
 
 The Slurm add-on creates separate Persistent Volume Claims for different purposes (controller spool, worker spool, jail) on that file share.
-
-Null when the add-on is disabled.
-- `ssh_key_ids` (List of String) IDs of SSH keys authorized for SSH connection to Slurm login nodes. Null when the add-on is disabled.
+- `ssh_key_ids` (List of String) IDs of SSH keys authorized for SSH connection to Slurm login nodes.
 - `worker_count` (Number) Size of the worker pool, i.e. number of worker nodes.
 
 Each Slurm worker node is backed by a Pod scheduled on one of cluster's GPU nodes.
 
 Note: Downscaling (reducing worker count) is not supported.
-
-Null when the add-on is disabled.
 
 
 
@@ -96,23 +92,23 @@ Null when the add-on is disabled.
 
 Read-Only:
 
-- `kubeconfig_created_at` (String) Kubeconfig creation date. Null until the cluster creates its kubeconfig
-- `kubeconfig_expires_at` (String) Kubeconfig expiration date. Null until the cluster creates its kubeconfig
-- `oidc` (Attributes) OIDC authentication settings. Null when OIDC authentication is not configured (see [below for nested schema](#nestedatt--authentication--oidc))
+- `kubeconfig_created_at` (String) Kubeconfig creation date
+- `kubeconfig_expires_at` (String) Kubeconfig expiration date
+- `oidc` (Attributes) OIDC authentication settings (see [below for nested schema](#nestedatt--authentication--oidc))
 
 <a id="nestedatt--authentication--oidc"></a>
 ### Nested Schema for `authentication.oidc`
 
 Read-Only:
 
-- `client_id` (String) Client ID. Null when not set
-- `groups_claim` (String) JWT claim to use as the user's group. Null when not set
-- `groups_prefix` (String) Prefix prepended to group claims. Null when not set
-- `issuer_url` (String) Issuer URL. Null when not set
-- `required_claims` (Map of String) Key-value pairs that describe required claims in the token. Null when not set
-- `signing_algs` (List of String) Accepted signing algorithms. Null when not set
-- `username_claim` (String) JWT claim to use as the user name. Null when not set
-- `username_prefix` (String) Prefix prepended to username claims to prevent clashes. Null when not set
+- `client_id` (String) Client ID
+- `groups_claim` (String) JWT claim to use as the user's group
+- `groups_prefix` (String) Prefix prepended to group claims
+- `issuer_url` (String) Issuer URL
+- `required_claims` (Map of String) Key-value pairs that describe required claims in the token
+- `signing_algs` (List of String) Accepted signing algorithms
+- `username_claim` (String) JWT claim to use as the user name
+- `username_prefix` (String) Prefix prepended to username claims to prevent clashes
 
 
 
@@ -121,7 +117,7 @@ Read-Only:
 
 Read-Only:
 
-- `cilium` (Attributes) Cilium settings. Null when the CNI provider is not Cilium (see [below for nested schema](#nestedatt--cni--cilium))
+- `cilium` (Attributes) Cilium settings (see [below for nested schema](#nestedatt--cni--cilium))
 - `cloud_k8s_cluster_provider` (String) CNI provider
 Available values: "calico", "cilium".
 
@@ -202,8 +198,8 @@ Read-Only:
 - `name` (String) Name of the cluster pool
 - `node_count` (Number) Node count in the cluster pool
 - `security_group_ids` (List of String) Security group IDs applied to the cluster pool nodes
-- `servergroup_id` (String) Placement group ID. An empty string when the pool has no placement group
-- `servergroup_name` (String) Placement group name. An empty string when the pool has no placement group
-- `servergroup_policy` (String) Anti-affinity, affinity or soft-anti-affinity placement group policy. An empty string when the pool has no placement group
+- `servergroup_id` (String) Placement group ID
+- `servergroup_name` (String) Placement group name
+- `servergroup_policy` (String) Anti-affinity, affinity or soft-anti-affinity placement group policy
 - `status` (String) Status of the cluster pool
 - `taints` (Map of String) Taints applied to the cluster pool
