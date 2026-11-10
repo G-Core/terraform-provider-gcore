@@ -86,6 +86,10 @@ func (r *CloudNetworkResource) Create(ctx context.Context, req resource.CreateRe
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
+		// The API creates a hidden "<network_id>_router" with a public IP when
+		// "create_router" is omitted. Routers are managed by gcore_cloud_network_router,
+		// so always send false to create the network without a router.
+		option.WithJSONSet("create_router", false),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
