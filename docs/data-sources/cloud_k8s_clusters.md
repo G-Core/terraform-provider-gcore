@@ -38,17 +38,17 @@ data "gcore_cloud_k8s_clusters" "example_cloud_k8s_clusters" {
 Read-Only:
 
 - `add_ons` (Attributes) Cluster add-ons configuration (see [below for nested schema](#nestedatt--items--add_ons))
-- `authentication` (Attributes) Cluster authentication settings (see [below for nested schema](#nestedatt--items--authentication))
+- `authentication` (Attributes) Cluster authentication settings. Null when the cluster has no authentication settings (see [below for nested schema](#nestedatt--items--authentication))
 - `autoscaler_config` (Map of String) Cluster autoscaler configuration.
 
   It contains overrides to the default cluster-autoscaler parameters provided by the platform.
-- `cni` (Attributes) Cluster CNI settings (see [below for nested schema](#nestedatt--items--cni))
+- `cni` (Attributes) Cluster CNI settings. Null when the cluster does not report its CNI settings (see [below for nested schema](#nestedatt--items--cni))
 - `created_at` (String) Function creation date
-- `creator_task_id` (String) Task that created this entity
+- `creator_task_id` (String) Task that created this entity. Null when no record of that task exists
 - `csi` (Attributes) Cluster CSI settings (see [below for nested schema](#nestedatt--items--csi))
-- `ddos_profile` (Attributes) Advanced DDoS Protection profile (see [below for nested schema](#nestedatt--items--ddos_profile))
-- `fixed_network` (String) Fixed network id
-- `fixed_subnet` (String) Fixed subnet id
+- `ddos_profile` (Attributes) Advanced DDoS Protection profile. Null when the cluster has no DDoS profile (see [below for nested schema](#nestedatt--items--ddos_profile))
+- `fixed_network` (String) Fixed network id. An empty string when not set
+- `fixed_subnet` (String) Fixed subnet id. An empty string when not set
 - `id` (String) Cluster pool uuid
 - `is_ipv6` (Boolean) Enable public v6 address
 - `is_public` (Boolean) Cluster is public
@@ -56,10 +56,10 @@ Read-Only:
 - `logging` (Attributes) Logging configuration (see [below for nested schema](#nestedatt--items--logging))
 - `name` (String) Name
 - `pods_ip_pool` (String) The IP pool for the pods
-- `pods_ipv6_pool` (String) The IPv6 pool for the pods
+- `pods_ipv6_pool` (String) The IPv6 pool for the pods. Null when `is_ipv6` is false
 - `pools` (Attributes List) pools (see [below for nested schema](#nestedatt--items--pools))
 - `services_ip_pool` (String) The IP pool for the services
-- `services_ipv6_pool` (String) The IPv6 pool for the services
+- `services_ipv6_pool` (String) The IPv6 pool for the services. Null when `is_ipv6` is false
 - `status` (String) Status
 Available values: "Deleting", "Failed", "Pending", "Provisioned", "Provisioning", "Unknown".
 - `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
@@ -83,12 +83,16 @@ This add-on is only supported in clusters running Kubernetes v1.31 and v1.32 wit
 - `file_share_id` (String) ID of a VAST file share used as Slurm storage.
 
 The Slurm add-on creates separate Persistent Volume Claims for different purposes (controller spool, worker spool, jail) on that file share.
-- `ssh_key_ids` (List of String) IDs of SSH keys authorized for SSH connection to Slurm login nodes.
+
+Null when the add-on is disabled.
+- `ssh_key_ids` (List of String) IDs of SSH keys authorized for SSH connection to Slurm login nodes. Null when the add-on is disabled.
 - `worker_count` (Number) Size of the worker pool, i.e. number of worker nodes.
 
 Each Slurm worker node is backed by a Pod scheduled on one of cluster's GPU nodes.
 
 Note: Downscaling (reducing worker count) is not supported.
+
+Null when the add-on is disabled.
 
 
 
@@ -97,23 +101,23 @@ Note: Downscaling (reducing worker count) is not supported.
 
 Read-Only:
 
-- `kubeconfig_created_at` (String) Kubeconfig creation date
-- `kubeconfig_expires_at` (String) Kubeconfig expiration date
-- `oidc` (Attributes) OIDC authentication settings (see [below for nested schema](#nestedatt--items--authentication--oidc))
+- `kubeconfig_created_at` (String) Kubeconfig creation date. Null until the cluster creates its kubeconfig
+- `kubeconfig_expires_at` (String) Kubeconfig expiration date. Null until the cluster creates its kubeconfig
+- `oidc` (Attributes) OIDC authentication settings. Null when OIDC authentication is not configured (see [below for nested schema](#nestedatt--items--authentication--oidc))
 
 <a id="nestedatt--items--authentication--oidc"></a>
 ### Nested Schema for `items.authentication.oidc`
 
 Read-Only:
 
-- `client_id` (String) Client ID
-- `groups_claim` (String) JWT claim to use as the user's group
-- `groups_prefix` (String) Prefix prepended to group claims
-- `issuer_url` (String) Issuer URL
-- `required_claims` (Map of String) Key-value pairs that describe required claims in the token
-- `signing_algs` (List of String) Accepted signing algorithms
-- `username_claim` (String) JWT claim to use as the user name
-- `username_prefix` (String) Prefix prepended to username claims to prevent clashes
+- `client_id` (String) Client ID. Null when not set
+- `groups_claim` (String) JWT claim to use as the user's group. Null when not set
+- `groups_prefix` (String) Prefix prepended to group claims. Null when not set
+- `issuer_url` (String) Issuer URL. Null when not set
+- `required_claims` (Map of String) Key-value pairs that describe required claims in the token. Null when not set
+- `signing_algs` (List of String) Accepted signing algorithms. Null when not set
+- `username_claim` (String) JWT claim to use as the user name. Null when not set
+- `username_prefix` (String) Prefix prepended to username claims to prevent clashes. Null when not set
 
 
 
@@ -122,7 +126,7 @@ Read-Only:
 
 Read-Only:
 
-- `cilium` (Attributes) Cilium settings (see [below for nested schema](#nestedatt--items--cni--cilium))
+- `cilium` (Attributes) Cilium settings. Null when the CNI provider is not Cilium (see [below for nested schema](#nestedatt--items--cni--cilium))
 - `cloud_k8s_cluster_provider` (String) CNI provider
 Available values: "calico", "cilium".
 
@@ -170,9 +174,9 @@ Read-Only:
 Read-Only:
 
 - `enabled` (Boolean) Enable advanced DDoS protection
-- `fields` (Attributes List) DDoS profile parameters (see [below for nested schema](#nestedatt--items--ddos_profile--fields))
-- `profile_template` (Number) DDoS profile template ID
-- `profile_template_name` (String) DDoS profile template name
+- `fields` (Attributes List) DDoS profile parameters. Null when the profile has no parameters (see [below for nested schema](#nestedatt--items--ddos_profile--fields))
+- `profile_template` (Number) DDoS profile template ID. Null when not set
+- `profile_template_name` (String) DDoS profile template name. Null when not set
 
 <a id="nestedatt--items--ddos_profile--fields"></a>
 ### Nested Schema for `items.ddos_profile.fields`
@@ -180,7 +184,7 @@ Read-Only:
 Read-Only:
 
 - `base_field` (Number)
-- `field_value` (String) Complex value for the DDoS profile field
+- `field_value` (String) Complex value for the DDoS profile field. Null when the field has a basic value
 
 
 
@@ -223,8 +227,8 @@ Read-Only:
 - `name` (String) Name of the cluster pool
 - `node_count` (Number) Node count in the cluster pool
 - `security_group_ids` (List of String) Security group IDs applied to the cluster pool nodes
-- `servergroup_id` (String) Placement group ID
-- `servergroup_name` (String) Placement group name
-- `servergroup_policy` (String) Anti-affinity, affinity or soft-anti-affinity placement group policy
+- `servergroup_id` (String) Placement group ID. An empty string when the pool has no placement group
+- `servergroup_name` (String) Placement group name. An empty string when the pool has no placement group
+- `servergroup_policy` (String) Anti-affinity, affinity or soft-anti-affinity placement group policy. An empty string when the pool has no placement group
 - `status` (String) Status of the cluster pool
 - `taints` (Map of String) Taints applied to the cluster pool
