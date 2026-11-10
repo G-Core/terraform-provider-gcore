@@ -111,6 +111,18 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  customfield.NewListType[types.String](ctx),
 							ElementType: types.StringType,
 						},
+						"servergroup_id": schema.StringAttribute{
+							Description: "Placement group ID. An empty string when the pool has no placement group",
+							Computed:    true,
+						},
+						"servergroup_name": schema.StringAttribute{
+							Description: "Placement group name. An empty string when the pool has no placement group",
+							Computed:    true,
+						},
+						"servergroup_policy": schema.StringAttribute{
+							Description: "Anti-affinity, affinity or soft-anti-affinity placement group policy. An empty string when the pool has no placement group",
+							Computed:    true,
+						},
 						"status": schema.StringAttribute{
 							Description: "Status of the cluster pool",
 							Computed:    true,
@@ -120,18 +132,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  customfield.NewMapType[types.String](ctx),
 							ElementType: types.StringType,
-						},
-						"servergroup_id": schema.StringAttribute{
-							Description: "Placement group ID",
-							Computed:    true,
-						},
-						"servergroup_name": schema.StringAttribute{
-							Description: "Placement group name",
-							Computed:    true,
-						},
-						"servergroup_policy": schema.StringAttribute{
-							Description: "Anti-affinity, affinity or soft-anti-affinity placement group policy",
-							Computed:    true,
 						},
 					},
 				},

@@ -136,9 +136,9 @@ type CloudK8SClusterPoolsDataSourceModel struct {
 	Name               types.String                   `tfsdk:"name" json:"name,computed"`
 	NodeCount          types.Int64                    `tfsdk:"node_count" json:"node_count,computed"`
 	SecurityGroupIDs   customfield.List[types.String] `tfsdk:"security_group_ids" json:"security_group_ids,computed"`
-	Status             types.String                   `tfsdk:"status" json:"status,computed"`
-	Taints             customfield.Map[types.String]  `tfsdk:"taints" json:"taints,computed"`
 	ServergroupID      types.String                   `tfsdk:"servergroup_id" json:"servergroup_id,computed"`
 	ServergroupName    types.String                   `tfsdk:"servergroup_name" json:"servergroup_name,computed"`
 	ServergroupPolicy  types.String                   `tfsdk:"servergroup_policy" json:"servergroup_policy,computed"`
+	Status             types.String                   `tfsdk:"status" json:"status,computed"`
+	Taints             customfield.Map[types.String]  `tfsdk:"taints" json:"taints,computed"`
 }

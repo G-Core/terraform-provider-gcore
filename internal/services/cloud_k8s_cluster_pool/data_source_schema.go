@@ -77,15 +77,15 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"servergroup_id": schema.StringAttribute{
-				Description: "Placement group ID",
+				Description: "Placement group ID. An empty string when the pool has no placement group",
 				Computed:    true,
 			},
 			"servergroup_name": schema.StringAttribute{
-				Description: "Placement group name",
+				Description: "Placement group name. An empty string when the pool has no placement group",
 				Computed:    true,
 			},
 			"servergroup_policy": schema.StringAttribute{
-				Description: "Anti-affinity, affinity or soft-anti-affinity placement group policy",
+				Description: "Anti-affinity, affinity or soft-anti-affinity placement group policy. An empty string when the pool has no placement group",
 				Computed:    true,
 			},
 			"status": schema.StringAttribute{

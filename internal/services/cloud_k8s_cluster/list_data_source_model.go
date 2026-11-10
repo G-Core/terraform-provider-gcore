@@ -41,28 +41,28 @@ func (m *CloudK8SClustersDataSourceModel) toListParams(_ context.Context) (param
 type CloudK8SClustersItemsDataSourceModel struct {
 	ID               types.String                                                            `tfsdk:"id" json:"id,computed"`
 	AddOns           customfield.NestedObject[CloudK8SClustersAddOnsDataSourceModel]         `tfsdk:"add_ons" json:"add_ons,computed"`
-	CreatedAt        types.String                                                            `tfsdk:"created_at" json:"created_at,computed"`
-	Csi              customfield.NestedObject[CloudK8SClustersCsiDataSourceModel]            `tfsdk:"csi" json:"csi,computed"`
-	IsPublic         types.Bool                                                              `tfsdk:"is_public" json:"is_public,computed"`
-	Keypair          types.String                                                            `tfsdk:"keypair" json:"keypair,computed"`
-	Logging          customfield.NestedObject[CloudK8SClustersLoggingDataSourceModel]        `tfsdk:"logging" json:"logging,computed"`
-	Name             types.String                                                            `tfsdk:"name" json:"name,computed"`
-	Pools            customfield.NestedObjectList[CloudK8SClustersPoolsDataSourceModel]      `tfsdk:"pools" json:"pools,computed"`
-	Status           types.String                                                            `tfsdk:"status" json:"status,computed"`
-	Version          types.String                                                            `tfsdk:"version" json:"version,computed"`
 	Authentication   customfield.NestedObject[CloudK8SClustersAuthenticationDataSourceModel] `tfsdk:"authentication" json:"authentication,computed"`
 	AutoscalerConfig customfield.Map[types.String]                                           `tfsdk:"autoscaler_config" json:"autoscaler_config,computed"`
 	Cni              customfield.NestedObject[CloudK8SClustersCniDataSourceModel]            `tfsdk:"cni" json:"cni,computed"`
+	CreatedAt        types.String                                                            `tfsdk:"created_at" json:"created_at,computed"`
 	CreatorTaskID    types.String                                                            `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
+	Csi              customfield.NestedObject[CloudK8SClustersCsiDataSourceModel]            `tfsdk:"csi" json:"csi,computed"`
 	DDOSProfile      customfield.NestedObject[CloudK8SClustersDDOSProfileDataSourceModel]    `tfsdk:"ddos_profile" json:"ddos_profile,computed"`
 	FixedNetwork     types.String                                                            `tfsdk:"fixed_network" json:"fixed_network,computed"`
 	FixedSubnet      types.String                                                            `tfsdk:"fixed_subnet" json:"fixed_subnet,computed"`
 	IsIpv6           types.Bool                                                              `tfsdk:"is_ipv6" json:"is_ipv6,computed"`
+	IsPublic         types.Bool                                                              `tfsdk:"is_public" json:"is_public,computed"`
+	Keypair          types.String                                                            `tfsdk:"keypair" json:"keypair,computed"`
+	Logging          customfield.NestedObject[CloudK8SClustersLoggingDataSourceModel]        `tfsdk:"logging" json:"logging,computed"`
+	Name             types.String                                                            `tfsdk:"name" json:"name,computed"`
 	PodsIPPool       types.String                                                            `tfsdk:"pods_ip_pool" json:"pods_ip_pool,computed"`
 	PodsIpv6Pool     types.String                                                            `tfsdk:"pods_ipv6_pool" json:"pods_ipv6_pool,computed"`
+	Pools            customfield.NestedObjectList[CloudK8SClustersPoolsDataSourceModel]      `tfsdk:"pools" json:"pools,computed"`
 	ServicesIPPool   types.String                                                            `tfsdk:"services_ip_pool" json:"services_ip_pool,computed"`
 	ServicesIpv6Pool types.String                                                            `tfsdk:"services_ipv6_pool" json:"services_ipv6_pool,computed"`
+	Status           types.String                                                            `tfsdk:"status" json:"status,computed"`
 	TaskID           types.String                                                            `tfsdk:"task_id" json:"task_id,computed"`
+	Version          types.String                                                            `tfsdk:"version" json:"version,computed"`
 }
 
 type CloudK8SClustersAddOnsDataSourceModel struct {
@@ -74,49 +74,6 @@ type CloudK8SClustersAddOnsSlurmDataSourceModel struct {
 	FileShareID types.String                   `tfsdk:"file_share_id" json:"file_share_id,computed"`
 	SSHKeyIDs   customfield.List[types.String] `tfsdk:"ssh_key_ids" json:"ssh_key_ids,computed"`
 	WorkerCount types.Int64                    `tfsdk:"worker_count" json:"worker_count,computed"`
-}
-
-type CloudK8SClustersCsiDataSourceModel struct {
-	Nfs customfield.NestedObject[CloudK8SClustersCsiNfsDataSourceModel] `tfsdk:"nfs" json:"nfs,computed"`
-}
-
-type CloudK8SClustersCsiNfsDataSourceModel struct {
-	DdnEnabled  types.Bool `tfsdk:"ddn_enabled" json:"ddn_enabled,computed"`
-	VastEnabled types.Bool `tfsdk:"vast_enabled" json:"vast_enabled,computed"`
-}
-
-type CloudK8SClustersLoggingDataSourceModel struct {
-	DestinationRegionID types.Int64                                                                     `tfsdk:"destination_region_id" json:"destination_region_id,computed"`
-	Enabled             types.Bool                                                                      `tfsdk:"enabled" json:"enabled,computed"`
-	TopicName           types.String                                                                    `tfsdk:"topic_name" json:"topic_name,computed"`
-	RetentionPolicy     customfield.NestedObject[CloudK8SClustersLoggingRetentionPolicyDataSourceModel] `tfsdk:"retention_policy" json:"retention_policy,computed"`
-}
-
-type CloudK8SClustersLoggingRetentionPolicyDataSourceModel struct {
-	Period types.Int64 `tfsdk:"period" json:"period,computed"`
-}
-
-type CloudK8SClustersPoolsDataSourceModel struct {
-	ID                 types.String                   `tfsdk:"id" json:"id,computed"`
-	AutoHealingEnabled types.Bool                     `tfsdk:"auto_healing_enabled" json:"auto_healing_enabled,computed"`
-	BootVolumeSize     types.Int64                    `tfsdk:"boot_volume_size" json:"boot_volume_size,computed"`
-	BootVolumeType     types.String                   `tfsdk:"boot_volume_type" json:"boot_volume_type,computed"`
-	CreatedAt          types.String                   `tfsdk:"created_at" json:"created_at,computed"`
-	CrioConfig         customfield.Map[types.String]  `tfsdk:"crio_config" json:"crio_config,computed"`
-	FlavorID           types.String                   `tfsdk:"flavor_id" json:"flavor_id,computed"`
-	IsPublicIpv4       types.Bool                     `tfsdk:"is_public_ipv4" json:"is_public_ipv4,computed"`
-	KubeletConfig      customfield.Map[types.String]  `tfsdk:"kubelet_config" json:"kubelet_config,computed"`
-	Labels             customfield.Map[types.String]  `tfsdk:"labels" json:"labels,computed"`
-	MaxNodeCount       types.Int64                    `tfsdk:"max_node_count" json:"max_node_count,computed"`
-	MinNodeCount       types.Int64                    `tfsdk:"min_node_count" json:"min_node_count,computed"`
-	Name               types.String                   `tfsdk:"name" json:"name,computed"`
-	NodeCount          types.Int64                    `tfsdk:"node_count" json:"node_count,computed"`
-	SecurityGroupIDs   customfield.List[types.String] `tfsdk:"security_group_ids" json:"security_group_ids,computed"`
-	Status             types.String                   `tfsdk:"status" json:"status,computed"`
-	Taints             customfield.Map[types.String]  `tfsdk:"taints" json:"taints,computed"`
-	ServergroupID      types.String                   `tfsdk:"servergroup_id" json:"servergroup_id,computed"`
-	ServergroupName    types.String                   `tfsdk:"servergroup_name" json:"servergroup_name,computed"`
-	ServergroupPolicy  types.String                   `tfsdk:"servergroup_policy" json:"servergroup_policy,computed"`
 }
 
 type CloudK8SClustersAuthenticationDataSourceModel struct {
@@ -154,6 +111,15 @@ type CloudK8SClustersCniCiliumDataSourceModel struct {
 	Tunnel         types.String `tfsdk:"tunnel" json:"tunnel,computed"`
 }
 
+type CloudK8SClustersCsiDataSourceModel struct {
+	Nfs customfield.NestedObject[CloudK8SClustersCsiNfsDataSourceModel] `tfsdk:"nfs" json:"nfs,computed"`
+}
+
+type CloudK8SClustersCsiNfsDataSourceModel struct {
+	DdnEnabled  types.Bool `tfsdk:"ddn_enabled" json:"ddn_enabled,computed"`
+	VastEnabled types.Bool `tfsdk:"vast_enabled" json:"vast_enabled,computed"`
+}
+
 type CloudK8SClustersDDOSProfileDataSourceModel struct {
 	Enabled             types.Bool                                                                     `tfsdk:"enabled" json:"enabled,computed"`
 	Fields              customfield.NestedObjectList[CloudK8SClustersDDOSProfileFieldsDataSourceModel] `tfsdk:"fields" json:"fields,computed"`
@@ -164,4 +130,38 @@ type CloudK8SClustersDDOSProfileDataSourceModel struct {
 type CloudK8SClustersDDOSProfileFieldsDataSourceModel struct {
 	BaseField  types.Int64          `tfsdk:"base_field" json:"base_field,computed"`
 	FieldValue jsontypes.Normalized `tfsdk:"field_value" json:"field_value,computed"`
+}
+
+type CloudK8SClustersLoggingDataSourceModel struct {
+	DestinationRegionID types.Int64                                                                     `tfsdk:"destination_region_id" json:"destination_region_id,computed"`
+	Enabled             types.Bool                                                                      `tfsdk:"enabled" json:"enabled,computed"`
+	TopicName           types.String                                                                    `tfsdk:"topic_name" json:"topic_name,computed"`
+	RetentionPolicy     customfield.NestedObject[CloudK8SClustersLoggingRetentionPolicyDataSourceModel] `tfsdk:"retention_policy" json:"retention_policy,computed"`
+}
+
+type CloudK8SClustersLoggingRetentionPolicyDataSourceModel struct {
+	Period types.Int64 `tfsdk:"period" json:"period,computed"`
+}
+
+type CloudK8SClustersPoolsDataSourceModel struct {
+	ID                 types.String                   `tfsdk:"id" json:"id,computed"`
+	AutoHealingEnabled types.Bool                     `tfsdk:"auto_healing_enabled" json:"auto_healing_enabled,computed"`
+	BootVolumeSize     types.Int64                    `tfsdk:"boot_volume_size" json:"boot_volume_size,computed"`
+	BootVolumeType     types.String                   `tfsdk:"boot_volume_type" json:"boot_volume_type,computed"`
+	CreatedAt          types.String                   `tfsdk:"created_at" json:"created_at,computed"`
+	CrioConfig         customfield.Map[types.String]  `tfsdk:"crio_config" json:"crio_config,computed"`
+	FlavorID           types.String                   `tfsdk:"flavor_id" json:"flavor_id,computed"`
+	IsPublicIpv4       types.Bool                     `tfsdk:"is_public_ipv4" json:"is_public_ipv4,computed"`
+	KubeletConfig      customfield.Map[types.String]  `tfsdk:"kubelet_config" json:"kubelet_config,computed"`
+	Labels             customfield.Map[types.String]  `tfsdk:"labels" json:"labels,computed"`
+	MaxNodeCount       types.Int64                    `tfsdk:"max_node_count" json:"max_node_count,computed"`
+	MinNodeCount       types.Int64                    `tfsdk:"min_node_count" json:"min_node_count,computed"`
+	Name               types.String                   `tfsdk:"name" json:"name,computed"`
+	NodeCount          types.Int64                    `tfsdk:"node_count" json:"node_count,computed"`
+	SecurityGroupIDs   customfield.List[types.String] `tfsdk:"security_group_ids" json:"security_group_ids,computed"`
+	ServergroupID      types.String                   `tfsdk:"servergroup_id" json:"servergroup_id,computed"`
+	ServergroupName    types.String                   `tfsdk:"servergroup_name" json:"servergroup_name,computed"`
+	ServergroupPolicy  types.String                   `tfsdk:"servergroup_policy" json:"servergroup_policy,computed"`
+	Status             types.String                   `tfsdk:"status" json:"status,computed"`
+	Taints             customfield.Map[types.String]  `tfsdk:"taints" json:"taints,computed"`
 }

@@ -43,15 +43,15 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "Task that created this entity",
+				Description: "Task that created this entity. Null when no record of that task exists",
 				Computed:    true,
 			},
 			"fixed_network": schema.StringAttribute{
-				Description: "Fixed network id",
+				Description: "Fixed network id. An empty string when not set",
 				Computed:    true,
 			},
 			"fixed_subnet": schema.StringAttribute{
-				Description: "Fixed subnet id",
+				Description: "Fixed subnet id. An empty string when not set",
 				Computed:    true,
 			},
 			"is_ipv6": schema.BoolAttribute{
@@ -75,7 +75,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"pods_ipv6_pool": schema.StringAttribute{
-				Description: "The IPv6 pool for the pods",
+				Description: "The IPv6 pool for the pods. Null when `is_ipv6` is false",
 				Computed:    true,
 			},
 			"services_ip_pool": schema.StringAttribute{
@@ -83,7 +83,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"services_ipv6_pool": schema.StringAttribute{
-				Description: "The IPv6 pool for the services",
+				Description: "The IPv6 pool for the services. Null when `is_ipv6` is false",
 				Computed:    true,
 			},
 			"status": schema.StringAttribute{
@@ -125,17 +125,17 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 								Computed:    true,
 							},
 							"file_share_id": schema.StringAttribute{
-								Description: "ID of a VAST file share used as Slurm storage.\n\nThe Slurm add-on creates separate Persistent Volume Claims for different purposes (controller spool, worker spool, jail) on that file share.",
+								Description: "ID of a VAST file share used as Slurm storage.\n\nThe Slurm add-on creates separate Persistent Volume Claims for different purposes (controller spool, worker spool, jail) on that file share.\n\nNull when the add-on is disabled.",
 								Computed:    true,
 							},
 							"ssh_key_ids": schema.ListAttribute{
-								Description: "IDs of SSH keys authorized for SSH connection to Slurm login nodes.",
+								Description: "IDs of SSH keys authorized for SSH connection to Slurm login nodes. Null when the add-on is disabled.",
 								Computed:    true,
 								CustomType:  customfield.NewListType[types.String](ctx),
 								ElementType: types.StringType,
 							},
 							"worker_count": schema.Int64Attribute{
-								Description: "Size of the worker pool, i.e. number of worker nodes.\n\nEach Slurm worker node is backed by a Pod scheduled on one of cluster's GPU nodes.\n\nNote: Downscaling (reducing worker count) is not supported.",
+								Description: "Size of the worker pool, i.e. number of worker nodes.\n\nEach Slurm worker node is backed by a Pod scheduled on one of cluster's GPU nodes.\n\nNote: Downscaling (reducing worker count) is not supported.\n\nNull when the add-on is disabled.",
 								Computed:    true,
 							},
 						},
@@ -143,49 +143,49 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"authentication": schema.SingleNestedAttribute{
-				Description: "Cluster authentication settings",
+				Description: "Cluster authentication settings. Null when the cluster has no authentication settings",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectType[CloudK8SClusterAuthenticationDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"kubeconfig_created_at": schema.StringAttribute{
-						Description: "Kubeconfig creation date",
+						Description: "Kubeconfig creation date. Null until the cluster creates its kubeconfig",
 						Computed:    true,
 						CustomType:  timetypes.RFC3339Type{},
 					},
 					"kubeconfig_expires_at": schema.StringAttribute{
-						Description: "Kubeconfig expiration date",
+						Description: "Kubeconfig expiration date. Null until the cluster creates its kubeconfig",
 						Computed:    true,
 						CustomType:  timetypes.RFC3339Type{},
 					},
 					"oidc": schema.SingleNestedAttribute{
-						Description: "OIDC authentication settings",
+						Description: "OIDC authentication settings. Null when OIDC authentication is not configured",
 						Computed:    true,
 						CustomType:  customfield.NewNestedObjectType[CloudK8SClusterAuthenticationOidcDataSourceModel](ctx),
 						Attributes: map[string]schema.Attribute{
 							"client_id": schema.StringAttribute{
-								Description: "Client ID",
+								Description: "Client ID. Null when not set",
 								Computed:    true,
 							},
 							"groups_claim": schema.StringAttribute{
-								Description: "JWT claim to use as the user's group",
+								Description: "JWT claim to use as the user's group. Null when not set",
 								Computed:    true,
 							},
 							"groups_prefix": schema.StringAttribute{
-								Description: "Prefix prepended to group claims",
+								Description: "Prefix prepended to group claims. Null when not set",
 								Computed:    true,
 							},
 							"issuer_url": schema.StringAttribute{
-								Description: "Issuer URL",
+								Description: "Issuer URL. Null when not set",
 								Computed:    true,
 							},
 							"required_claims": schema.MapAttribute{
-								Description: "Key-value pairs that describe required claims in the token",
+								Description: "Key-value pairs that describe required claims in the token. Null when not set",
 								Computed:    true,
 								CustomType:  customfield.NewMapType[types.String](ctx),
 								ElementType: types.StringType,
 							},
 							"signing_algs": schema.ListAttribute{
-								Description: "Accepted signing algorithms",
+								Description: "Accepted signing algorithms. Null when not set",
 								Computed:    true,
 								Validators: []validator.List{
 									listvalidator.ValueStringsAre(
@@ -206,11 +206,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 								ElementType: types.StringType,
 							},
 							"username_claim": schema.StringAttribute{
-								Description: "JWT claim to use as the user name",
+								Description: "JWT claim to use as the user name. Null when not set",
 								Computed:    true,
 							},
 							"username_prefix": schema.StringAttribute{
-								Description: "Prefix prepended to username claims to prevent clashes",
+								Description: "Prefix prepended to username claims to prevent clashes. Null when not set",
 								Computed:    true,
 							},
 						},
@@ -218,12 +218,12 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"cni": schema.SingleNestedAttribute{
-				Description: "Cluster CNI settings",
+				Description: "Cluster CNI settings. Null when the cluster does not report its CNI settings",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectType[CloudK8SClusterCniDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"cilium": schema.SingleNestedAttribute{
-						Description: "Cilium settings",
+						Description: "Cilium settings. Null when the CNI provider is not Cilium",
 						Computed:    true,
 						CustomType:  customfield.NewNestedObjectType[CloudK8SClusterCniCiliumDataSourceModel](ctx),
 						Attributes: map[string]schema.Attribute{
@@ -424,6 +424,18 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  customfield.NewListType[types.String](ctx),
 							ElementType: types.StringType,
 						},
+						"servergroup_id": schema.StringAttribute{
+							Description: "Placement group ID. An empty string when the pool has no placement group",
+							Computed:    true,
+						},
+						"servergroup_name": schema.StringAttribute{
+							Description: "Placement group name. An empty string when the pool has no placement group",
+							Computed:    true,
+						},
+						"servergroup_policy": schema.StringAttribute{
+							Description: "Anti-affinity, affinity or soft-anti-affinity placement group policy. An empty string when the pool has no placement group",
+							Computed:    true,
+						},
 						"status": schema.StringAttribute{
 							Description: "Status of the cluster pool",
 							Computed:    true,
@@ -433,18 +445,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  customfield.NewMapType[types.String](ctx),
 							ElementType: types.StringType,
-						},
-						"servergroup_id": schema.StringAttribute{
-							Description: "Placement group ID",
-							Computed:    true,
-						},
-						"servergroup_name": schema.StringAttribute{
-							Description: "Placement group name",
-							Computed:    true,
-						},
-						"servergroup_policy": schema.StringAttribute{
-							Description: "Anti-affinity, affinity or soft-anti-affinity placement group policy",
-							Computed:    true,
 						},
 					},
 				},
