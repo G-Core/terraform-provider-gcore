@@ -170,6 +170,18 @@ resource "gcore_cloud_network_subnet" "subnet" {
   dns_nameservers = ["8.8.4.4", "1.1.1.1"]
 }
 
+# Connect the subnet to a router with an external gateway.
+# A floating IP needs this to reach the private subnet.
+resource "gcore_cloud_network_router" "router" {
+  project_id = 1
+  region_id  = 1
+  name       = "my-router"
+
+  external_gateway_info = { type = "default" }
+
+  interfaces = [{ subnet_id = gcore_cloud_network_subnet.subnet.id }]
+}
+
 # Create an SSH key for baremetal server access
 resource "gcore_cloud_ssh_key" "my_key" {
   project_id = 1
@@ -192,6 +204,8 @@ resource "gcore_cloud_floating_ip" "floating_ip" {
   region_id        = 1
   fixed_ip_address = gcore_cloud_reserved_fixed_ip.fixed_ip.fixed_ip_address
   port_id          = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
+
+  depends_on = [gcore_cloud_network_router.router]
 }
 
 # Create a baremetal server with floating IP for external access
