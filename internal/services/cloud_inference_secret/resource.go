@@ -214,7 +214,7 @@ func (r *CloudInferenceSecretResource) Delete(ctx context.Context, req resource.
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	err := r.client.Cloud.Inference.Secrets.Delete(
+	err := r.client.Cloud.Inference.Secrets.DeleteAndPoll(
 		ctx,
 		data.Name.ValueString(),
 		params,
