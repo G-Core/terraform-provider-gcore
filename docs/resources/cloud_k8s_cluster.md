@@ -32,6 +32,17 @@ resource "gcore_cloud_network_subnet" "subnet" {
   network_id = gcore_cloud_network.network.id
 }
 
+# Cluster nodes need a router to reach the internet
+resource "gcore_cloud_network_router" "router" {
+  project_id = 1
+  region_id  = 1
+  name       = "my-router"
+
+  external_gateway_info = { type = "default" }
+
+  interfaces = [{ subnet_id = gcore_cloud_network_subnet.subnet.id }]
+}
+
 resource "gcore_cloud_k8s_cluster" "cluster" {
   project_id    = 1
   region_id     = 1
@@ -50,6 +61,8 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
     boot_volume_size   = 10
     boot_volume_type   = "standard"
   }]
+
+  depends_on = [gcore_cloud_network_router.router]
 }
 ```
 
@@ -90,6 +103,17 @@ resource "gcore_cloud_network_subnet" "subnet" {
   network_id = gcore_cloud_network.network.id
 }
 
+# Cluster nodes need a router to reach the internet
+resource "gcore_cloud_network_router" "router" {
+  project_id = 1
+  region_id  = 1
+  name       = "my-router"
+
+  external_gateway_info = { type = "default" }
+
+  interfaces = [{ subnet_id = gcore_cloud_network_subnet.subnet.id }]
+}
+
 resource "gcore_cloud_k8s_cluster" "cluster" {
   project_id    = 1
   region_id     = 1
@@ -116,6 +140,8 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
     min_node_count = 1
     max_node_count = 1
   }]
+
+  depends_on = [gcore_cloud_network_router.router]
 }
 ```
 
