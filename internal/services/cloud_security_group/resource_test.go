@@ -24,7 +24,7 @@ func TestAccCloudSecurityGroup_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupConfig(rName),
@@ -53,7 +53,7 @@ func TestAccCloudSecurityGroup_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupConfig(rName),
@@ -87,7 +87,7 @@ func TestAccCloudSecurityGroup_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupConfig(rName),
@@ -167,7 +167,7 @@ func TestAccCloudSecurityGroup_tags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupConfigWithTags(rName),
@@ -230,7 +230,7 @@ func TestAccCloudSecurityGroup_startsWithoutRules(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupConfig(rName),

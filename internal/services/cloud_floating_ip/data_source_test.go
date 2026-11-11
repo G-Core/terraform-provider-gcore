@@ -17,7 +17,7 @@ func TestAccCloudFloatingIPDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFloatingIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFloatingIPDataSourceConfig(),

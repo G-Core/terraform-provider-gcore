@@ -58,7 +58,7 @@ func TestAccWaapDomainAdvancedRule_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainAdvancedRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainAdvancedRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainAdvancedRuleConfig(domainID, rName, `
@@ -105,7 +105,7 @@ func TestAccWaapDomainAdvancedRule_defaults(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainAdvancedRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainAdvancedRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainAdvancedRuleConfig(domainID, rName, `
@@ -135,7 +135,7 @@ func TestAccWaapDomainAdvancedRule_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainAdvancedRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainAdvancedRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainAdvancedRuleConfig(domainID, rName, `
@@ -245,7 +245,7 @@ func TestAccWaapDomainAdvancedRule_importExternal(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainAdvancedRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainAdvancedRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: fmt.Sprintf(`

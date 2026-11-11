@@ -78,7 +78,7 @@ func TestAccCloudSecret_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -106,7 +106,7 @@ func TestAccCloudSecret_importBlockAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -175,7 +175,7 @@ func TestAccCloudSecret_payloadChangeForcesReplacement(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -226,7 +226,7 @@ func TestAccCloudSecret_importCommandAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -402,7 +402,7 @@ func TestAccCloudSecret_importWithoutPayload(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -474,7 +474,7 @@ func TestAccCloudSecret_removePayloadInPlace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -562,7 +562,7 @@ func TestAccCloudSecret_importWithoutPayloadThenSetReplaces(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretConfig(rName),
@@ -626,7 +626,7 @@ func TestAccCloudSecret_createWithoutPayloadFails(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccCloudSecretConfigNoPayload(rName),
@@ -644,7 +644,7 @@ func TestAccCloudSecret_payloadWithoutVersionFails(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccCloudSecretConfigPayloadNoVersion(rName),

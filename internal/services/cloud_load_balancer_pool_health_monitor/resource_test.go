@@ -34,7 +34,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigHTTP(rName, 10, 3),
@@ -79,7 +79,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_httpMinimal(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigHTTPMinimal(rName),
@@ -125,7 +125,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_updateInPlace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigHTTP(rName, 10, 3),
@@ -203,7 +203,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_typeForcesReplacement(t *testing.
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigHTTP(rName, 10, 3),
@@ -247,7 +247,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigHTTP(rName, 10, 3),
@@ -290,7 +290,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_importProviderDefaults(t *testing
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaults(rName),
@@ -336,7 +336,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_disappears(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigTCP(rName),

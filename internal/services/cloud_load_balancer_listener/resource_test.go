@@ -32,7 +32,7 @@ func TestAccCloudLoadBalancerListener_importNoReplace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerListenerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerListenerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccListenerConfig(rName, listenerWithPoolAndXFF(true)),
@@ -65,7 +65,7 @@ func TestAccCloudLoadBalancerListener_importAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerListenerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerListenerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccListenerConfig(rName, listenerWithPoolAndXFF(true)),
@@ -120,7 +120,7 @@ func TestAccCloudLoadBalancerListener_markerRetiresWithoutUpdate(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerListenerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerListenerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccListenerConfig(rName, listenerPlain),

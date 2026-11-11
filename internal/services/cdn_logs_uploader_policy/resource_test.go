@@ -23,7 +23,7 @@ func TestAccCDNLogsUploaderPolicy_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderPolicyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderPolicyDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNLogsUploaderPolicyMinimalConfig(rName),
@@ -80,7 +80,7 @@ func TestAccCDNLogsUploaderPolicy_full(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderPolicyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderPolicyDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with all params
 			{
@@ -160,7 +160,7 @@ func TestAccCDNLogsUploaderPolicy_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderPolicyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderPolicyDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with full params
 			{

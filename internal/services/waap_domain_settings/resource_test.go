@@ -33,7 +33,7 @@ func TestAccWaapDomainSettings_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainSettingsDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainSettingsDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainSettingsConfig(domainID, `
@@ -132,7 +132,7 @@ func TestAccWaapDomainSettings_partial(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainSettingsDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainSettingsDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainSettingsConfig(domainID, `
@@ -178,7 +178,7 @@ func TestAccWaapDomainSettings_drift(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainSettingsDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainSettingsDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: config,

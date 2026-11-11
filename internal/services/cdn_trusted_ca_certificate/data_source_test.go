@@ -17,7 +17,7 @@ func TestAccCDNTrustedCaCertificateDataSource_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNTrustedCaCertificateDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNTrustedCaCertificateDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNTrustedCaCertificateDataSourceConfig(rName),

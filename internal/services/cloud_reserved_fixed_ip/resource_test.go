@@ -58,7 +58,7 @@ func TestAccCloudReservedFixedIP_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPConfig(),
@@ -91,7 +91,7 @@ func TestAccCloudReservedFixedIP_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPConfig(),
@@ -141,7 +141,7 @@ func TestAccCloudReservedFixedIP_importSubnet(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with type=subnet, is_vip=false
 			{
@@ -203,7 +203,7 @@ func TestAccCloudReservedFixedIP_importAnySubnet(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with type=any_subnet, only network_id in config
 			{
@@ -269,7 +269,7 @@ func TestAccCloudReservedFixedIP_importExternal(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPConfig(),
@@ -393,7 +393,7 @@ func TestAccCloudReservedFixedIP_subnet(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPConfigSubnetIsVip(rName, false),
@@ -451,7 +451,7 @@ func TestAccCloudReservedFixedIP_anySubnet(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPConfigAnySubnetIsVip(rName, false),
@@ -537,7 +537,7 @@ func TestAccCloudReservedFixedIP_ipAddress(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPConfigIPAddress(rName, "10.0.0.100"),

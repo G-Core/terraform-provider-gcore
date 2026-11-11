@@ -20,7 +20,7 @@ func TestAccCDNResourceDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNResourceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNResourceDataSourceConfig(rName, cname),

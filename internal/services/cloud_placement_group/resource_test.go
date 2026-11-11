@@ -23,7 +23,7 @@ func TestAccCloudPlacementGroup_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudPlacementGroupConfig(rName, "affinity"),
@@ -50,7 +50,7 @@ func TestAccCloudPlacementGroup_antiAffinity(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudPlacementGroupConfig(rName, "anti-affinity"),
@@ -71,7 +71,7 @@ func TestAccCloudPlacementGroup_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudPlacementGroupConfig(rName, "affinity"),

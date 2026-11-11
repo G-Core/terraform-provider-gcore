@@ -25,7 +25,7 @@ func TestAccCDNResource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNResourceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNResourceConfigBasic(rName, cname),
@@ -53,7 +53,7 @@ func TestAccCDNResource_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNResourceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNResourceConfigWithDescription(rName, cname, "initial description"),
@@ -96,7 +96,7 @@ func TestAccCDNResource_switchOriginGroup(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNResourceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNResourceConfigTwoGroups(rName, cname, "a"),
@@ -134,7 +134,7 @@ func TestAccCDNResource_options(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNResourceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNResourceConfigOptions(rName, cname, true),
@@ -172,7 +172,7 @@ func TestAccCDNResource_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNResourceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNResourceConfigBasic(rName, cname),

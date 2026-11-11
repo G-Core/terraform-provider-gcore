@@ -36,18 +36,6 @@
       ]
     },
     {
-      "id": "checkdestroy-no-retry",
-      "jira": "GCLOUD2-30110",
-      "reason": "acctest.CheckResourceDestroyed checks once with no retry, so a resource still briefly visible after deletion is reported as dangling.",
-      "tests": [
-        "cloud_inference_secret.TestAccCloudInferenceSecret_basic",
-        "cloud_inference_secret.TestAccCloudInferenceSecret_import",
-        "cloud_inference_secret.TestAccCloudInferenceSecret_update",
-        "cloud_inference_secret.TestAccCloudInferenceSecretDataSource_basic",
-        "cloud_network.TestAccCloudNetworkDataSource_basic"
-      ]
-    },
-    {
       "id": "project-datasource-empty-config",
       "jira": "GCLOUD2-30110",
       "reason": "The test declares an empty gcore_cloud_project data source, but the schema requires project_id or find_one_by.",

@@ -26,7 +26,7 @@ func TestAccWaapDomainCustomRule_basic(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainCustomRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainCustomRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainCustomRuleConfig(domainID, rName, false, `
@@ -84,7 +84,7 @@ func TestAccWaapDomainCustomRule_defaults(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainCustomRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainCustomRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainCustomRuleConfig(domainID, rName, true, `
@@ -161,7 +161,7 @@ func TestAccWaapDomainCustomRule_update(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainCustomRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainCustomRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainCustomRuleConfig(domainID, rName, false, `
@@ -282,7 +282,7 @@ func TestAccWaapDomainCustomRule_importEmptyAction(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainCustomRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainCustomRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainCustomRuleConfig(domainID, rName, false, `

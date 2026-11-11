@@ -64,7 +64,7 @@ func TestAccCloudFileShare_vastQuota(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigVastQuota(rName, regionID, 1, testAccQuotaUser),
@@ -161,7 +161,7 @@ func TestAccCloudFileShare_vastQuotaGrow(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigVastQuota(rName, regionID, 1,
@@ -253,7 +253,7 @@ func TestAccCloudFileShare_upgradeVastQuota(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
-		CheckDestroy: testAccCheckCloudFileShareDestroy,
+		CheckDestroy: acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				ExternalProviders: map[string]resource.ExternalProvider{

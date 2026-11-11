@@ -20,7 +20,7 @@ func TestAccCDNCDNResourceRuleDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCDNResourceRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCDNResourceRuleDataSourceConfig(fixture.ResourceID, rName),

@@ -70,7 +70,7 @@ func TestAccCloudK8SCluster_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudK8SClusterConfig(rName, version),
@@ -104,7 +104,7 @@ func TestAccCloudK8SCluster_updatePool(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudK8SClusterConfig(rName, version),
@@ -213,7 +213,7 @@ func TestAccCloudK8SCluster_insertPoolMiddle(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudK8SClusterConfigTwoPools(rName, version),
@@ -300,7 +300,7 @@ func TestAccCloudK8SCluster_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudK8SClusterConfig(rName, version),
@@ -542,7 +542,7 @@ func TestAccCloudK8SCluster_swapPoolNames(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				// pool-a{env=prod,max=2}, pool-b{env=staging,max=3}
@@ -679,7 +679,7 @@ func TestAccCloudK8SCluster_insertPoolMiddleWithUpdate(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudK8SClusterConfigInsertUpdateStep(rName, version, 2, false),

@@ -38,7 +38,7 @@ func TestAccFastedgeApp_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckFastedgeAppDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckFastedgeAppDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccFastedgeAppConfig(wasmPath, rName),
@@ -67,7 +67,7 @@ func TestAccFastedgeApp_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckFastedgeAppDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckFastedgeAppDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccFastedgeAppConfig(wasmPath, rName),
@@ -110,7 +110,7 @@ func TestAccFastedgeApp_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckFastedgeAppDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckFastedgeAppDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccFastedgeAppConfig(wasmPath, rName),

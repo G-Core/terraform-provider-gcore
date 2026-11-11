@@ -59,7 +59,7 @@ func TestAccCDNOriginShielding_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginShieldingDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginShieldingDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: create (enable shielding)
 			{
@@ -106,7 +106,7 @@ func TestAccCDNOriginShielding_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginShieldingDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginShieldingDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginShieldingConfig(fixture.ResourceID, pop1),

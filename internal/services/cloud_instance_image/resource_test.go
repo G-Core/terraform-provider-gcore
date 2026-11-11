@@ -34,7 +34,7 @@ func TestAccCloudInstanceImage_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceImageConfig(rName),
@@ -77,7 +77,7 @@ func TestAccCloudInstanceImage_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceImageConfig(rName),
@@ -156,7 +156,7 @@ func TestAccCloudInstanceImage_importAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceImageConfigCow(rName),
@@ -273,7 +273,7 @@ func TestAccCloudInstanceImage_urlChangeForcesReplacement(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceImageConfigWithURL(rName, testImageURL),
@@ -408,7 +408,7 @@ func TestAccCloudInstanceImage_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceImageDestroy),
 		Steps: []resource.TestStep{
 			// Create with optional attributes (os_type, ssh_key) and tags set.
 			{

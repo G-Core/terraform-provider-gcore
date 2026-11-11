@@ -32,7 +32,7 @@ func TestAccCloudGPUVirtualClusterImage_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterImageConfig(rName),
@@ -83,7 +83,7 @@ func TestAccCloudGPUVirtualClusterImage_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterImageConfig(rName),
@@ -159,7 +159,7 @@ func TestAccCloudGPUVirtualClusterImage_importAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterImageConfigCow(rName),
@@ -269,7 +269,7 @@ func TestAccCloudGPUVirtualClusterImage_urlChangeForcesReplacement(t *testing.T)
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterImageConfigWithURL(rName, listTestImageURL),

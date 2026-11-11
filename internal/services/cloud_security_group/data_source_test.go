@@ -19,7 +19,7 @@ func TestAccCloudSecurityGroupDataSource_byID(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupDataSourceConfigByID(rName),
@@ -43,7 +43,7 @@ func TestAccCloudSecurityGroupDataSource_byName(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupDataSourceConfigByName(rName),

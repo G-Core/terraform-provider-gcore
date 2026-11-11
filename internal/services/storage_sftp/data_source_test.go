@@ -19,7 +19,7 @@ func TestAccStorageSftpDataSource_byID(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpDataSourceConfigByID(rName),
@@ -47,7 +47,7 @@ func TestAccStorageSftpDataSource_byName(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpDataSourceConfigByName(rName),
@@ -71,7 +71,7 @@ func TestAccStorageSftpsDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpsDataSourceConfig(rName),

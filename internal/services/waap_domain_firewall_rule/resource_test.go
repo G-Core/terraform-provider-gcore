@@ -36,7 +36,7 @@ func TestAccWaapDomainFirewallRule_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainFirewallRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainFirewallRuleDestroy),
 		Steps: []resource.TestStep{
 			// Plan-time validation rejects a rule with both actions before any API call.
 			{
@@ -96,7 +96,7 @@ func TestAccWaapDomainFirewallRule_ipv6(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainFirewallRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainFirewallRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: strings.Replace(testAccWaapDomainFirewallRuleMinimalConfig(domainID, rName),
@@ -158,7 +158,7 @@ func TestAccWaapDomainFirewallRule_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainFirewallRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainFirewallRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainFirewallRuleAllowRangeConfig(domainID, rName, "office range", false, true),

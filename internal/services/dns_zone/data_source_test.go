@@ -19,7 +19,7 @@ func TestAccDNSZoneDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSZoneDataSourceConfig(rName),

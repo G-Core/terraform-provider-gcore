@@ -19,7 +19,7 @@ func TestAccCloudSecretDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecretDataSourceConfig(rName),

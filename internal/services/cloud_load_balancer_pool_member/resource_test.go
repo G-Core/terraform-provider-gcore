@@ -25,7 +25,7 @@ func TestAccCloudLoadBalancerPoolMember_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfig(rName),
@@ -60,7 +60,7 @@ func TestAccCloudLoadBalancerPoolMember_optionalFields(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfigWithOptionalFields(rName, 5, true),
@@ -96,7 +96,7 @@ func TestAccCloudLoadBalancerPoolMember_updateWeight(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfigWithWeight(rName, 1),
@@ -257,7 +257,7 @@ func TestAccCloudLoadBalancerPoolMember_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfig(rName),
@@ -290,7 +290,7 @@ func TestAccCloudLoadBalancerPoolMember_updateInPlace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfigPatchable(rName, false, true, 1),
@@ -340,7 +340,7 @@ func TestAccCloudLoadBalancerPoolMember_replaceOnAddress(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfigAddress(rName, "192.168.1.40"),
@@ -380,7 +380,7 @@ func TestAccCloudLoadBalancerPoolMember_computedStatuses(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfig(rName),
@@ -416,7 +416,7 @@ func TestAccCloudLoadBalancerPoolMember_subnetIDDroppedFromConfig(t *testing.T) 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				// subnet_id named, so the API certainly returns it.
@@ -468,7 +468,7 @@ func TestAccCloudLoadBalancerPoolMember_subnetIDSet(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberConfigWithSubnet(rName, true),

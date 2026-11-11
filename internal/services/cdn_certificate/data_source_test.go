@@ -19,7 +19,7 @@ func TestAccCDNCertificateDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCertificateDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCertificateDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCertificateDataSourceConfig(rName),

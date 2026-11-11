@@ -31,7 +31,7 @@ func TestAccCDNCertificate_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCertificateDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCertificateDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCertificateAutomatedConfig(rName),
@@ -61,7 +61,7 @@ func TestAccCDNCertificate_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCertificateDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCertificateDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCertificateAutomatedConfig(rName),
@@ -105,7 +105,7 @@ func TestAccCDNCertificate_custom(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCertificateDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCertificateDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCertificateCustomConfig(rName, cert, key),
@@ -143,7 +143,7 @@ func TestAccCDNCertificate_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCertificateDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCertificateDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCertificateAutomatedConfig(rName),

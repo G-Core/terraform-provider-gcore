@@ -24,7 +24,7 @@ func TestAccCloudVolumeSnapshot_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeSnapshotDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeSnapshotDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeSnapshotConfig(rName, "test"),
@@ -64,7 +64,7 @@ func TestAccCloudVolumeSnapshot_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeSnapshotDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeSnapshotDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeSnapshotConfig(rName, "test"),
@@ -103,7 +103,7 @@ func TestAccCloudVolumeSnapshot_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeSnapshotDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeSnapshotDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeSnapshotConfig(rName, "test"),

@@ -18,7 +18,7 @@ func TestAccDNSNetworkMappingDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSNetworkMappingDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSNetworkMappingDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSNetworkMappingDataSourceConfig(rName),

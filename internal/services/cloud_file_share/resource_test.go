@@ -29,7 +29,7 @@ func TestAccCloudFileShare_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfig(rName),
@@ -59,7 +59,7 @@ func TestAccCloudFileShare_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfig(rName),
@@ -104,7 +104,7 @@ func TestAccCloudFileShare_resizeOnly(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigSize(rName, 1),
@@ -135,7 +135,7 @@ func TestAccCloudFileShare_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfig(rName),
@@ -164,7 +164,7 @@ func TestAccCloudFileShare_importNoReplacement(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfig(rName),
@@ -203,7 +203,7 @@ func TestAccCloudFileShare_autoSubnet(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigNetworkOnly(rName),
@@ -248,7 +248,7 @@ func TestAccCloudFileShare_changeNetwork(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigTwoNetworks(rName, "test"),
@@ -281,7 +281,7 @@ func TestAccCloudFileShare_vastWithoutNetwork(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigVast(rName, regionID),
@@ -320,7 +320,7 @@ func TestAccCloudFileShare_vastSettingsResizeOnly(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigVastSettings(rName, regionID, 1),
@@ -364,7 +364,7 @@ func TestAccCloudFileShare_ddnNoDrift(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareConfigDDN(rName, regionID),
@@ -404,7 +404,7 @@ func TestAccCloudFileShare_networkRequiresStandard(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccCloudFileShareConfigVastWithNetwork(rName),
@@ -439,7 +439,7 @@ func TestAccCloudFileShare_upgradeAutoSubnet(t *testing.T) {
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },
-		CheckDestroy: testAccCheckCloudFileShareDestroy,
+		CheckDestroy: acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				ExternalProviders: map[string]resource.ExternalProvider{

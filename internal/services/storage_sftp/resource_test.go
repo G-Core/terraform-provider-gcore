@@ -40,7 +40,7 @@ func TestAccStorageSftp_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigWithPassword(rName, testAccStorageSftpPassword, 1),
@@ -92,7 +92,7 @@ func TestAccStorageSftp_passwordRotation(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigWithPassword(rName, testAccStorageSftpPassword, 1),
@@ -152,7 +152,7 @@ func TestAccStorageSftp_passwordRemoval(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigPasswordAndHTTP(rName, testAccStorageSftpPassword, 1, false),
@@ -218,7 +218,7 @@ func TestAccStorageSftp_passwordSetWithSiblingChange(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigPasswordAndHTTP(rName, testAccStorageSftpPassword, 1, false),
@@ -261,7 +261,7 @@ func TestAccStorageSftp_passwordAddedToPasswordlessStorage(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigNoPassword(rName),
@@ -314,7 +314,7 @@ func TestAccStorageSftp_importedStorageTakesPassword(t *testing.T) {
 			resource.ParallelTest(t, resource.TestCase{
 				PreCheck:                 func() { acctest.PreCheck(t) },
 				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-				CheckDestroy:             testAccCheckStorageSftpDestroy,
+				CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 				Steps: []resource.TestStep{
 					{
 						PreConfig:  adopted.create(tc.initialPassword),
@@ -372,7 +372,7 @@ func TestAccStorageSftp_adoptedPasswordLeftAlone(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				PreConfig:  adopted.create(testAccStorageSftpPassword),
@@ -406,7 +406,7 @@ func TestAccStorageSftp_adoptedStorageWithoutPasswordPlansCleanly(t *testing.T) 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigNoPassword(rName),
@@ -428,7 +428,7 @@ func TestAccStorageSftp_outOfBandPasswordRemovalIsRepaired(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigWithPassword(rName, testAccStorageSftpPassword, 1),
@@ -475,7 +475,7 @@ func TestAccStorageSftp_outOfBandPasswordRotationIsInvisible(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSftpDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSftpConfigWithPassword(rName, testAccStorageSftpPassword, 1),
@@ -587,7 +587,7 @@ func TestAccStorageSftp_upgradeFromV2RC1(t *testing.T) {
 
 			resource.ParallelTest(t, resource.TestCase{
 				PreCheck:     func() { acctest.PreCheck(t) },
-				CheckDestroy: testAccCheckStorageSftpDestroy,
+				CheckDestroy: acctest.RetryDestroy(testAccCheckStorageSftpDestroy),
 				Steps: []resource.TestStep{
 					{
 						ExternalProviders: map[string]resource.ExternalProvider{

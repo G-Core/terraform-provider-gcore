@@ -32,7 +32,7 @@ func TestAccCloudGPUBaremetalClusterImage_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterImageConfig(rName),
@@ -82,7 +82,7 @@ func TestAccCloudGPUBaremetalClusterImage_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterImageConfig(rName),
@@ -160,7 +160,7 @@ func TestAccCloudGPUBaremetalClusterImage_importAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterImageConfigCow(rName),
@@ -267,7 +267,7 @@ func TestAccCloudGPUBaremetalClusterImage_urlChangeForcesReplacement(t *testing.
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterImageDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterImageDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterImageConfigWithURL(rName, testImageURL),

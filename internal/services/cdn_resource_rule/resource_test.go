@@ -60,7 +60,7 @@ func TestAccCDNCDNResourceRule_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCDNResourceRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCDNResourceRuleConfig(fixture.ResourceID, rName),
@@ -94,7 +94,7 @@ func TestAccCDNCDNResourceRule_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNCDNResourceRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNCDNResourceRuleConfig(fixture.ResourceID, rName),

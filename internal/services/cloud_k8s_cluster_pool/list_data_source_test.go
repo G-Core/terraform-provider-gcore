@@ -32,7 +32,7 @@ func TestAccCloudK8SClusterPoolsDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudK8SClusterPoolClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterPoolClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudK8SClusterPoolsDataSourceConfig(rName, version),

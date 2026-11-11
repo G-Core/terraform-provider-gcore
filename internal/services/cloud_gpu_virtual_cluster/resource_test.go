@@ -57,7 +57,7 @@ func TestAccCloudGPUVirtualCluster_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterConfig(rName, 1),
@@ -89,7 +89,7 @@ func TestAccCloudGPUVirtualCluster_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create
 			{
@@ -139,7 +139,7 @@ func TestAccCloudGPUVirtualCluster_resize(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with 1 server
 			{
@@ -187,7 +187,7 @@ func TestAccCloudGPUVirtualCluster_tags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with tags
 			{
@@ -215,7 +215,7 @@ func TestAccCloudGPUVirtualCluster_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterConfig(rName, 1),
@@ -253,7 +253,7 @@ func TestAccCloudGPUVirtualCluster_dependentDataSourceNoDrift(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create the cluster alone
 			{
@@ -417,7 +417,7 @@ func TestAccCloudGPUVirtualCluster_interfaceVariants(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUVirtualClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUVirtualClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUVirtualClusterConfigInterfaceVariants(rName),

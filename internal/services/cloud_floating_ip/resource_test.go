@@ -22,7 +22,7 @@ func TestAccCloudFloatingIP_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFloatingIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFloatingIPConfig(),
@@ -43,7 +43,7 @@ func TestAccCloudFloatingIP_withTags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFloatingIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFloatingIPConfigWithTags("value1"),
@@ -85,7 +85,7 @@ func TestAccCloudFloatingIP_withReservedFixedIP(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFloatingIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFloatingIPConfigWithReservedFixedIP(rName),
@@ -108,7 +108,7 @@ func TestAccCloudFloatingIP_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFloatingIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFloatingIPConfig(),

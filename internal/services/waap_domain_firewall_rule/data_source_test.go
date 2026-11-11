@@ -23,7 +23,7 @@ func TestAccWaapDomainFirewallRuleDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainFirewallRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainFirewallRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainFirewallRuleDataSourceConfig(domainID, rName),
@@ -62,7 +62,7 @@ func TestAccWaapDomainFirewallRulesDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckWaapDomainFirewallRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckWaapDomainFirewallRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccWaapDomainFirewallRulesDataSourceConfig(domainID, rName),

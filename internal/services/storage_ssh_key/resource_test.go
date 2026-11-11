@@ -24,7 +24,7 @@ func TestAccStorageSSHKey_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageSSHKeyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageSSHKeyDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccStorageSSHKeyConfig(rName),

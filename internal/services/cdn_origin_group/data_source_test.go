@@ -19,7 +19,7 @@ func TestAccCDNOriginGroupDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupDataSourceConfig(rName),

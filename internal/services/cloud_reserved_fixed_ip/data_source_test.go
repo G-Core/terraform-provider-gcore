@@ -17,7 +17,7 @@ func TestAccCloudReservedFixedIPDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudReservedFixedIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudReservedFixedIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudReservedFixedIPDataSourceConfig(),

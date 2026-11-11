@@ -29,7 +29,7 @@ func TestAccCloudLoadBalancerPoolHealthMonitorDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolHealthMonitorDataSourceConfig(rName),

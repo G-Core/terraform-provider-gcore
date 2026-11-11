@@ -25,7 +25,7 @@ func TestAccDNSZoneRrset_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneRrsetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneRrsetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSZoneRrsetConfig(zoneName, rrsetName),
@@ -60,7 +60,7 @@ func TestAccDNSZoneRrset_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneRrsetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneRrsetDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with single record
 			{
@@ -104,7 +104,7 @@ func TestAccDNSZoneRrset_withMeta(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneRrsetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneRrsetDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with meta on resource records
 			{
@@ -153,7 +153,7 @@ func TestAccDNSZoneRrset_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneRrsetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneRrsetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSZoneRrsetConfig(zoneName, rrsetName),
@@ -177,7 +177,7 @@ func TestAccDNSZoneRrset_multipleRecordsOrdering(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneRrsetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneRrsetDestroy),
 		Steps: []resource.TestStep{
 			// Create with 3 records to test ordering stability
 			{

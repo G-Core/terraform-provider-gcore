@@ -23,7 +23,7 @@ func TestAccCloudSecurityGroupRule_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupRuleConfig(rName),
@@ -54,7 +54,7 @@ func TestAccCloudSecurityGroupRule_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSecurityGroupRuleDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSecurityGroupRuleDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSecurityGroupRuleConfig(rName),

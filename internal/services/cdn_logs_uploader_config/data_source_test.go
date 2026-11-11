@@ -20,7 +20,7 @@ func TestAccCDNLogsUploaderConfigDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderConfigDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderConfigDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNLogsUploaderConfigDataSourceConfig(rName, policyID, targetID),

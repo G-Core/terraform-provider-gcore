@@ -26,7 +26,7 @@ func TestAccCloudVolume_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -56,7 +56,7 @@ func TestAccCloudVolume_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -99,7 +99,7 @@ func TestAccCloudVolume_updateCreateOnlyField(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -147,7 +147,7 @@ func TestAccCloudVolume_updateCreateOnlyFieldWithUnknownTags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -188,7 +188,7 @@ func TestAccCloudVolume_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -223,7 +223,7 @@ func TestAccCloudVolume_sizeDerivedFromSnapshot(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigSizeFromSnapshot(rName),
@@ -268,7 +268,7 @@ func TestAccCloudVolume_sizeFromImage(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			// An image volume must declare a size, and the plan says so.
 			{
@@ -306,7 +306,7 @@ func TestAccCloudVolume_sizeRequiredForNewVolume(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccCloudVolumeConfigNoSize(rName),
@@ -328,7 +328,7 @@ func TestAccCloudVolume_resize(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigWithSize(rName, 1),
@@ -387,7 +387,7 @@ func TestAccCloudVolume_importNoReplacement(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigTyped(rName),
@@ -427,7 +427,7 @@ func TestAccCloudVolume_importFromSnapshotNoReplacement(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigSizeFromSnapshot(rName),
@@ -484,7 +484,7 @@ func TestAccCloudVolume_typeNameRetypeInPlace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			step("standard", plancheck.ResourceActionCreate),
 			step("ssd_hiiops", plancheck.ResourceActionUpdate),
@@ -502,7 +502,7 @@ func TestAccCloudVolume_retypeSurvivesFailedResize(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{Config: testAccCloudVolumeConfigTypeNameSize(rName, "standard", 1)},
 			{
@@ -560,7 +560,7 @@ func TestAccCloudVolume_importAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -638,7 +638,7 @@ func TestAccCloudVolume_importThenSetForcesReplace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -696,7 +696,7 @@ func TestAccCloudVolume_importMismatchFails(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfig(rName),
@@ -748,7 +748,7 @@ func TestAccCloudVolume_importAdoptsWithoutRefresh_documentsRefreshFalseResidual
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
 			Plan: resource.PlanOptions{NoRefresh: true},
 		},
@@ -798,7 +798,7 @@ func TestAccCloudVolume_removeImageIDRejectedAtPlan(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigImageWithSize(rName, imageID, 5),
@@ -829,7 +829,7 @@ func TestAccCloudVolume_removeImageIDFromNewVolumeReplaces(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigNewVolumeWithImageID(rName, imageID),
@@ -867,7 +867,7 @@ func TestAccCloudVolume_removeSnapshotIDReplaces(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeConfigSizeFromSnapshot(rName),

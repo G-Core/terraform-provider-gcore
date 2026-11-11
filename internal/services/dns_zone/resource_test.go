@@ -23,7 +23,7 @@ func TestAccDNSZone_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSZoneConfig(rName),
@@ -52,7 +52,7 @@ func TestAccDNSZone_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSZoneConfigContact(rName, ""),
@@ -86,7 +86,7 @@ func TestAccDNSZone_withMeta(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with meta
 			{
@@ -149,7 +149,7 @@ func TestAccDNSZone_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSZoneConfig(rName),
@@ -174,7 +174,7 @@ func TestAccDNSZone_dnssec(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSZoneDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with DNSSEC enabled
 			{

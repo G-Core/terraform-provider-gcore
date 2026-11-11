@@ -28,7 +28,7 @@ func TestAccCDNAppliedPreset_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNAppliedPresetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNAppliedPresetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNAppliedPresetConfig(rName, cname, presetID),
@@ -75,7 +75,7 @@ func TestAccCDNAppliedPreset_replace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNAppliedPresetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNAppliedPresetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNAppliedPresetConfigTwoResources(rName, cname, presetID, "test"),
@@ -137,7 +137,7 @@ func TestAccCDNAppliedPreset_externalDrift(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNAppliedPresetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNAppliedPresetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: config,

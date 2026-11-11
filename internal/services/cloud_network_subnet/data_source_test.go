@@ -19,7 +19,7 @@ func TestAccCloudNetworkSubnetDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudNetworkSubnetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudNetworkSubnetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudNetworkSubnetDataSourceConfig(rName),

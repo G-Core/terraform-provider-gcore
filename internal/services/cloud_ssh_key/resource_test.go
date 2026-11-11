@@ -23,7 +23,7 @@ func TestAccCloudSSHKey_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSSHKeyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSSHKeyDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSSHKeyConfig(rName),
@@ -52,7 +52,7 @@ func TestAccCloudSSHKey_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSSHKeyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSSHKeyDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSSHKeyConfigShared(rName, false),
@@ -86,7 +86,7 @@ func TestAccCloudSSHKey_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudSSHKeyDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudSSHKeyDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudSSHKeyConfig(rName),

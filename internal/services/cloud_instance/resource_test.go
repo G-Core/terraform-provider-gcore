@@ -74,7 +74,7 @@ func TestAccCloudInstance_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceConfig(rName, imageID),
@@ -128,7 +128,7 @@ func TestAccCloudInstance_importNoReplace(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceConfigWithSSHKey(rName, imageID),
@@ -208,7 +208,7 @@ func TestAccCloudInstance_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceConfig(rName, imageID),
@@ -283,7 +283,7 @@ func TestAccCloudInstance_pathOnlyDiffResolvesComputed(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			// State ends up with concrete project_id/region_id, as an import would leave it.
 			{Config: testAccCloudInstanceConfig(rName, imageID)},
@@ -349,7 +349,7 @@ func TestAccCloudInstance_tags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceConfigWithTags(rName, imageID, map[string]string{
@@ -451,7 +451,7 @@ func TestAccCloudInstance_addInterfaceOnly(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: single subnet interface.
 			{
@@ -504,7 +504,7 @@ func TestAccCloudInstance_addInterfaceWithNameChange(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: single subnet interface.
 			{
@@ -784,7 +784,7 @@ func TestAccCloudInstance_importAdoptionApplies(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceConfigNoCreateOnly(rName, imageID),
@@ -875,7 +875,7 @@ func TestAccCloudInstance_importThenNoopApplyThenSetForcesReplace(t *testing.T) 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInstanceDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInstanceDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInstanceConfigNoCreateOnly(rName, imageID),

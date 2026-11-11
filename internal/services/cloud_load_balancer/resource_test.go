@@ -25,7 +25,7 @@ func TestAccCloudLoadBalancer_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfig(rName),
@@ -82,7 +82,7 @@ func TestAccCloudLoadBalancer_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfig(rName),
@@ -124,7 +124,7 @@ func TestAccCloudLoadBalancer_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfig(rName),
@@ -160,7 +160,7 @@ func TestAccCloudLoadBalancer_privateVipPort(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfigWithVipPort(rName, "test"),
@@ -195,7 +195,7 @@ func TestAccCloudLoadBalancer_privateVipPortDualStack(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfigDualStackVipPort(rName),
@@ -225,7 +225,7 @@ func TestAccCloudLoadBalancer_vipPortChangeReplaces(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfigWithTwoVipPorts(rName, "test"),
@@ -285,7 +285,7 @@ func TestAccCloudLoadBalancer_resize(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfigWithFlavor(rName, "lb1-1-2"),
@@ -327,7 +327,7 @@ func TestAccCloudLoadBalancer_tags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfigWithTags(rName, `
@@ -541,7 +541,7 @@ func TestAccCloudLoadBalancer_separateFloatingIP(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerWithFloatingIPDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerWithFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerConfigSeparateFloatingIP(rName),

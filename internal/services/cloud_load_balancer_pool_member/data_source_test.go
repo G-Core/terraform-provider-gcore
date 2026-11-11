@@ -24,7 +24,7 @@ func TestAccCloudLoadBalancerPoolMemberDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMemberDataSourceConfig(rName),
@@ -63,7 +63,7 @@ func TestAccCloudLoadBalancerPoolMembersDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudLoadBalancerPoolMemberDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolMemberDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudLoadBalancerPoolMembersDataSourceConfig(rName),

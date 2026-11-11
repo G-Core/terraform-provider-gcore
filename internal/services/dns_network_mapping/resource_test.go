@@ -22,7 +22,7 @@ func TestAccDNSNetworkMapping_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSNetworkMappingDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSNetworkMappingDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccDNSNetworkMappingConfig(rName),
@@ -47,7 +47,7 @@ func TestAccDNSNetworkMapping_full(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckDNSNetworkMappingDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSNetworkMappingDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create with 2 mapping entries
 			{

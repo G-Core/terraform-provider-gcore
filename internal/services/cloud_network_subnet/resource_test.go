@@ -25,7 +25,7 @@ func TestAccCloudNetworkSubnet_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudNetworkSubnetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudNetworkSubnetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudNetworkSubnetConfig(rName),
@@ -52,7 +52,7 @@ func TestAccCloudNetworkSubnet_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudNetworkSubnetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudNetworkSubnetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudNetworkSubnetConfig(rName),
@@ -90,7 +90,7 @@ func TestAccCloudNetworkSubnet_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudNetworkSubnetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudNetworkSubnetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudNetworkSubnetConfig(rName),

@@ -19,7 +19,7 @@ func TestAccCloudVolumeDataSource_byID(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudVolumeDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudVolumeDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudVolumeDataSourceConfigByID(rName),

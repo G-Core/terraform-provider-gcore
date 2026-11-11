@@ -25,7 +25,7 @@ func TestAccCDNLogsUploaderTarget_s3Other(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderTargetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderTargetDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create S3 target with all config fields
 			{
@@ -140,7 +140,7 @@ func TestAccCDNLogsUploaderTarget_sftp(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderTargetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderTargetDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create SFTP target with password
 			{
@@ -204,7 +204,7 @@ func TestAccCDNLogsUploaderTarget_ftp(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderTargetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderTargetDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNLogsUploaderTargetFTPConfig(rName),
@@ -242,7 +242,7 @@ func TestAccCDNLogsUploaderTarget_http(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderTargetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderTargetDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create HTTP target with upload, append, retry, auth
 			{
@@ -343,7 +343,7 @@ func TestAccCDNLogsUploaderTarget_slsAkSk(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNLogsUploaderTargetDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNLogsUploaderTargetDestroy),
 		Steps: []resource.TestStep{
 			// Step 1: Create SLS target with ak_sk auth
 			{

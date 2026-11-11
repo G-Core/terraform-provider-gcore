@@ -88,7 +88,7 @@ func TestAccCloudGPUBaremetalCluster_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuBmClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterConfig(rName, 1),
@@ -120,7 +120,7 @@ func TestAccCloudGPUBaremetalCluster_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuBmClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterConfig(rName, 1),
@@ -168,7 +168,7 @@ func TestAccCloudGPUBaremetalCluster_userData(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuBmClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterConfigWithUserData(rName, "#!/bin/bash\necho initial\n"),
@@ -204,7 +204,7 @@ func TestAccCloudGPUBaremetalCluster_tags(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuBmClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterConfigWithTags(rName, "env", "test"),
@@ -230,7 +230,7 @@ func TestAccCloudGPUBaremetalCluster_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { gpuBmClusterPreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudGPUBaremetalClusterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudGPUBaremetalClusterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudGPUBaremetalClusterConfig(rName, 1),

@@ -23,7 +23,7 @@ func TestAccCloudInferenceSecret_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInferenceSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInferenceSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInferenceSecretConfig(rName, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", 1),
@@ -46,7 +46,7 @@ func TestAccCloudInferenceSecret_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInferenceSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInferenceSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInferenceSecretConfig(rName, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", 1),
@@ -75,7 +75,7 @@ func TestAccCloudInferenceSecret_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInferenceSecretDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInferenceSecretDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInferenceSecretConfig(rName, "AKIAIOSFODNN7EXAMPLE", "wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY", 1),

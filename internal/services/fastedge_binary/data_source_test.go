@@ -17,7 +17,7 @@ func TestAccFastedgeBinaryDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckFastedgeBinaryDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckFastedgeBinaryDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccFastedgeBinaryDataSourceConfig(wasmPath),

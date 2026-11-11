@@ -19,7 +19,7 @@ func TestAccStorageObjectStorageBucketDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketDataSourceConfig(rName),
@@ -49,7 +49,7 @@ func TestAccStorageObjectStorageBucketsDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketsDataSourceConfig(rName),

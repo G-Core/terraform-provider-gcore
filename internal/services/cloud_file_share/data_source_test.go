@@ -19,7 +19,7 @@ func TestAccCloudFileShareDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudFileShareDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudFileShareDataSourceConfig(rName),

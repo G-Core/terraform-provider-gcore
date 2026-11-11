@@ -24,7 +24,7 @@ func TestAccCloudInferenceRegistryCredential_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInferenceRegistryCredentialDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInferenceRegistryCredentialDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInferenceRegistryCredentialConfig(rName, "testuser", "testpassword1", 1),
@@ -49,7 +49,7 @@ func TestAccCloudInferenceRegistryCredential_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInferenceRegistryCredentialDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInferenceRegistryCredentialDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInferenceRegistryCredentialConfig(rName, "user1", "password1", 1),
@@ -75,7 +75,7 @@ func TestAccCloudInferenceRegistryCredential_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudInferenceRegistryCredentialDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudInferenceRegistryCredentialDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudInferenceRegistryCredentialConfig(rName, "testuser", "testpassword", 1),

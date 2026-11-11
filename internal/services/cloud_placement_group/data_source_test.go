@@ -19,7 +19,7 @@ func TestAccCloudPlacementGroupDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudPlacementGroupDataSourceConfig(rName),

@@ -37,7 +37,7 @@ func TestAccStorageObjectStorageBucket_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigMinimal(rName),
@@ -84,7 +84,7 @@ func TestAccStorageObjectStorageBucket_fullUpdate(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigFull(rName, []string{"https://a.example.com"}, true, 30),
@@ -164,7 +164,7 @@ func TestAccStorageObjectStorageBucket_clearNestedBlocks(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigFull(rName, []string{"https://a.example.com"}, true, 30),
@@ -205,7 +205,7 @@ func TestAccStorageObjectStorageBucket_corsWithoutAllowedOrigins(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigEmptyCors(rName),
@@ -255,7 +255,7 @@ func TestAccStorageObjectStorageBucket_addLifecycle(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigMinimal(rName),
@@ -357,7 +357,7 @@ func testAccBucketDrift(t *testing.T, patch string) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigFull(rName, []string{"https://a.example.com"}, true, 30),
@@ -389,7 +389,7 @@ func TestAccStorageObjectStorageBucket_importErrors(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckStorageObjectStorageBucketDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckStorageObjectStorageBucketDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccBucketConfigMinimal(rName),

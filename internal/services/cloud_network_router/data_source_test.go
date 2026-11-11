@@ -19,7 +19,7 @@ func TestAccCloudNetworkRouterDataSource_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudNetworkRouterDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudNetworkRouterDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCloudNetworkRouterDataSourceConfig(rName),

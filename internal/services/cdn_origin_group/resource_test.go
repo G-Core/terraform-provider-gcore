@@ -24,7 +24,7 @@ func TestAccCDNOriginGroup_basic(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigBasic(rName),
@@ -58,7 +58,7 @@ func TestAccCDNOriginGroup_update(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigWithSource(rName, "example.com"),
@@ -91,7 +91,7 @@ func TestAccCDNOriginGroup_import(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigBasic(rName),
@@ -116,7 +116,7 @@ func TestAccCDNOriginGroup_s3Inline(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigS3Inline(rName, "test-bucket-a"),
@@ -145,7 +145,7 @@ func TestAccCDNOriginGroup_s3InlineImport(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigS3Inline(rName, "test-bucket"),
@@ -170,7 +170,7 @@ func TestAccCDNOriginGroup_mixed(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigMixed(rName),
@@ -193,7 +193,7 @@ func TestAccCDNOriginGroup_mixedImport(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCDNOriginGroupDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigMixed(rName),
@@ -228,10 +228,10 @@ func TestAccCDNOriginGroup_gcoreStorage(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy: resource.ComposeAggregateTestCheckFunc(
+		CheckDestroy: acctest.RetryDestroy(resource.ComposeAggregateTestCheckFunc(
 			testAccCheckCDNOriginGroupDestroy,
 			testAccCheckObjectStorageDestroy,
-		),
+		)),
 		Steps: []resource.TestStep{
 			{
 				Config: testAccCDNOriginGroupConfigGcoreStorage(rName, "a"),
