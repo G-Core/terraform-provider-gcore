@@ -86,7 +86,8 @@ longer in the configuration.
 ### Network and subnet
 
 A type rename only. The v0 subnet argument `connect_to_network_router` does not exist in v2. Remove it if the
-configuration sets it. The rehearsal left it at the v0 default, so the effect of an explicit value is untested.
+configuration sets it. A v2 subnet never connects to a router on create. To connect a subnet, list it in the
+`interfaces` of a `gcore_cloud_network_router`. An adopted subnet keeps the router connections it already has.
 
 ### Router
 

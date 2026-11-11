@@ -86,6 +86,10 @@ func (r *CloudNetworkSubnetResource) Create(ctx context.Context, req resource.Cr
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
+		// The API attaches a new subnet to the network's router by default, and
+		// fails when the network has no router. Router interfaces are managed by
+		// gcore_cloud_network_router, so always send false.
+		option.WithJSONSet("connect_to_network_router", false),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
