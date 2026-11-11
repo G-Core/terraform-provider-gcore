@@ -2,12 +2,12 @@
 page_title: "gcore_cloud_network_subnet Resource - Gcore"
 subcategory: ""
 description: |-
-  Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration.
+  Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration. A new subnet is not connected to any router. To connect it, list it in the `interfaces` of a `gcore_cloud_network_router`.
 ---
 
 # gcore_cloud_network_subnet (Resource)
 
-Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration.
+Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration. A new subnet is not connected to any router. To connect it, list it in the `interfaces` of a `gcore_cloud_network_router`.
 
 ## Example Usage
 

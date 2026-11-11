@@ -22,7 +22,7 @@ var _ resource.ResourceWithConfigValidators = (*CloudNetworkSubnetResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration.",
+		MarkdownDescription: "Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration. A new subnet is not connected to any router. To connect it, list it in the `interfaces` of a `gcore_cloud_network_router`.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
