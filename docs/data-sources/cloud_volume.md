@@ -86,8 +86,8 @@ Read-Only:
 
 - `iops_base_limit` (Number) The sustained IOPS (Input/Output Operations Per Second) limit.
 - `iops_burst_limit` (Number) The burst IOPS limit.
-- `m_bps_base_limit` (Number) The sustained bandwidth limit in megabytes per second (MBps).
-- `m_bps_burst_limit` (Number) The burst bandwidth limit in megabytes per second (MBps).
+- `mbps_base_limit` (Number) The sustained bandwidth limit in megabytes per second (MBps).
+- `mbps_burst_limit` (Number) The burst bandwidth limit in megabytes per second (MBps).
 
 
 <a id="nestedatt--tags"></a>
