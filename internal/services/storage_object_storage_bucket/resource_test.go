@@ -154,10 +154,10 @@ func TestAccStorageObjectStorageBucket_fullUpdate(t *testing.T) {
 }
 
 // TestAccStorageObjectStorageBucket_clearNestedBlocks is the acceptance guard
-// for GCLOUD2-25203. Removing the cors and lifecycle blocks from config must
-// send the v4 "clear" sentinels ({"allowed_origins": []} and
-// {"expiration_days": 0}) rather than omit the fields, otherwise the API keeps
-// the old values and state never converges.
+// for GCLOUD2-25203. Removing the cors and lifecycle blocks from config sends
+// them as null in the PATCH body, and the API must remove both settings.
+// Otherwise the refresh in the last step reads the old values back and the
+// plan is not empty.
 func TestAccStorageObjectStorageBucket_clearNestedBlocks(t *testing.T) {
 	rName := acctest.RandomName()
 
