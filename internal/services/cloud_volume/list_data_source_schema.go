@@ -221,11 +221,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									Description: "The burst IOPS limit.",
 									Computed:    true,
 								},
-								"m_bps_base_limit": schema.Int64Attribute{
+								"mbps_base_limit": schema.Int64Attribute{
 									Description: "The sustained bandwidth limit in megabytes per second (MBps).",
 									Computed:    true,
 								},
-								"m_bps_burst_limit": schema.Int64Attribute{
+								"mbps_burst_limit": schema.Int64Attribute{
 									Description: "The burst bandwidth limit in megabytes per second (MBps).",
 									Computed:    true,
 								},

@@ -115,6 +115,6 @@ type CloudVolumesAttachmentsDataSourceModel struct {
 type CloudVolumesLimiterStatsDataSourceModel struct {
 	IopsBaseLimit  types.Int64 `tfsdk:"iops_base_limit" json:"iops_base_limit,computed"`
 	IopsBurstLimit types.Int64 `tfsdk:"iops_burst_limit" json:"iops_burst_limit,computed"`
-	MBpsBaseLimit  types.Int64 `tfsdk:"m_bps_base_limit" json:"MBps_base_limit,computed"`
-	MBpsBurstLimit types.Int64 `tfsdk:"m_bps_burst_limit" json:"MBps_burst_limit,computed"`
+	MbpsBaseLimit  types.Int64 `tfsdk:"mbps_base_limit" json:"MBps_base_limit,computed"`
+	MbpsBurstLimit types.Int64 `tfsdk:"mbps_burst_limit" json:"MBps_burst_limit,computed"`
 }
