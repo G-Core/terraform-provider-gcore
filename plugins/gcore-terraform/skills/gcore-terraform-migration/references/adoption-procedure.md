@@ -116,7 +116,7 @@ terraform plan -out=migrate.plan
 ```
 
 Accept only imports, plus diffs you can explain from the mapping. An explainable diff is one of these:
-- a documented default, such as the router `type`;
+- a default that the mapping documents;
 - a `null -> value` fill on a field that import doesn't read back, where the target release's `Update` has no API
   path for that field. Check the provider source for the exact release, and use an API read to confirm the value
   is already true. For example, a per-interface security group the port already has.

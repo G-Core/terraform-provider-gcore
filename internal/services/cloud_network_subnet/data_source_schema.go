@@ -64,11 +64,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Description: "Default GW IPv4 address, advertised in DHCP routes of this subnet. If null, no gateway is advertised by this subnet.",
 				Computed:    true,
 			},
-			"has_router": schema.BoolAttribute{
-				Description:        "Deprecated. Always returns `false`.",
-				Computed:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-			},
 			"ip_version": schema.Int64Attribute{
 				Description: "IP version\nAvailable values: 4, 6.",
 				Computed:    true,

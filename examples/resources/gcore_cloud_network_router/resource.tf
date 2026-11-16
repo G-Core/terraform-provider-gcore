@@ -8,7 +8,6 @@ resource "gcore_cloud_network_router" "example_cloud_network_router" {
   }
   interfaces = [{
     subnet_id = "3ed9e2ce-f906-47fb-ba32-c25a3f63df4f"
-    type = "subnet"
   }]
   routes = [{
     destination = "10.0.3.0/24"

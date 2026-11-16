@@ -558,25 +558,15 @@ func TestAccCloudLoadBalancer_separateFloatingIP(t *testing.T) {
 				},
 			},
 			{
-				// Re-reading the load balancer after the floating IP is attached
-				// must surface it in the computed floating_ips list, which is how
-				// a user discovers the public address from the load balancer side.
-				//
-				// The floating IP's own status is asserted here rather than in the
+				// The floating IP's status is asserted here rather than in the
 				// step above: the create task returns before Neutron flips the
 				// association to ACTIVE, so the value only settles on the next read.
+				// The load balancer has no floating_ips attribute; users read the
+				// public address from the gcore_cloud_floating_ip they manage.
 				Config: testAccCloudLoadBalancerConfigSeparateFloatingIP(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_floating_ip.test",
 						tfjsonpath.New("status"), knownvalue.StringExact("ACTIVE")),
-					statecheck.ExpectKnownValue("gcore_cloud_load_balancer.test",
-						tfjsonpath.New("floating_ips"), knownvalue.ListSizeExact(1)),
-					statecheck.CompareValuePairs(
-						"gcore_cloud_load_balancer.test",
-						tfjsonpath.New("floating_ips").AtSliceIndex(0).AtMapKey("floating_ip_address"),
-						"gcore_cloud_floating_ip.test", tfjsonpath.New("floating_ip_address"),
-						compare.ValuesSame(),
-					),
 				},
 			},
 			{

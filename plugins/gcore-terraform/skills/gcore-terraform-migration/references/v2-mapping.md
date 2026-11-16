@@ -68,13 +68,12 @@ configuration sets it. The rehearsal left it at the v0 default, so the effect of
 
 ### Router
 
-Blocks become attributes: `external_gateway_info = { ... }` and `interfaces = [{ ... }]`.
+Blocks become attributes: `external_gateway_info = { ... }` and `interfaces = [{ ... }]`. v2 interfaces take
+only `subnet_id`. Drop the v0 interface `type`.
 
-v2 does not read `interfaces` back from the API. `subnet_id` and `type` are `no_refresh`, so an imported router
-has `interfaces = [{}]`. Without a workaround the plan re-attaches a subnet that is already attached.
-Add `lifecycle { ignore_changes = [interfaces] }`. One in-place update remains, `type: null -> "subnet"`,
-from the attribute default. It changes state only: empty-subnet entries are skipped and interfaces are
-excluded from the PATCH body. Explain this diff to the user rather than hiding it.
+v2 does not read `interfaces` back from the API. `subnet_id` is `no_refresh`, so an imported router has
+`interfaces = [{}]`. Without a workaround the plan re-attaches a subnet that is already attached.
+Add `lifecycle { ignore_changes = [interfaces] }`.
 
 `external_gateway_info` with only `enable_snat = true` imports without a diff. An omitted `external_gateway_info`
 is also safe: `UseStateForUnknown` keeps the imported gateway, and the router PATCH can't remove it anyway.

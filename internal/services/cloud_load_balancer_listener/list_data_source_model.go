@@ -55,7 +55,6 @@ type CloudLoadBalancerListenersItemsDataSourceModel struct {
 	LoadBalancerID       types.String                                                                    `tfsdk:"load_balancer_id" json:"load_balancer_id,computed"`
 	Name                 types.String                                                                    `tfsdk:"name" json:"name,computed"`
 	OperatingStatus      types.String                                                                    `tfsdk:"operating_status" json:"operating_status,computed"`
-	PoolCount            types.Int64                                                                     `tfsdk:"pool_count" json:"pool_count,computed"`
 	Protocol             types.String                                                                    `tfsdk:"protocol" json:"protocol,computed"`
 	ProtocolPort         types.Int64                                                                     `tfsdk:"protocol_port" json:"protocol_port,computed"`
 	ProvisioningStatus   types.String                                                                    `tfsdk:"provisioning_status" json:"provisioning_status,computed"`

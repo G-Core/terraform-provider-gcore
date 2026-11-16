@@ -103,10 +103,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 								),
 							},
 						},
-						"pool_count": schema.Int64Attribute{
-							Description: "Number of pools (for UI)",
-							Computed:    true,
-						},
 						"protocol": schema.StringAttribute{
 							Description: "Load balancer protocol\nAvailable values: \"HTTP\", \"HTTPS\", \"PROMETHEUS\", \"TCP\", \"TERMINATED_HTTPS\", \"UDP\".",
 							Computed:    true,

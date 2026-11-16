@@ -195,7 +195,6 @@ resource "gcore_cloud_network_router" "test" {
   region_id  = %[2]s
   name       = %[3]q
   interfaces = [{
-    type      = "subnet"
     subnet_id = gcore_cloud_network_subnet.test.id
   }]
   %[4]s

@@ -24,7 +24,6 @@ type CloudNetworkSubnetDataSourceModel struct {
 	CreatorTaskID  types.String                                                              `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	EnableDhcp     types.Bool                                                                `tfsdk:"enable_dhcp" json:"enable_dhcp,computed"`
 	GatewayIP      types.String                                                              `tfsdk:"gateway_ip" json:"gateway_ip,computed"`
-	HasRouter      types.Bool                                                                `tfsdk:"has_router" json:"has_router,computed"`
 	IPVersion      types.Int64                                                               `tfsdk:"ip_version" json:"ip_version,computed"`
 	Name           types.String                                                              `tfsdk:"name" json:"name,computed"`
 	NetworkID      types.String                                                              `tfsdk:"network_id" json:"network_id,computed"`

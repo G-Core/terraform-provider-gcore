@@ -32,7 +32,6 @@ type CloudReservedFixedIPDataSourceModel struct {
 	UpdatedAt           timetypes.RFC3339                                                                    `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
 	AllowedAddressPairs customfield.NestedObjectList[CloudReservedFixedIPAllowedAddressPairsDataSourceModel] `tfsdk:"allowed_address_pairs" json:"allowed_address_pairs,computed"`
 	Attachments         customfield.NestedObjectList[CloudReservedFixedIPAttachmentsDataSourceModel]         `tfsdk:"attachments" json:"attachments,computed"`
-	Network             customfield.NestedObject[CloudReservedFixedIPNetworkDataSourceModel]                 `tfsdk:"network" json:"network,computed"`
 }
 
 func (m *CloudReservedFixedIPDataSourceModel) toReadParams(_ context.Context) (params cloud.ReservedFixedIPGetParams, diags diag.Diagnostics) {
@@ -56,30 +55,4 @@ type CloudReservedFixedIPAllowedAddressPairsDataSourceModel struct {
 type CloudReservedFixedIPAttachmentsDataSourceModel struct {
 	ResourceID   types.String `tfsdk:"resource_id" json:"resource_id,computed"`
 	ResourceType types.String `tfsdk:"resource_type" json:"resource_type,computed"`
-}
-
-type CloudReservedFixedIPNetworkDataSourceModel struct {
-	ID                  types.String                                                                 `tfsdk:"id" json:"id,computed"`
-	CreatedAt           timetypes.RFC3339                                                            `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
-	CreatorTaskID       types.String                                                                 `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
-	Default             types.Bool                                                                   `tfsdk:"default" json:"default,computed"`
-	External            types.Bool                                                                   `tfsdk:"external" json:"external,computed"`
-	Mtu                 types.Int64                                                                  `tfsdk:"mtu" json:"mtu,computed"`
-	Name                types.String                                                                 `tfsdk:"name" json:"name,computed"`
-	PortSecurityEnabled types.Bool                                                                   `tfsdk:"port_security_enabled" json:"port_security_enabled,computed"`
-	ProjectID           types.Int64                                                                  `tfsdk:"project_id" json:"project_id,computed"`
-	Region              types.String                                                                 `tfsdk:"region" json:"region,computed"`
-	RegionID            types.Int64                                                                  `tfsdk:"region_id" json:"region_id,computed"`
-	SegmentationID      types.Int64                                                                  `tfsdk:"segmentation_id" json:"segmentation_id,computed"`
-	Shared              types.Bool                                                                   `tfsdk:"shared" json:"shared,computed"`
-	Subnets             customfield.List[types.String]                                               `tfsdk:"subnets" json:"subnets,computed"`
-	Tags                customfield.NestedObjectList[CloudReservedFixedIPNetworkTagsDataSourceModel] `tfsdk:"tags" json:"tags,computed"`
-	Type                types.String                                                                 `tfsdk:"type" json:"type,computed"`
-	UpdatedAt           timetypes.RFC3339                                                            `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
-}
-
-type CloudReservedFixedIPNetworkTagsDataSourceModel struct {
-	Key      types.String `tfsdk:"key" json:"key,computed"`
-	ReadOnly types.Bool   `tfsdk:"read_only" json:"read_only,computed"`
-	Value    types.String `tfsdk:"value" json:"value,computed"`
 }

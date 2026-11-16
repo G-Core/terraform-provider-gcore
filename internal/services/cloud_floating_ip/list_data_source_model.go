@@ -140,7 +140,6 @@ type CloudFloatingIPsLoadbalancerDataSourceModel struct {
 	CreatorTaskID         types.String                                                                            `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	DDOSProfile           customfield.NestedObject[CloudFloatingIPsLoadbalancerDDOSProfileDataSourceModel]        `tfsdk:"ddos_profile" json:"ddos_profile,computed"`
 	Flavor                customfield.NestedObject[CloudFloatingIPsLoadbalancerFlavorDataSourceModel]             `tfsdk:"flavor" json:"flavor,computed"`
-	FloatingIPs           customfield.NestedObjectList[CloudFloatingIPsLoadbalancerFloatingIPsDataSourceModel]    `tfsdk:"floating_ips" json:"floating_ips,computed"`
 	Listeners             customfield.NestedObjectList[CloudFloatingIPsLoadbalancerListenersDataSourceModel]      `tfsdk:"listeners" json:"listeners,computed"`
 	Logging               customfield.NestedObject[CloudFloatingIPsLoadbalancerLoggingDataSourceModel]            `tfsdk:"logging" json:"logging,computed"`
 	Name                  types.String                                                                            `tfsdk:"name" json:"name,computed"`
@@ -225,28 +224,6 @@ type CloudFloatingIPsLoadbalancerFlavorDataSourceModel struct {
 	FlavorName types.String `tfsdk:"flavor_name" json:"flavor_name,computed"`
 	Ram        types.Int64  `tfsdk:"ram" json:"ram,computed"`
 	Vcpus      types.Int64  `tfsdk:"vcpus" json:"vcpus,computed"`
-}
-
-type CloudFloatingIPsLoadbalancerFloatingIPsDataSourceModel struct {
-	ID                types.String                                                                             `tfsdk:"id" json:"id,computed"`
-	CreatedAt         timetypes.RFC3339                                                                        `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
-	CreatorTaskID     types.String                                                                             `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
-	FixedIPAddress    types.String                                                                             `tfsdk:"fixed_ip_address" json:"fixed_ip_address,computed"`
-	FloatingIPAddress types.String                                                                             `tfsdk:"floating_ip_address" json:"floating_ip_address,computed"`
-	PortID            types.String                                                                             `tfsdk:"port_id" json:"port_id,computed"`
-	ProjectID         types.Int64                                                                              `tfsdk:"project_id" json:"project_id,computed"`
-	Region            types.String                                                                             `tfsdk:"region" json:"region,computed"`
-	RegionID          types.Int64                                                                              `tfsdk:"region_id" json:"region_id,computed"`
-	RouterID          types.String                                                                             `tfsdk:"router_id" json:"router_id,computed"`
-	Status            types.String                                                                             `tfsdk:"status" json:"status,computed"`
-	Tags              customfield.NestedObjectList[CloudFloatingIPsLoadbalancerFloatingIPsTagsDataSourceModel] `tfsdk:"tags" json:"tags,computed"`
-	UpdatedAt         timetypes.RFC3339                                                                        `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
-}
-
-type CloudFloatingIPsLoadbalancerFloatingIPsTagsDataSourceModel struct {
-	Key      types.String `tfsdk:"key" json:"key,computed"`
-	ReadOnly types.Bool   `tfsdk:"read_only" json:"read_only,computed"`
-	Value    types.String `tfsdk:"value" json:"value,computed"`
 }
 
 type CloudFloatingIPsLoadbalancerListenersDataSourceModel struct {

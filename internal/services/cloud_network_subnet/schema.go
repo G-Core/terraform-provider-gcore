@@ -117,11 +117,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Task that created this entity. Null when the subnet wasn't created via a tracked task.",
 				Computed:    true,
 			},
-			"has_router": schema.BoolAttribute{
-				Description:        "Deprecated. Always returns `false`.",
-				Computed:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-			},
 			"region": schema.StringAttribute{
 				Description: "Region name",
 				Computed:    true,

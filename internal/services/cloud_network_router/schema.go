@@ -16,7 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
@@ -52,15 +51,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						"subnet_id": schema.StringAttribute{
 							Description: "id of the subnet to attach to.",
 							Required:    true,
-						},
-						"type": schema.StringAttribute{
-							Description: "must be 'subnet'.\nAvailable values: \"subnet\".",
-							Computed:    true,
-							Optional:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive("subnet"),
-							},
-							Default: stringdefault.StaticString("subnet"),
 						},
 					},
 				},

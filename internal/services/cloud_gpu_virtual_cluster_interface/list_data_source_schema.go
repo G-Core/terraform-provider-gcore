@@ -212,11 +212,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 												Description: "Default GW IPv4 address, advertised in DHCP routes of this subnet. If null, no gateway is advertised by this subnet.",
 												Computed:    true,
 											},
-											"has_router": schema.BoolAttribute{
-												Description:        "Deprecated. Always returns `false`.",
-												Computed:           true,
-												DeprecationMessage: "This attribute is deprecated.",
-											},
 											"host_routes": schema.ListNestedAttribute{
 												Description: "List of custom static routes to advertise via DHCP.",
 												Computed:    true,

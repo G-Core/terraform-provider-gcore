@@ -11,6 +11,5 @@ resource "gcore_cloud_network_router" "main" {
 
   interfaces = [{
     subnet_id = gcore_cloud_network_subnet.private.id
-    type      = "subnet"
   }]
 }

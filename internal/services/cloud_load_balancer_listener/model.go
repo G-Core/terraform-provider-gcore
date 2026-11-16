@@ -28,7 +28,6 @@ type CloudLoadBalancerListenerModel struct {
 	ConnectionLimit    types.Int64                                `tfsdk:"connection_limit" json:"connection_limit,computed_optional"`
 	CreatorTaskID      types.String                               `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	OperatingStatus    types.String                               `tfsdk:"operating_status" json:"operating_status,computed"`
-	PoolCount          types.Int64                                `tfsdk:"pool_count" json:"pool_count,computed"`
 	ProvisioningStatus types.String                               `tfsdk:"provisioning_status" json:"provisioning_status,computed"`
 	InsertHeaders      jsontypes.Normalized                       `tfsdk:"insert_headers" json:"insert_headers,computed"`
 }

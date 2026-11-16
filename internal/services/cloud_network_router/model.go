@@ -91,7 +91,6 @@ func (m *CloudNetworkRouterModel) NormalizeExternalGateway(ctx context.Context) 
 
 type CloudNetworkRouterInterfacesModel struct {
 	SubnetID types.String `tfsdk:"subnet_id" json:"subnet_id,required,no_refresh"`
-	Type     types.String `tfsdk:"type" json:"type,computed_optional,no_refresh"`
 }
 
 type CloudNetworkRouterExternalGatewayInfoModel struct {

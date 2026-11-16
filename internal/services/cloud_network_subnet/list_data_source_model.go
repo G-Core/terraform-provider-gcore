@@ -72,7 +72,6 @@ type CloudNetworkSubnetsItemsDataSourceModel struct {
 	DNSNameservers customfield.List[types.String]                                             `tfsdk:"dns_nameservers" json:"dns_nameservers,computed"`
 	EnableDhcp     types.Bool                                                                 `tfsdk:"enable_dhcp" json:"enable_dhcp,computed"`
 	GatewayIP      types.String                                                               `tfsdk:"gateway_ip" json:"gateway_ip,computed"`
-	HasRouter      types.Bool                                                                 `tfsdk:"has_router" json:"has_router,computed"`
 	HostRoutes     customfield.NestedObjectList[CloudNetworkSubnetsHostRoutesDataSourceModel] `tfsdk:"host_routes" json:"host_routes,computed"`
 	IPVersion      types.Int64                                                                `tfsdk:"ip_version" json:"ip_version,computed"`
 	Name           types.String                                                               `tfsdk:"name" json:"name,computed"`
