@@ -145,7 +145,8 @@ jobs:
             echo "::error::no test results: see the Run acceptance tests log"
             exit 1
           fi
-          python3 .github/acctest/scripts/check-results.py --job job.json results/*.json \
+          python3 .github/acctest/scripts/check-results.py --job job.json \
+            --summary summary.json results/*.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results
@@ -155,6 +156,7 @@ jobs:
           name: acctest-${{ fromJSON(inputs.job).name }}-${{ github.run_attempt }}
           path: |
             job.json
+            summary.json
             results/
           if-no-files-found: ignore
           retention-days: 14

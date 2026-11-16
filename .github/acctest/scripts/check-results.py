@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Classify one job's go test -json output against its plan and the baseline.
 
-    check-results.py --job job.json results/*.json
+    check-results.py --job job.json --summary summary.json results/*.json
 
-Writes a Markdown report to stdout (append it to $GITHUB_STEP_SUMMARY). Exits 1
+Writes a Markdown report to stdout (append it to $GITHUB_STEP_SUMMARY) and, with
+--summary, the classified outcome as JSON for notify-slack.py. Exits 1
 when the job has unexpected failures, missing results, unexpected skips or
 package-level errors. Accepted failures are listed separately with their group
 and do not affect the exit status.
@@ -32,6 +33,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--repo-root", default=".")
     ap.add_argument("--job", required=True, help="one job object from plan.py")
+    ap.add_argument("--summary", metavar="FILE", help="write the outcome here as JSON")
     ap.add_argument("results", nargs="+", help="go test -json output files")
     args = ap.parse_args(argv)
 
@@ -46,11 +48,12 @@ def main(argv=None):
     outcome = lib.classify(job, packages, results, package_failed,
                            lib.accepted_failures(lib.load_config(root)))
 
-    verdict = "FAILED" if lib.failed(outcome) else "passed"
-    print("### Acceptance tests: %s (%s)\n" % (job["name"], verdict))
-    print("%d passed, %d unexpected failures, %d accepted failures, %d missing, %d skipped\n"
-          % (outcome["passed"], len(outcome["unexpected_failures"]), len(outcome["accepted"]),
-             len(outcome["missing"]), len(outcome["unexpected_skips"])))
+    if args.summary:
+        with open(args.summary, "w", encoding="utf-8") as fh:
+            json.dump({"name": job["name"], "outcome": outcome}, fh)
+
+    print("### Acceptance tests: %s (%s)\n" % (job["name"], lib.verdict(outcome)))
+    print(lib.counts_line(outcome) + "\n")
     for key, title in SECTIONS:
         if outcome[key]:
             print("**%s**\n" % title)

@@ -1,6 +1,7 @@
 """Shared logic for the acceptance-test CI policy.
 
-Used by plan.py, validate-policy.py and check-results.py. Standard library only,
+Used by plan.py, validate-policy.py, check-results.py and notify-slack.py.
+Standard library only,
 no credentials and no network, so every function here can run on any PR and in
 offline unit tests.
 
@@ -586,3 +587,109 @@ def classify(job, packages, results, package_failed, accepted):
 def failed(outcome):
     return any(outcome[k] for k in
                ("unexpected_failures", "missing", "unexpected_skips", "package_errors"))
+
+
+def verdict(outcome):
+    return "FAILED" if failed(outcome) else "passed"
+
+
+def counts_line(outcome):
+    return ("%d passed, %d unexpected failures, %d accepted failures, %d missing, %d skipped"
+            % (outcome["passed"], len(outcome["unexpected_failures"]), len(outcome["accepted"]),
+               len(outcome["missing"]), len(outcome["unexpected_skips"])))
+
+
+# What a failed job's Slack entry names, and how many of each before it
+# truncates: the message points at the problem, the run page has the full list.
+SLACK_DETAILS = (
+    ("unexpected_failures", "Unexpected failures"),
+    ("missing", "Missing"),
+    ("unexpected_skips", "Unexpected skips"),
+    ("package_errors", "Package errors"),
+)
+SLACK_MAX_ITEMS = 10
+BAD_CONCLUSIONS = ("failure", "timed_out", "cancelled")
+
+
+def test_job_name(name):
+    """The GitHub job that runs a planned job's tests, as the jobs API names it."""
+    return "%s / Test %s" % (name, name)
+
+
+def carried_over(run_job):
+    """Whether a re-run left this GitHub job alone and kept its earlier result.
+
+    The jobs API lists such a job under the new attempt with a new id and the
+    new attempt number. Only its times tell: it was created by the re-run but
+    started before it.
+    """
+    started, created = run_job.get("started_at"), run_job.get("created_at")
+    return bool(started and created and started < created)
+
+
+def attempt_outcomes(reports, run_jobs, attempt):
+    """Pick the report that stands for each job in this attempt of the run.
+
+    reports   {job name: {attempt: classify() outcome}}, from every attempt
+    run_jobs  the attempt's GitHub jobs, with "created_at" and "started_at"
+    attempt   the attempt being reported
+
+    A job that ran in this attempt counts only with this attempt's report, so
+    one that died before reporting is not covered by an older report. A job the
+    re-run left alone keeps its latest report.
+    """
+    kept = {j["name"] for j in run_jobs if carried_over(j)}
+    outcomes = {}
+    for name, by_attempt in reports.items():
+        if attempt in by_attempt:
+            outcomes[name] = by_attempt[attempt]
+        elif test_job_name(name) in kept:
+            earlier = [a for a in by_attempt if a < attempt]
+            if earlier:
+                outcomes[name] = by_attempt[max(earlier)]
+    return outcomes
+
+
+def slack_message(plan_jobs, outcomes, run_jobs, run_url):
+    """Build the Slack summary of a whole acceptance-test run.
+
+    plan_jobs  the planned jobs, in plan order
+    outcomes   {job name: classify() outcome} for every job that reported
+    run_jobs   [{"name", "conclusion"}] for the run's GitHub jobs
+    run_url    link to the workflow run
+
+    Every planned job gets an entry, so a job that died before its report
+    shows up as failed instead of going unmentioned. GitHub jobs that failed
+    outside a reported test job - a sweep, the plan - are listed at the end.
+    """
+    conclusions = {j["name"]: j.get("conclusion") for j in run_jobs}
+    blocks = []
+    explained = set()
+    for job in plan_jobs:
+        name = job["name"]
+        test_job = test_job_name(name)
+        outcome = outcomes.get(name)
+        if outcome is None:
+            explained.add(test_job)
+            blocks.append(":x: *Acceptance tests: %s (FAILED)*\nNo report: the test job ended as `%s`"
+                          % (name, conclusions.get(test_job) or "unknown"))
+            continue
+        lines = ["%s *Acceptance tests: %s (%s)*"
+                 % (":x:" if failed(outcome) else ":white_check_mark:", name, verdict(outcome)),
+                 counts_line(outcome)]
+        if failed(outcome):
+            explained.add(test_job)
+            for key, title in SLACK_DETAILS:
+                items = outcome[key]
+                if items:
+                    shown = ", ".join("`%s`" % i for i in items[:SLACK_MAX_ITEMS])
+                    more = len(items) - SLACK_MAX_ITEMS
+                    lines.append("%s: %s%s" % (title, shown, " and %d more" % more if more > 0 else ""))
+        blocks.append("\n".join(lines))
+    if not plan_jobs:
+        blocks.append(":x: *Acceptance tests: nothing ran*")
+    other = sorted(n for n, c in conclusions.items() if c in BAD_CONCLUSIONS and n not in explained)
+    if other:
+        blocks.append(":warning: Other failed jobs: %s" % ", ".join("`%s`" % n for n in other))
+    blocks.append("<%s|Workflow run>" % run_url)
+    return "\n\n".join(blocks)

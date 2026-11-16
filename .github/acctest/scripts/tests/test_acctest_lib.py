@@ -618,5 +618,107 @@ class Results(RepoTestCase):
         self.assertFalse(lib.failed(out))
 
 
+class SlackMessage(unittest.TestCase):
+    URL = "https://example.test/run/1"
+
+    @staticmethod
+    def outcome(passed=0, **buckets):
+        out = {"unexpected_failures": [], "accepted": [], "now_passing": [],
+               "unexpected_skips": [], "missing": [], "package_errors": [], "passed": passed}
+        out.update(buckets)
+        return out
+
+    def message(self, names, outcomes, run_jobs=()):
+        return lib.slack_message([{"name": n} for n in names], outcomes, list(run_jobs), self.URL)
+
+    def test_passing_job_shows_verdict_and_counts(self):
+        self.assertEqual(
+            self.message(["cloud-gpu"], {"cloud-gpu": self.outcome(17)}),
+            ":white_check_mark: *Acceptance tests: cloud-gpu (passed)*\n"
+            "17 passed, 0 unexpected failures, 0 accepted failures, 0 missing, 0 skipped\n\n"
+            "<%s|Workflow run>" % self.URL)
+
+    def test_every_planned_job_has_an_entry_in_plan_order(self):
+        msg = self.message(["dns", "cloud"], {"cloud": self.outcome(3), "dns": self.outcome(2)})
+        self.assertLess(msg.index("Acceptance tests: dns"), msg.index("Acceptance tests: cloud"))
+
+    def test_failed_job_names_what_failed(self):
+        msg = self.message(["dns"], {"dns": self.outcome(
+            1, unexpected_failures=["dns_zone.TestAccDnsZone_basic"],
+            missing=["dns_zone.TestAccDnsZone_update"])})
+        self.assertIn(":x: *Acceptance tests: dns (FAILED)*", msg)
+        self.assertIn("1 passed, 1 unexpected failures, 0 accepted failures, 1 missing, 0 skipped", msg)
+        self.assertIn("Unexpected failures: `dns_zone.TestAccDnsZone_basic`", msg)
+        self.assertIn("Missing: `dns_zone.TestAccDnsZone_update`", msg)
+
+    def test_long_lists_are_truncated(self):
+        tests = ["dns_zone.TestAcc%d" % i for i in range(13)]
+        msg = self.message(["dns"], {"dns": self.outcome(unexpected_failures=tests)})
+        self.assertIn("`dns_zone.TestAcc9` and 3 more", msg)
+        self.assertNotIn("TestAcc10", msg)
+
+    def test_accepted_failures_do_not_fail_the_job(self):
+        msg = self.message(["dns"], {"dns": self.outcome(
+            1, accepted=[["dns_zone.TestAccDnsZone_basic", "g"]])})
+        self.assertIn("dns (passed)", msg)
+        self.assertIn("1 accepted failures", msg)
+        self.assertNotIn("TestAccDnsZone_basic", msg)
+
+    def test_job_without_a_report_is_failed_with_its_conclusion(self):
+        msg = self.message(["dns"], {}, [{"name": "dns / Test dns", "conclusion": "cancelled"}])
+        self.assertIn(":x: *Acceptance tests: dns (FAILED)*\nNo report: the test job ended as `cancelled`", msg)
+        self.assertNotIn("Other failed jobs", msg)
+
+    def test_failed_sweep_is_listed_but_reported_test_failure_is_not_repeated(self):
+        msg = self.message(
+            ["dns"], {"dns": self.outcome(missing=["dns_zone.TestAccDnsZone_basic"])},
+            [{"name": "dns / Test dns", "conclusion": "failure"},
+             {"name": "dns / Sweep / Sweep dns", "conclusion": "failure"},
+             {"name": "Plan", "conclusion": "success"},
+             {"name": "Notify", "conclusion": None}])
+        self.assertIn(":warning: Other failed jobs: `dns / Sweep / Sweep dns`", msg)
+
+    def test_test_job_that_failed_after_a_passing_report_is_listed(self):
+        msg = self.message(["dns"], {"dns": self.outcome(2)},
+                           [{"name": "dns / Test dns", "conclusion": "failure"}])
+        self.assertIn("Other failed jobs: `dns / Test dns`", msg)
+
+    def test_failed_plan_is_reported(self):
+        msg = self.message([], {}, [{"name": "Plan", "conclusion": "failure"}])
+        self.assertIn(":x: *Acceptance tests: nothing ran*", msg)
+        self.assertIn("Other failed jobs: `Plan`", msg)
+
+
+class AttemptOutcomes(unittest.TestCase):
+    PASSED, FAILED, OLDER = {"passed": 3}, {"passed": 1}, {"passed": 0}
+
+    @staticmethod
+    def job(name, created, started):
+        return {"name": "%s / Test %s" % (name, name), "conclusion": "success",
+                "created_at": "2026-11-04T%s:00Z" % created, "started_at": "2026-11-04T%s:00Z" % started}
+
+    def test_first_attempt_uses_its_reports(self):
+        self.assertEqual(
+            lib.attempt_outcomes({"dns": {1: self.PASSED}}, [self.job("dns", "15:36", "15:37")], 1),
+            {"dns": self.PASSED})
+
+    def test_job_left_alone_by_a_rerun_keeps_its_report(self):
+        reports = {"dns": {1: self.PASSED}, "cloud": {1: self.FAILED, 2: self.PASSED}}
+        jobs = [self.job("dns", "16:07", "15:37"), self.job("cloud", "16:07", "16:08")]
+        self.assertEqual(lib.attempt_outcomes(reports, jobs, 2), {"dns": self.PASSED, "cloud": self.PASSED})
+
+    def test_job_left_alone_keeps_its_latest_report(self):
+        reports = {"dns": {1: self.OLDER, 2: self.PASSED}}
+        self.assertEqual(lib.attempt_outcomes(reports, [self.job("dns", "17:00", "16:08")], 3),
+                         {"dns": self.PASSED})
+
+    def test_rerun_job_without_a_new_report_has_none(self):
+        reports = {"cloud": {1: self.PASSED}}
+        self.assertEqual(lib.attempt_outcomes(reports, [self.job("cloud", "16:07", "16:08")], 2), {})
+
+    def test_job_missing_from_the_listing_has_no_report(self):
+        self.assertEqual(lib.attempt_outcomes({"cloud": {1: self.PASSED}}, [], 2), {})
+
+
 if __name__ == "__main__":
     unittest.main()
