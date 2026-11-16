@@ -29,7 +29,6 @@ resource "gcore_cloud_network_router" "main" {
 
   interfaces = [{
     subnet_id = gcore_cloud_network_subnet.private.id
-    type      = "subnet"
   }]
 }
 ```
@@ -75,11 +74,6 @@ Available values: "manual", "default".
 Required:
 
 - `subnet_id` (String) id of the subnet to attach to.
-
-Optional:
-
-- `type` (String) must be 'subnet'.
-Available values: "subnet".
 
 
 <a id="nestedatt--routes"></a>

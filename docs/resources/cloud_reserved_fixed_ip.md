@@ -133,7 +133,6 @@ Available values: "dual", "ipv4", "ipv6".
 - `id` (String) The ID of this resource.
 - `is_external` (Boolean) If reserved fixed IP belongs to a public network
 - `name` (String) Reserved fixed IP name
-- `network` (Attributes) Network details (see [below for nested schema](#nestedatt--network))
 - `region` (String) Region name
 - `status` (String) Underlying port status
 - `subnet_v6_id` (String) ID of the subnet that owns the IPv6 address. Null when the reservation has no IPv6 address.
@@ -155,39 +154,6 @@ Read-Only:
 
 - `resource_id` (String) Resource ID. Null when the attachment's resource is unknown.
 - `resource_type` (String) Resource type. Null when the attachment's resource type is unknown.
-
-
-<a id="nestedatt--network"></a>
-### Nested Schema for `network`
-
-Read-Only:
-
-- `created_at` (String) Datetime when the network was created
-- `creator_task_id` (String) Task that created this entity
-- `default` (Boolean) True if network has `is_default` attribute
-- `external` (Boolean) True if the network `router:external` attribute
-- `id` (String) Network ID
-- `mtu` (Number) MTU (maximum transmission unit). Default value is 1450
-- `name` (String) Network name
-- `port_security_enabled` (Boolean) Indicates `port_security_enabled` status of all newly created in the network ports.
-- `project_id` (Number) Project ID
-- `region` (String) Region name
-- `region_id` (Number) Region ID
-- `segmentation_id` (Number) Id of network segment
-- `shared` (Boolean) True when the network is shared with your project by external owner
-- `subnets` (List of String) List of subnetworks
-- `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--network--tags))
-- `type` (String) Network type (vlan, vxlan)
-- `updated_at` (String) Datetime when the network was last updated
-
-<a id="nestedatt--network--tags"></a>
-### Nested Schema for `network.tags`
-
-Read-Only:
-
-- `key` (String) Tag key. Maximum 255 characters. Cannot contain spaces, tabs, newlines, empty string or '=' character. Cannot contain characters from U+0080 to U+00FF.
-- `read_only` (Boolean) If true, the tag is read-only and cannot be modified by the user
-- `value` (String) Tag value. Maximum 255 characters. Cannot contain spaces, tabs, newlines, empty string or '=' character. Cannot contain characters from U+0080 to U+00FF.
 
 
 ## Import
