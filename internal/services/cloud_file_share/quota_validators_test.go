@@ -221,3 +221,75 @@ func TestQuotaValidatorReportsBothDefaults(t *testing.T) {
 		}
 	}
 }
+
+var (
+	testQuotaLimitType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{"hard_limit": tftypes.Number}}
+	testQuotaType      = tftypes.Object{AttributeTypes: map[string]tftypes.Type{
+		"default_user_quota":  testQuotaLimitType,
+		"default_group_quota": testQuotaLimitType,
+	}}
+	testShareSettingsType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{"quota": testQuotaType}}
+	testQuotaResourceType = tftypes.Object{AttributeTypes: map[string]tftypes.Type{"share_settings": testShareSettingsType}}
+)
+
+// testQuotaResource builds a resource value with the given quota. Each default
+// is nil for null, tftypes.UnknownValue or a hard limit.
+func testQuotaResource(quota tftypes.Value) tftypes.Value {
+	return tftypes.NewValue(testQuotaResourceType, map[string]tftypes.Value{
+		"share_settings": tftypes.NewValue(testShareSettingsType, map[string]tftypes.Value{"quota": quota}),
+	})
+}
+
+func testQuota(user, group any) tftypes.Value {
+	limit := func(v any) tftypes.Value {
+		if v == nil || v == tftypes.UnknownValue {
+			return tftypes.NewValue(testQuotaLimitType, v)
+		}
+		return tftypes.NewValue(testQuotaLimitType, map[string]tftypes.Value{"hard_limit": tftypes.NewValue(tftypes.Number, v)})
+	}
+	return tftypes.NewValue(testQuotaType, map[string]tftypes.Value{
+		"default_user_quota":  limit(user),
+		"default_group_quota": limit(group),
+	})
+}
+
+func TestRejectEmptyQuotaOnCreate(t *testing.T) {
+	t.Parallel()
+
+	noState := tftypes.NewValue(testQuotaResourceType, nil)
+	empty := testQuotaResource(testQuota(nil, nil))
+
+	tests := map[string]struct {
+		state   tftypes.Value
+		config  tftypes.Value
+		wantErr bool
+	}{
+		"create with empty quota":       {state: noState, config: empty, wantErr: true},
+		"update with empty quota":       {state: empty, config: empty},
+		"create with user default":      {state: noState, config: testQuotaResource(testQuota(1024, nil))},
+		"create with group default":     {state: noState, config: testQuotaResource(testQuota(nil, 1024))},
+		"create with unknown default":   {state: noState, config: testQuotaResource(testQuota(tftypes.UnknownValue, nil))},
+		"create without quota":          {state: noState, config: testQuotaResource(tftypes.NewValue(testQuotaType, nil))},
+		"create with unknown quota":     {state: noState, config: testQuotaResource(tftypes.NewValue(testQuotaType, tftypes.UnknownValue))},
+		"create without share_settings": {state: noState, config: tftypes.NewValue(testQuotaResourceType, map[string]tftypes.Value{"share_settings": tftypes.NewValue(testShareSettingsType, nil)})},
+	}
+
+	for name, tt := range tests {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			req := resource.ModifyPlanRequest{
+				State:  tfsdk.State{Raw: tt.state},
+				Config: tfsdk.Config{Raw: tt.config},
+				Plan:   tfsdk.Plan{Raw: tt.config},
+			}
+			resp := &resource.ModifyPlanResponse{Plan: tfsdk.Plan{Raw: tt.config}}
+
+			rejectEmptyQuotaOnCreate(req, resp)
+
+			if got := resp.Diagnostics.HasError(); got != tt.wantErr {
+				t.Errorf("got error %v, want %v: %v", got, tt.wantErr, resp.Diagnostics)
+			}
+		})
+	}
+}

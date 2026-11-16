@@ -351,5 +351,6 @@ func (r *CloudFileShareResource) ImportState(ctx context.Context, req resource.I
 }
 
 func (r *CloudFileShareResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	rejectEmptyQuotaOnCreate(req, resp)
 	keepStateWhenNothingChanges(req, resp)
 }

@@ -152,7 +152,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateForUnknownInclNull()},
 					},
 					"quota": schema.SingleNestedAttribute{
-						Description: "Default user and group quotas. If you omit `quota`, Terraform keeps the quotas that the file share has. Set `quota = {}` to remove both defaults. Terraform never disables quotas, because that also removes the overrides for specified users and groups, which Terraform does not manage.",
+						Description: "Default user and group quotas. If you omit `quota`, Terraform keeps the quotas that the file share has. Set `quota = {}` to remove both defaults from an existing file share. To create a file share without default quotas, omit `quota`. Terraform never disables quotas, because that also removes the overrides for specified users and groups, which Terraform does not manage.",
 						Computed:    true,
 						Optional:    true,
 						CustomType:  customfield.NewNestedObjectType[CloudFileShareShareSettingsQuotaModel](ctx),

@@ -23,7 +23,7 @@ File shares provide NFS-based shared storage that can be mounted by virtual mach
 - Limits are in bytes. `hard_limit` must not be more than the file share size. To raise `hard_limit` above the current size, increase `size` in the same apply: Terraform resizes the file share first.
 - `soft_limit` must not be more than `hard_limit`. `grace_period` needs `soft_limit`, and uses the `D HH:MM:SS` format, for example `"7 00:00:00"`, with a maximum of 365 days.
 - If you omit `quota`, Terraform keeps the quotas that the file share has, including quotas set outside Terraform.
-- Set `quota = {}` to remove both default quotas.
+- Set `quota = {}` to remove both default quotas from an existing file share. To create a file share without default quotas, omit `quota`.
 - Terraform does not manage quotas for specified users and groups (overrides), and never disables quotas, because that removes all overrides permanently. Read the overrides with the `gcore_cloud_file_share` data source.
 
 ## Example Usage
@@ -160,7 +160,7 @@ Available values: "LCD", "NPL".
   - Lowest Common Denominator (LCD), imposes the lowest common denominator file length limit of all VAST Cluster-supported protocols. With this option, the limitation on the length of a single component of the path is 255 characters
   - Native Protocol Limit (NPL), imposes no limitation beyond that of the client protocol.
 Available values: "LCD", "NPL".
-- `quota` (Attributes) Default user and group quotas. If you omit `quota`, Terraform keeps the quotas that the file share has. Set `quota = {}` to remove both defaults. Terraform never disables quotas, because that also removes the overrides for specified users and groups, which Terraform does not manage. (see [below for nested schema](#nestedatt--share_settings--quota))
+- `quota` (Attributes) Default user and group quotas. If you omit `quota`, Terraform keeps the quotas that the file share has. Set `quota = {}` to remove both defaults from an existing file share. To create a file share without default quotas, omit `quota`. Terraform never disables quotas, because that also removes the overrides for specified users and groups, which Terraform does not manage. (see [below for nested schema](#nestedatt--share_settings--quota))
 - `root_squash` (Boolean) Enables or disables root squash for NFS clients.
   - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.
   - If `false`, root squash is disabled: the NFS client `root` user retains root privileges. Use this option if you trust the root user not to perform operations that will corrupt data.

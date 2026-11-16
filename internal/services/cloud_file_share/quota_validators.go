@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 )
 
 const bytesPerGiB = 1 << 30
@@ -172,4 +173,41 @@ func validateQuotaLimit(p path.Path, hardLimit, softLimit types.Int64, gracePeri
 			"grace_period needs soft_limit, because the grace period starts when the usage goes above soft_limit",
 		)
 	}
+}
+
+// emptyQuotaPath is share_settings.quota as a raw attribute path.
+var emptyQuotaPath = tftypes.NewAttributePath().WithAttributeName("share_settings").WithAttributeName("quota")
+
+// rejectEmptyQuotaOnCreate fails the plan when a new file share sets
+// quota = {}. An empty quota removes both defaults from an existing share, but
+// the create request needs at least one default, so the API would reject it.
+func rejectEmptyQuotaOnCreate(req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if !req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+
+	raw, _, err := tftypes.WalkAttributePath(req.Config.Raw, emptyQuotaPath)
+	if err != nil {
+		return
+	}
+	quota, ok := raw.(tftypes.Value)
+	if !ok || quota.IsNull() || !quota.IsKnown() {
+		return
+	}
+	var defaults map[string]tftypes.Value
+	if quota.As(&defaults) != nil {
+		return
+	}
+	// A default that is unknown until apply can still be set
+	for _, d := range defaults {
+		if !d.IsNull() {
+			return
+		}
+	}
+
+	resp.Diagnostics.AddAttributeError(
+		path.Root("share_settings").AtName("quota"),
+		"Invalid Attribute Value",
+		"quota = {} removes both defaults from an existing file share. A new file share needs default_user_quota or default_group_quota. To create a file share without default quotas, omit quota.",
+	)
 }

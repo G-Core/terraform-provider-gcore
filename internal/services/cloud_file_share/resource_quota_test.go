@@ -210,6 +210,7 @@ func TestAccCloudFileShare_vastQuotaValidation(t *testing.T) {
 		{quota: `{ default_user_quota = { hard_limit = 2048, soft_limit = 1024, grace_period = "07 00:00:00" } }`, typeHCL: `"vast"`, size: 1, err: `without leading zeros`},
 		{quota: `{ default_user_quota = { hard_limit = 2048, soft_limit = 1024, grace_period = "366 00:00:00" } }`, typeHCL: `"vast"`, size: 1, err: `not be more than 365 days`},
 		{quota: `{ default_user_quota = { hard_limit = 1024 } }`, typeHCL: `null`, size: 1, err: `quota needs type_name = "vast"`},
+		{quota: `{}`, typeHCL: `"vast"`, size: 1, err: `needs default_user_quota or default_group_quota`},
 	}
 
 	steps := make([]resource.TestStep, 0, len(tests))
