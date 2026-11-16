@@ -54,7 +54,6 @@ Read-Only:
 - `dns_nameservers` (List of String) List IP addresses of a DNS resolver reachable from the network
 - `enable_dhcp` (Boolean) True if DHCP should be enabled
 - `gateway_ip` (String) Default GW IPv4 address, advertised in DHCP routes of this subnet. If null, no gateway is advertised by this subnet.
-- `has_router` (Boolean, Deprecated) Deprecated. Always returns `false`.
 - `host_routes` (Attributes List) List of custom static routes to advertise via DHCP. (see [below for nested schema](#nestedatt--items--host_routes))
 - `id` (String) Subnet id.
 - `ip_version` (Number) IP version

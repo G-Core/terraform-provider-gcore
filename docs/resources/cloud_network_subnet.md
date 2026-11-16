@@ -89,7 +89,6 @@ Available values: 4, 6.
 - `available_ips` (Number) Number of available ips in subnet. Null when this data isn't available.
 - `created_at` (String) Datetime when the subnet was created
 - `creator_task_id` (String) Task that created this entity. Null when the subnet wasn't created via a tracked task.
-- `has_router` (Boolean, Deprecated) Deprecated. Always returns `false`.
 - `id` (String) The ID of this resource.
 - `region` (String) Region name
 - `total_ips` (Number) Total number of ips in subnet. Null when this data isn't available.
