@@ -51,6 +51,7 @@ Read-Only:
 - `name` (String) Load balancer listener name
 - `operating_status` (String) Listener operating status
 Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
+- `pool_count` (Number) Number of pools (for UI)
 - `protocol` (String) Load balancer protocol
 Available values: "HTTP", "HTTPS", "PROMETHEUS", "TCP", "TERMINATED_HTTPS", "UDP".
 - `protocol_port` (Number) Protocol port

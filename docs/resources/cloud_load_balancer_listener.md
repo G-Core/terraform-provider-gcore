@@ -95,6 +95,7 @@ Available values: "".
 - `insert_headers` (String) Dictionary of additional header insertion into HTTP headers. Only used with HTTP and `TERMINATED_HTTPS` protocols.
 - `operating_status` (String) Listener operating status
 Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
+- `pool_count` (Number) Number of pools (for UI)
 - `provisioning_status` (String) Listener lifecycle status
 Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELETE", "PENDING_UPDATE".
 
