@@ -228,8 +228,9 @@ func sshKeyRemoved(planned, prior rebuildTriggers) bool {
 //
 // A `terraform plan -replace=ADDR` or a replace_triggered_by is resolved by
 // core after this returns and never reaches the provider, so it is not
-// detected: on such a plan the guards below still apply and the warning may
-// still fire. The diagnostics and docs say so rather than assert an action.
+// detected: on such a plan the guards below only warn (Update, which a
+// replacement never runs, is the real stop) and the re-image warning may still
+// fire. The diagnostics and docs say so rather than assert an action.
 func planReplacesCluster(ctx context.Context, plan tfsdk.Plan, state tfsdk.State, config tfsdk.Config) bool {
 	// Without a config there is nothing to compare for the config-driven rules,
 	// and the test harness builds requests without one.
