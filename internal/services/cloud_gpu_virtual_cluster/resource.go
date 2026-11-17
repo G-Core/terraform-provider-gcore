@@ -140,6 +140,7 @@ func (r *CloudGPUVirtualClusterResource) Update(ctx context.Context, req resourc
 	}
 
 	stateHasChanged := false
+	volumeTags := plannedVolumeTags(data)
 
 	// Check if name or tags have changed
 	nameChanged := !data.Name.IsNull() && data.Name.ValueString() != state.Name.ValueString()
@@ -222,9 +223,11 @@ func (r *CloudGPUVirtualClusterResource) Update(ctx context.Context, req resourc
 		stateHasChanged = true
 	}
 
-	if stateHasChanged {
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	if !stateHasChanged {
+		data = state
 	}
+	setVolumeTags(data, volumeTags)
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudGPUVirtualClusterResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
