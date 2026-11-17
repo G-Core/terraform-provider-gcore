@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/G-Core/gcore-go/cloud"
+	"github.com/G-Core/terraform-provider-gcore/internal/importadoption/adoptiontest"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -287,6 +288,7 @@ func TestImportStateStoresPlainUserData(t *testing.T) {
 	sch := ResourceSchema(ctx)
 	objType := sch.Type().TerraformType(ctx).(tftypes.Object)
 	resp := &resource.ImportStateResponse{State: tfsdk.State{Raw: tftypes.NewValue(objType, nil), Schema: sch}}
+	adoptiontest.NewPrivate(t, resp)
 	res.ImportState(ctx, resource.ImportStateRequest{ID: "1/2/cluster-1"}, resp)
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("ImportState: %v", resp.Diagnostics)
