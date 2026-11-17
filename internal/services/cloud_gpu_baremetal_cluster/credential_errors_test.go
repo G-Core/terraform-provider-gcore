@@ -113,17 +113,22 @@ func TestUnsupportedCredentialUpdateImportHint(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			for step, diags := range map[string]diag.Diagnostics{
-				"ModifyPlan": tc.modifyPlan(ctx, t).Diagnostics,
-				"Update":     tc.update(ctx, t).Diagnostics,
+			// ModifyPlan warns (it cannot see -replace); Update is the stop.
+			planDiags := tc.modifyPlan(ctx, t).Diagnostics
+			updateDiags := tc.update(ctx, t).Diagnostics
+			if planDiags.HasError() {
+				t.Fatalf("ModifyPlan: want no error, got %v", planDiags)
+			}
+			for step, got := range map[string]diag.Diagnostics{
+				"ModifyPlan": planDiags.Warnings(),
+				"Update":     updateDiags.Errors(),
 			} {
-				errs := diags.Errors()
-				if len(errs) != 1 || errs[0].Summary() != unsupportedCredentialUpdateSummary {
-					t.Fatalf("%s: want one credential error, got %v", step, diags)
+				if len(got) != 1 || got[0].Summary() != unsupportedCredentialUpdateSummary {
+					t.Fatalf("%s: want one credential diagnostic, got %v", step, got)
 				}
-				hasHint := strings.Contains(errs[0].Detail(), "ignore_changes = [servers_settings.credentials]")
+				hasHint := strings.Contains(got[0].Detail(), "ignore_changes = [servers_settings.credentials]")
 				if hasHint != tc.wantHint {
-					t.Fatalf("%s: import hint = %v, want %v: %q", step, hasHint, tc.wantHint, errs[0].Detail())
+					t.Fatalf("%s: import hint = %v, want %v: %q", step, hasHint, tc.wantHint, got[0].Detail())
 				}
 			}
 		})
@@ -185,8 +190,8 @@ func TestImportStateMarksImported(t *testing.T) {
 		Config:  tfsdk.Config{Raw: settings(pwConfig), Schema: sch},
 		Private: importResp.Private,
 	}, planResp)
-	errs := planResp.Diagnostics.Errors()
-	if len(errs) != 1 || !strings.Contains(errs[0].Detail(), "This cluster was imported") {
-		t.Fatalf("want the credential error with the import hint, got %v", planResp.Diagnostics)
+	warnings := planResp.Diagnostics.Warnings()
+	if planResp.Diagnostics.HasError() || len(warnings) != 1 || !strings.Contains(warnings[0].Detail(), "This cluster was imported") {
+		t.Fatalf("want the credential warning with the import hint, got %v", planResp.Diagnostics)
 	}
 }

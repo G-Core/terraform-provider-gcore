@@ -146,6 +146,8 @@ func (r *CloudGPUBaremetalClusterResource) Update(ctx context.Context, req resou
 	// and by apply time the values are resolved. Rejecting here keeps an
 	// unsupported username/password change from being silently dropped
 	// (the settings patch only sends ssh_key_name) while state records it.
+	// ModifyPlan only warns, so this check and the key-removal one below are
+	// the real stop. Update never runs on a replacement.
 	var planSettingsObj, stateSettingsObj types.Object
 	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("servers_settings"), &planSettingsObj)...)
 	resp.Diagnostics.Append(req.State.GetAttribute(ctx, path.Root("servers_settings"), &stateSettingsObj)...)
@@ -523,11 +525,14 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 		return
 	}
 
-	// The cluster settings patch only supports updating ssh_key_name.
-	// Reject username/password changes at plan time with a clear error.
+	// The cluster settings patch only supports updating ssh_key_name. The
+	// credential and key-removal guards only warn here: a -replace or
+	// replace_triggered_by is invisible to ModifyPlan, and Update stops the
+	// apply before any request. Each returns early, as neither an apply that
+	// stops nor a replacement re-images.
 	if credentialsHaveChanged(planSettings, stateSettings) &&
 		usernameOrPasswordChanged(planSettings, stateSettings) {
-		resp.Diagnostics.Append(unsupportedCredentialUpdateError(wasImported(ctx, req.Private)))
+		resp.Diagnostics.Append(planTimeWarning(unsupportedCredentialUpdateError(wasImported(ctx, req.Private))))
 
 		return
 	}
@@ -537,7 +542,7 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 	prior := rebuildTriggersOf(ctx, req.State)
 
 	if sshKeyRemoved(planned, prior) {
-		resp.Diagnostics.Append(sshKeyRemovalError())
+		resp.Diagnostics.Append(planTimeWarning(sshKeyRemovalError()))
 		return
 	}
 

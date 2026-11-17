@@ -328,9 +328,9 @@ const (
 
 	sshKeyRemovalDetail = "Removing servers_settings.credentials.ssh_key_name is not supported: " +
 		"the API has no operation that takes a key away from running servers. Keep the key in " +
-		"the configuration. To build the cluster again without it, change an attribute that " +
-		"forces replacement (such as flavor) or destroy and recreate it; a -replace on the " +
-		"command line does not bypass this check."
+		"the configuration. To build the cluster again without it, replace it: terraform plan " +
+		"-replace, replace_triggered_by, a change to an attribute that forces replacement (such " +
+		"as flavor), or destroy and recreate it."
 )
 
 func rebuildWarning() diag.Diagnostic {

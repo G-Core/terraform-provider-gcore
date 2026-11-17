@@ -467,6 +467,9 @@ func TestModifyPlanRebuildWarning(t *testing.T) {
 		plan, state      map[string]tftypes.Value
 		expectedWarnings int
 		expectedError    bool
+		// expectedSummary is the one warning's summary when it is not the
+		// re-image warning.
+		expectedSummary string
 	}{
 		{
 			name:             "image_id change warns",
@@ -499,44 +502,44 @@ func TestModifyPlanRebuildWarning(t *testing.T) {
 			expectedWarnings: 1,
 		},
 		{
-			// The blocking error stands alone: no re-image warning beside it.
-			name:             "username change errors without warning",
+			// The credential warning stands alone: no re-image warning beside it.
+			name:             "username change warns without re-image warning",
 			plan:             map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"username": str("u2")})},
 			state:            map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"username": str("u1")})},
-			expectedWarnings: 0,
-			expectedError:    true,
+			expectedWarnings: 1,
+			expectedSummary:  unsupportedCredentialUpdateSummary,
 		},
 		{
-			// Dropping the whole credentials block has no API path; it is an
-			// error at plan time and the re-image warning stays quiet beside it.
-			name: "credentials block removed errors without warning",
+			// Dropping the whole credentials block has no API path; it warns
+			// at plan time and the re-image warning stays quiet beside it.
+			name: "credentials block removed warns without re-image warning",
 			plan: map[string]tftypes.Value{"servers_settings": serversSettingsWithNullCredentials(ctx, t)},
 			state: map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{
 				"ssh_key_name": str("k1"),
 			})},
-			expectedWarnings: 0,
-			expectedError:    true,
+			expectedWarnings: 1,
+			expectedSummary:  sshKeyRemovalSummary,
 		},
 		{
 			// An empty key that reached the plan (unknown at validate) is a
-			// removal: the error fires and no re-image warning prints under it.
-			name:             "ssh_key_name blanked errors without warning",
+			// removal: it warns and no re-image warning prints under it.
+			name:             "ssh_key_name blanked warns without re-image warning",
 			plan:             map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"ssh_key_name": str("")})},
 			state:            map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"ssh_key_name": str("k1")})},
-			expectedWarnings: 0,
-			expectedError:    true,
+			expectedWarnings: 1,
+			expectedSummary:  sshKeyRemovalSummary,
 		},
 		{
-			// The credential error stands alone; no warning prints under it.
-			name: "username and ssh_key_name together errors without warning",
+			// The credential warning stands alone; no other prints under it.
+			name: "username and ssh_key_name together warns once",
 			plan: map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{
 				"username": str("u2"), "ssh_key_name": str("k2"),
 			})},
 			state: map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{
 				"username": str("u1"), "ssh_key_name": str("k1"),
 			})},
-			expectedWarnings: 0,
-			expectedError:    true,
+			expectedWarnings: 1,
+			expectedSummary:  unsupportedCredentialUpdateSummary,
 		},
 	}
 
@@ -551,12 +554,16 @@ func TestModifyPlanRebuildWarning(t *testing.T) {
 			if got := resp.Diagnostics.HasError(); got != tc.expectedError {
 				t.Fatalf("expected error=%v, got %v: %v", tc.expectedError, got, resp.Diagnostics)
 			}
-			if tc.expectedError && (strings.Contains(tc.name, "removed") || strings.Contains(tc.name, "blanked")) {
-				if summary := resp.Diagnostics.Errors()[0].Summary(); summary != "Unsupported credential removal" {
-					t.Fatalf("expected the removal error, got %q", summary)
+			if tc.expectedSummary != "" {
+				// A guard's plan-time copy: Update is the real stop.
+				warning := resp.Diagnostics.Warnings()[0]
+				if summary := warning.Summary(); summary != tc.expectedSummary {
+					t.Fatalf("expected %q, got %q", tc.expectedSummary, summary)
 				}
-			}
-			if tc.expectedWarnings > 0 {
+				if !strings.HasSuffix(warning.Detail(), applyStopsHint) {
+					t.Fatalf("warning must say the apply stops unless replaced: %q", warning.Detail())
+				}
+			} else if tc.expectedWarnings > 0 {
 				warning := resp.Diagnostics.Warnings()[0]
 				if summary := warning.Summary(); summary != rebuildWarningSummary {
 					t.Fatalf("unexpected warning summary: %q", summary)
@@ -593,6 +600,38 @@ func TestUpdateUnknownImageIDRejected(t *testing.T) {
 	}
 	if summary := resp.Diagnostics.Errors()[0].Summary(); summary != rebuildUnknownSummary {
 		t.Fatalf("expected %q, got %q", rebuildUnknownSummary, summary)
+	}
+}
+
+// TestUpdateSSHKeyRemovalRejected: ModifyPlan only warns on a key removal, so
+// Update is the stop. The rename in the fixture would call the nil client, so
+// any request before the guard panics.
+func TestUpdateSSHKeyRemovalRejected(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+
+	withKey := serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"ssh_key_name": str("k1")})
+	for name, settings := range map[string]tftypes.Value{
+		"credentials removed": serversSettingsWithNullCredentials(ctx, t),
+		"key blanked":         serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"ssh_key_name": str("")}),
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			sch := ResourceSchema(ctx)
+			planRaw := rawObjectWith(ctx, t, map[string]tftypes.Value{"name": str("new-name"), "servers_settings": settings})
+			stateRaw := rawObjectWith(ctx, t, map[string]tftypes.Value{"name": str("old-name"), "servers_settings": withKey})
+
+			resp := &resource.UpdateResponse{State: tfsdk.State{Raw: stateRaw, Schema: sch}}
+			(&CloudGPUBaremetalClusterResource{}).Update(ctx, resource.UpdateRequest{
+				Plan:  tfsdk.Plan{Raw: planRaw, Schema: sch},
+				State: tfsdk.State{Raw: stateRaw, Schema: sch},
+			}, resp)
+
+			errs := resp.Diagnostics.Errors()
+			if len(errs) != 1 || errs[0].Summary() != sshKeyRemovalSummary {
+				t.Fatalf("expected the removal error, got: %v", resp.Diagnostics)
+			}
+		})
 	}
 }
 
@@ -1267,11 +1306,12 @@ func TestModifyPlanSkipsGuardsOnReplacement(t *testing.T) {
 		})
 	}
 
-	// And without a replacement the guard still fires.
+	// And without a replacement the guard still warns, without blocking a
+	// -replace it cannot see.
 	planRaw := rawObjectWith(ctx, t, map[string]tftypes.Value{"flavor": str("f1"), "servers_settings": serversSettingsWithNullCredentials(ctx, t)})
 	resp := runModifyPlanWithConfig(ctx, t, planRaw, state, planRaw)
-	if !resp.Diagnostics.HasError() {
-		t.Fatal("removing the key without a replacement must still error")
+	if resp.Diagnostics.HasError() || resp.Diagnostics.WarningsCount() != 1 {
+		t.Fatalf("removing the key without a replacement must warn once, got: %v", resp.Diagnostics)
 	}
 }
 

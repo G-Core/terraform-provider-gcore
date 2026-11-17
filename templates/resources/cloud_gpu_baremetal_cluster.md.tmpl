@@ -54,13 +54,14 @@ in-place re-image takes place: every server is destroyed and created again. The 
 suppresses the warning and the credential checks below when the replacement is caused by an
 attribute change. A `-replace` given on the command line, or a `replace_triggered_by`, is
 resolved by Terraform after the provider has answered and is not visible to it: on such a plan
-the warning may still appear and the credential checks still apply.
+the warnings below may still appear, and the apply replaces the cluster as planned.
 
-Removing `servers_settings.credentials.ssh_key_name` from the configuration is rejected: the API
-has no operation that takes a key away from running servers. Keep the key; to build the cluster
-again without it, change an attribute that forces replacement or destroy and recreate it.
-Changing `username` or `password_wo_version` is rejected as well, since the settings update
-accepts only `ssh_key_name`.
+Removing `servers_settings.credentials.ssh_key_name` from the configuration is not supported: the
+API has no operation that takes a key away from running servers. Changing `username` or
+`password_wo_version` is not supported either, since the settings update accepts only
+`ssh_key_name`. Either change warns at plan time, and the apply stops before any request unless
+the cluster is replaced (`terraform plan -replace`, `replace_triggered_by`, or a change to an
+attribute that forces replacement). Otherwise keep the previous values in the configuration.
 
 {{ .SchemaMarkdown | trimspace }}
 
@@ -73,8 +74,8 @@ Import is supported using the following syntax:
 
 ~> **Clusters created with `username` and `password_wo`.** The API never returns the password or
 `password_wo_version`, so after an import (with `terraform import` or an `import` block) the
-configured credentials cannot be matched against the cluster, and plans fail with "Unsupported
-credential update", including the refresh plan `terraform destroy` runs first. Before planning, write the
+configured credentials cannot be matched against the cluster: plans warn with "Unsupported
+credential update" and any apply that updates the cluster in place stops with that error. Before planning, write the
 credentials the cluster was created with and add this `lifecycle` block, and keep it for as long as
 the cluster exists (the credentials cannot change without recreating it anyway):
 

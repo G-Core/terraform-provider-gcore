@@ -2,6 +2,7 @@ package cloud_gpu_baremetal_cluster
 
 import (
 	"context"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -83,8 +84,9 @@ func TestModifyPlanUnknownServersSettings(t *testing.T) {
 	}
 }
 
-// Changing username between state and plan must still be rejected.
-func TestModifyPlanUsernameChangeRejected(t *testing.T) {
+// Changing username between state and plan warns at plan time: ModifyPlan
+// cannot see -replace or replace_triggered_by, so it must not block them.
+func TestModifyPlanUsernameChangeWarns(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
@@ -100,25 +102,35 @@ func TestModifyPlanUsernameChangeRejected(t *testing.T) {
 	})
 
 	resp := runModifyPlan(ctx, t, planRaw, stateRaw)
-	if !resp.Diagnostics.HasError() {
-		t.Fatal("expected an error when username changes between state and plan")
+	if resp.Diagnostics.HasError() {
+		t.Fatalf("expected no error, got: %v", resp.Diagnostics)
+	}
+	warnings := resp.Diagnostics.Warnings()
+	if len(warnings) != 1 || warnings[0].Summary() != unsupportedCredentialUpdateSummary {
+		t.Fatalf("expected one credential warning, got: %v", resp.Diagnostics)
+	}
+	if !strings.HasSuffix(warnings[0].Detail(), applyStopsHint) {
+		t.Fatalf("warning must say the apply stops unless replaced: %q", warnings[0].Detail())
 	}
 }
 
-// When credentials were unknown at plan time the ModifyPlan guard is
-// skipped; Update must re-check with the resolved values and reject an
-// unsupported username change instead of silently dropping it.
+// ModifyPlan only warns, and skips the guard when credentials are unknown;
+// Update must re-check with the resolved values and reject an unsupported
+// username change before any request. The rename in the fixture would call
+// the nil client, so reaching the API panics.
 func TestUpdateUsernameChangeRejected(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
 	schema := ResourceSchema(ctx)
 	planRaw := rawObjectWith(ctx, t, map[string]tftypes.Value{
+		"name": tftypes.NewValue(tftypes.String, "new-name"),
 		"servers_settings": serversSettingsWithCredentials(ctx, t, map[string]tftypes.Value{
 			"username": tftypes.NewValue(tftypes.String, "new-user"),
 		}),
 	})
 	stateRaw := rawObjectWith(ctx, t, map[string]tftypes.Value{
+		"name": tftypes.NewValue(tftypes.String, "old-name"),
 		"servers_settings": serversSettingsWithCredentials(ctx, t, map[string]tftypes.Value{
 			"username": tftypes.NewValue(tftypes.String, "old-user"),
 		}),
@@ -129,8 +141,9 @@ func TestUpdateUsernameChangeRejected(t *testing.T) {
 		Plan:  tfsdk.Plan{Raw: planRaw, Schema: schema},
 		State: tfsdk.State{Raw: stateRaw, Schema: schema},
 	}, resp)
-	if !resp.Diagnostics.HasError() {
-		t.Fatal("expected Update to reject a resolved username change")
+	errs := resp.Diagnostics.Errors()
+	if len(errs) != 1 || errs[0].Summary() != unsupportedCredentialUpdateSummary {
+		t.Fatalf("expected Update to reject a resolved username change, got: %v", resp.Diagnostics)
 	}
 }
 

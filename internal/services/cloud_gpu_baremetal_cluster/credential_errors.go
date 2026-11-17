@@ -64,3 +64,15 @@ func unsupportedCredentialUpdateError(imported bool) diag.Diagnostic {
 	}
 	return diag.NewErrorDiagnostic(unsupportedCredentialUpdateSummary, detail)
 }
+
+// applyStopsHint ends a guard's plan-time warning.
+const applyStopsHint = "\n\nThe apply stops before any request unless the cluster is replaced instead " +
+	"(terraform plan -replace or replace_triggered_by)."
+
+// planTimeWarning turns an Update guard's error into its ModifyPlan copy.
+// ModifyPlan cannot see -replace or replace_triggered_by, so an error there
+// would block a legitimate replacement; Update re-checks before any request
+// and is the real stop.
+func planTimeWarning(d diag.Diagnostic) diag.Diagnostic {
+	return diag.NewWarningDiagnostic(d.Summary(), d.Detail()+applyStopsHint)
+}
