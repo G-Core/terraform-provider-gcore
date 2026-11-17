@@ -16,6 +16,8 @@ func init() {
 	resource.AddTestSweepers("gcore_cloud_security_group", &resource.Sweeper{
 		Name: "gcore_cloud_security_group",
 		F:    sweepCloudSecurityGroups,
+		// let Kubernetes delete its managed groups before sweeping standalone groups
+		Dependencies: []string{"gcore_cloud_k8s_cluster"},
 	})
 }
 
