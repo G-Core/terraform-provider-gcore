@@ -1,3 +1,11 @@
+resource "gcore_cloud_placement_group" "servergroup" {
+  project_id = 1
+  region_id  = 1
+
+  name   = "default"
+  policy = "affinity"
+}
+
 resource "gcore_cloud_volume" "boot_volume" {
   project_id = 1
   region_id  = 1
@@ -22,8 +30,9 @@ resource "gcore_cloud_instance" "instance" {
   project_id = 1
   region_id  = 1
 
-  flavor = "g1-standard-2-4"
-  name   = "my-instance"
+  flavor         = "g1-standard-2-4"
+  name           = "my-instance"
+  servergroup_id = gcore_cloud_placement_group.servergroup.id
 
   volumes = [{
     volume_id  = gcore_cloud_volume.boot_volume.id
@@ -40,8 +49,9 @@ resource "gcore_cloud_instance" "instance2" {
   project_id = 1
   region_id  = 1
 
-  flavor = "g1-standard-2-4"
-  name   = "my-instance2"
+  flavor         = "g1-standard-2-4"
+  name           = "my-instance2"
+  servergroup_id = gcore_cloud_placement_group.servergroup.id
 
   volumes = [{
     volume_id  = gcore_cloud_volume.boot_volume2.id
@@ -52,17 +62,4 @@ resource "gcore_cloud_instance" "instance2" {
     type = "external"
     name = "my-external-interface"
   }]
-}
-
-resource "gcore_cloud_placement_group" "servergroup" {
-  project_id = 1
-  region_id  = 1
-
-  name   = "default"
-  policy = "affinity"
-
-  instances = [
-    { instance_id = gcore_cloud_instance.instance.id },
-    { instance_id = gcore_cloud_instance.instance2.id },
-  ]
 }

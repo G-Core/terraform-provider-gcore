@@ -971,52 +971,51 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 	}
 
 	if stateServergroupID != planServergroupID {
-		// First, remove from old servergroup if any
-		if stateServergroupID != "" {
-			removeParams := cloud.InstanceRemoveFromPlacementGroupParams{}
-			if !data.ProjectID.IsNull() {
-				removeParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-			}
-			if !data.RegionID.IsNull() {
-				removeParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-			}
-
-			_, err := r.client.Cloud.Instances.RemoveFromPlacementGroupAndPoll(
-				ctx,
-				instanceID,
-				removeParams,
-				option.WithMiddleware(logging.Middleware(ctx)),
-			)
-			if err != nil {
-				resp.Diagnostics.AddError(
-					"failed to remove instance from placement group",
-					fmt.Sprintf("Placement group %s: %s", stateServergroupID, err.Error()),
-				)
-				return
-			}
+		currentServergroupID, targetExists, err := placementGroupMembership(ctx, r.client, instanceID, planServergroupID, data)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to list placement groups", err.Error())
+			return
 		}
 
-		// Then, add to new servergroup if any
-		if planServergroupID != "" {
-			// The instance may already be in the planned group. servergroup_id
-			// is create-only and never returned, so it is null in state after
-			// an import and a configured value looks like a change even when
-			// the placement is already in place - and AddToPlacementGroup then
-			// answers 400 "Instance is already inside server group". An import
-			// does not prove membership either, though: an instance imported
-			// ungrouped still has to be added, and skipping the call would
-			// record a placement that does not exist. The group's own GET lists
-			// its members, so check rather than assume.
-			member, err := instanceInPlacementGroup(ctx, r.client, planServergroupID, instanceID, data)
-			if err != nil {
-				resp.Diagnostics.AddError(
-					"failed to read placement group",
-					fmt.Sprintf("Placement group %s: %s", planServergroupID, err.Error()),
+		// check the target before leaving the current group, so a wrong ID
+		// fails while the instance keeps its membership
+		if planServergroupID != "" && !targetExists {
+			resp.Diagnostics.AddError(
+				"placement group not found",
+				fmt.Sprintf("Placement group %s does not exist in this project and region.", planServergroupID),
+			)
+			return
+		}
+
+		// state may name a group the instance has already left, for example
+		// after an import or a move outside Terraform, so leave the group the
+		// API reports instead
+		if currentServergroupID != planServergroupID {
+			if currentServergroupID != "" {
+				removeParams := cloud.InstanceRemoveFromPlacementGroupParams{}
+				if !data.ProjectID.IsNull() {
+					removeParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+				}
+				if !data.RegionID.IsNull() {
+					removeParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+				}
+
+				_, err := r.client.Cloud.Instances.RemoveFromPlacementGroupAndPoll(
+					ctx,
+					instanceID,
+					removeParams,
+					option.WithMiddleware(logging.Middleware(ctx)),
 				)
-				return
+				if err != nil {
+					resp.Diagnostics.AddError(
+						"failed to remove instance from placement group",
+						fmt.Sprintf("Placement group %s: %s", currentServergroupID, err.Error()),
+					)
+					return
+				}
 			}
 
-			if !member {
+			if planServergroupID != "" {
 				addParams := cloud.InstanceAddToPlacementGroupParams{
 					ServergroupID: planServergroupID,
 				}
@@ -1038,6 +1037,13 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 						"failed to add instance to placement group",
 						fmt.Sprintf("Placement group %s: %s", planServergroupID, err.Error()),
 					)
+					if currentServergroupID != "" {
+						// the instance has left its group, so record that it is
+						// in none, and the next plan retries the add instead of
+						// trusting the old ID
+						state.ServergroupID = types.StringNull()
+						resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
+					}
 					return
 				}
 			}
@@ -1542,9 +1548,10 @@ func (r *CloudInstanceResource) ImportState(ctx context.Context, req resource.Im
 		data.Interfaces = &interfaces
 	}
 
-	// allow_app_ports, name_template, servergroup_id, user_data, username and
-	// configuration are create-only and tagged no_refresh, so the reads above
-	// cannot populate them and they stay null in state. ssh_key_name joins them
+	// allow_app_ports, name_template, user_data, username and configuration
+	// are create-only and tagged no_refresh, so the reads above cannot populate
+	// them and they stay null in state. servergroup_id is null too, but Update
+	// applies it in place, so it needs no adoption. ssh_key_name joins them
 	// only when the lookup above could not resolve it. Mark the adoption window
 	// so the plan modifiers on those attributes know this null came from an
 	// import rather than from an instance created without them - the first

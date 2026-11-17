@@ -17,7 +17,7 @@ type CloudPlacementGroupModel struct {
 	Name          types.String                                                   `tfsdk:"name" json:"name,required"`
 	Policy        types.String                                                   `tfsdk:"policy" json:"policy,required"`
 	Region        types.String                                                   `tfsdk:"region" json:"region,computed"`
-	Instances     customfield.NestedObjectSet[CloudPlacementGroupInstancesModel] `tfsdk:"instances" json:"instances,computed_optional"`
+	Instances     customfield.NestedObjectSet[CloudPlacementGroupInstancesModel] `tfsdk:"instances" json:"instances,computed"`
 }
 
 func (m CloudPlacementGroupModel) MarshalJSON() (data []byte, err error) {
@@ -29,6 +29,6 @@ func (m CloudPlacementGroupModel) MarshalJSONForUpdate(state CloudPlacementGroup
 }
 
 type CloudPlacementGroupInstancesModel struct {
-	InstanceID   types.String `tfsdk:"instance_id" json:"instance_id,optional"`
+	InstanceID   types.String `tfsdk:"instance_id" json:"instance_id,computed"`
 	InstanceName types.String `tfsdk:"instance_name" json:"instance_name,computed"`
 }

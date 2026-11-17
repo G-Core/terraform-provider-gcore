@@ -144,13 +144,12 @@ func TestAdoptedCreateOnlyAttributes(t *testing.T) {
 			plan: CloudInstanceModel{
 				AllowAppPorts: types.BoolValue(true),
 				NameTemplate:  types.StringValue("{ip_octets}"),
-				ServergroupID: types.StringValue("sg-1"),
 				SSHKeyName:    types.StringValue("my-key"),
 				UserData:      types.StringValue("Zm9v"),
 				Username:      types.StringValue("admin"),
 				Configuration: config(map[string]string{"k": "v"}),
 			},
-			want: []string{"allow_app_ports", "configuration", "name_template", "servergroup_id", "ssh_key_name", "user_data", "username"},
+			want: []string{"allow_app_ports", "configuration", "name_template", "ssh_key_name", "user_data", "username"},
 		},
 		{
 			name:  "a known prior value is a real change, not an adoption",
@@ -524,12 +523,10 @@ func TestImportAdoptionLifecycleWiringPinned(t *testing.T) {
 	}
 }
 
-// TestImportAdoptionWarning pins the one promise in the warning that can be
-// factually wrong. Adoption normally only writes state, so the warning says
-// nothing reaches the API - but "servergroup_id" is placed for real by Update
-// (it reads the group's members and calls AddToPlacementGroup when the instance
-// is missing from it), so the absolute claim has to give way to the exception
-// whenever that attribute is in the adopted set.
+// TestImportAdoptionWarning pins that the warning names every adopted attribute
+// and says nothing reaches the API. That claim holds only while every adopted
+// attribute is state-only; servergroup_id is applied by Update and is therefore
+// not adopted.
 func TestImportAdoptionWarning(t *testing.T) {
 	t.Parallel()
 
@@ -546,18 +543,6 @@ func TestImportAdoptionWarning(t *testing.T) {
 			adopted:     []string{"user_data", "username"},
 			wantContain: []string{nothingSent, `"user_data", "username"`},
 			wantAbsent:  []string{"placement group"},
-		},
-		{
-			name:        "servergroup_id replaces the claim with the API exception",
-			adopted:     []string{"servergroup_id"},
-			wantContain: []string{"placement group", "actual placement", `"servergroup_id"`},
-			wantAbsent:  []string{nothingSent},
-		},
-		{
-			name:        "the exception survives being mixed with state-only attributes",
-			adopted:     []string{"servergroup_id", "username"},
-			wantContain: []string{"placement group", `"servergroup_id", "username"`},
-			wantAbsent:  []string{nothingSent},
 		},
 	}
 

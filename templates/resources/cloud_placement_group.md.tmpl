@@ -19,9 +19,34 @@ Creates an affinity placement group.
 
 ### Placement group with two instances
 
-Creates a placement group and assigns two compute instances to it.
+Creates a placement group and adds two instances to it. Each instance joins the group through its
+`servergroup_id`. The group's `instances` attribute is read-only and lists the current members.
 
 {{tffile "examples/resources/gcore_cloud_placement_group/with-two-instances.tf"}}
+
+## Moving instances between groups
+
+Changing `servergroup_id` on an instance updates it in place. Terraform removes the instance from
+the group it is in and adds it to the new one. Removing `servergroup_id` takes the instance out of
+its group. If the new group doesn't exist, the apply fails and the instance stays in its group.
+
+The instance API doesn't return the placement group, so Terraform can't detect membership changes
+made outside Terraform, and `servergroup_id` keeps its old value. The next change to
+`servergroup_id` still moves the instance from the group it is actually in.
+
+Destroying a placement group that still has instances doesn't fail. The API deletes the group and
+the instances keep running, but their `servergroup_id` still holds the deleted group's ID, and no
+plan shows the difference. Terraform warns when it plans to destroy or replace a group with
+members. Remove `servergroup_id` from those instances first, or destroy them in the same apply.
+Changing `name` or `policy` replaces the group. Instances that set `servergroup_id` from the
+group's `id` move to the new group in the same apply.
+
+## Migrating from `instances`
+
+Earlier versions managed membership with the `instances` attribute on this resource. It is now
+read-only. To move membership to the instances, remove `instances` from the placement group, set
+`servergroup_id` on each member `gcore_cloud_instance`, and run `terraform apply`. Terraform updates
+each instance in place. It doesn't add an instance that is already in the group again.
 
 {{ .SchemaMarkdown | trimspace }}
 

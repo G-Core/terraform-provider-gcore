@@ -7,13 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/G-Core/gcore-go"
-	"github.com/G-Core/gcore-go/cloud"
-	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-
-	"github.com/G-Core/gcore-go/option"
-	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 )
 
 // importAdoptionPrivateKey marks an instance whose create-only attributes still
@@ -32,8 +26,8 @@ import (
 // the replacement path, which is the only path that actually applies the value.
 //
 // Unlike cloud_load_balancer, most adoptions here cannot be corroborated
-// against the API: the instance GET never echoes user_data, username or a
-// servergroup placement, and nothing else in the response stands in for them.
+// against the API: the instance GET never echoes user_data or username, and
+// nothing else in the response stands in for them.
 // ssh_key_name is the one exception - the response does carry it, so ImportState
 // resolves it and adoption only ever covers the residual case where that lookup
 // failed.
@@ -189,44 +183,10 @@ func clearImportAdoptionPending(ctx context.Context, private privateStateWriter)
 	return private.SetKey(ctx, importAdoptionPrivateKey, nil)
 }
 
-// instanceInPlacementGroup reports whether the instance is already a member of
-// the placement group, which is what tells a bookkeeping adoption apart from a
-// real placement change. servergroup_id is create-only and never echoed by the
-// instance GET, so this is the only way to establish it.
-func instanceInPlacementGroup(ctx context.Context, client *gcore.Client, servergroupID, instanceID string, data *CloudInstanceModel) (bool, error) {
-	params := cloud.PlacementGroupGetParams{}
-
-	if !data.ProjectID.IsNull() {
-		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-	}
-
-	if !data.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-	}
-
-	group, err := client.Cloud.PlacementGroups.Get(
-		ctx,
-		servergroupID,
-		params,
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if err != nil {
-		return false, err
-	}
-
-	for _, instance := range group.Instances {
-		if instance.InstanceID == instanceID {
-			return true, nil
-		}
-	}
-
-	return false, nil
-}
-
 // createOnlyAttributes maps each create-only attribute's Terraform name to a
 // predicate reporting whether the model has no value for it. These are the
-// attributes carrying an adopting plan modifier in schema.go: the six tagged
-// no_refresh in model.go, plus ssh_key_name, which ImportState back-fills from
+// attributes carrying an adopting plan modifier in schema.go: the ones tagged
+// no_refresh in model.go except servergroup_id, plus ssh_key_name, which ImportState back-fills from
 // the API response and which is therefore rarely adopted in practice - the
 // predicate simply skips it once it is populated. password_wo is write-only and
 // password_wo_version keeps unconditional replacement, so neither appears here.
@@ -236,7 +196,6 @@ func instanceInPlacementGroup(ctx context.Context, client *gcore.Client, serverg
 var createOnlyAttributes = map[string]func(CloudInstanceModel) bool{
 	"allow_app_ports": func(m CloudInstanceModel) bool { return m.AllowAppPorts.IsNull() },
 	"name_template":   func(m CloudInstanceModel) bool { return m.NameTemplate.IsNull() },
-	"servergroup_id":  func(m CloudInstanceModel) bool { return m.ServergroupID.IsNull() },
 	"ssh_key_name":    func(m CloudInstanceModel) bool { return m.SSHKeyName.IsNull() },
 	"user_data":       func(m CloudInstanceModel) bool { return m.UserData.IsNull() },
 	"username":        func(m CloudInstanceModel) bool { return m.Username.IsNull() },
@@ -265,26 +224,13 @@ func adoptedCreateOnlyAttributes(plan, state CloudInstanceModel) []string {
 // can go wrong, which is a configured value that does not match the running
 // instance. It also tells the user the window is closing, so a later attribute
 // set planning a replacement does not come as a surprise.
-//
-// Most adopted attributes are only written to state. "servergroup_id" is the
-// exception - Update really does place the instance in the configured group -
-// so the warning must not promise that nothing reaches the API when it is in
-// the set.
 func importAdoptionWarning(adopted []string) diag.Diagnostic {
 	detail := fmt.Sprintf(
 		"Terraform is recording %s from configuration instead of replacing the instance, "+
 			"because this instance was imported and the API does not return these attributes.\n\n",
 		strings.Join(quoteAll(adopted), ", "),
 	)
-
-	if slices.Contains(adopted, "servergroup_id") {
-		detail += "These values are trusted as-is rather than sent to the API, with one exception: " +
-			"for \"servergroup_id\" Terraform checks the placement group's members and adds the " +
-			"instance to that group if it is not already in it, so applying can change the " +
-			"instance's actual placement.\n\n"
-	} else {
-		detail += "Nothing is sent to the API for them, so the configured values are trusted as-is.\n\n"
-	}
+	detail += "Nothing is sent to the API for them, so the configured values are trusted as-is.\n\n"
 
 	detail += "If a recorded value does not match the running instance, state will be wrong and no " +
 		"future refresh can correct it - these attributes are never returned by the API.\n\n" +

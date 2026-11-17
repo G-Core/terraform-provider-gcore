@@ -68,14 +68,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"instances": schema.SetNestedAttribute{
 				Description: "The list of instances in this placement group.",
-				Optional:    true,
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectSetType[CloudPlacementGroupInstancesModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"instance_id": schema.StringAttribute{
 							Description: "The ID of the instance, corresponding to the attribute 'id'.",
-							Optional:    true,
+							Computed:    true,
 						},
 						"instance_name": schema.StringAttribute{
 							Description: "The name of the instance, corresponding to the attribute 'name'.",
