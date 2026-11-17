@@ -165,6 +165,13 @@ const (
 		"another part of user_data in the same apply so the configured value is sent. Removing " +
 		"those lines instead means the re-created or re-imaged servers get no password from them."
 
+	maskedReimageSummary = "servers_settings.user_data holds values the API hid: this apply re-images with them"
+	maskedReimageDetail  = "user_data contains a passwd: or password: line whose value is ******, as the API " +
+		"returns it, and this plan re-images the servers in place, which would send that literal value. " +
+		"The apply stops before any request unless the cluster is replaced instead (terraform plan " +
+		"-replace or replace_triggered_by), which creates it from the configured user_data. To re-image, " +
+		"put the real user_data in the configuration and change another part of it in the same apply."
+
 	legacySummary = "servers_settings.user_data is base64-encoded"
 	legacyDetail  = "user_data is now plain text: if the configuration uses base64encode(), remove it. " +
 		"The value is decoded and sent as before, and switching only the form plans no update. Under " +
@@ -183,24 +190,59 @@ const (
 // warnings for a base64 configured value and for passwords the API masks.
 // planned is the value after plan modifiers; prior is null on create. sent is
 // the value the apply sends to the API, or null when it sends none: the
-// planned value on create or re-image. It is unknown on a replace: core then
-// plans Create again from the original configuration (without ignore_changes)
-// and no prior state, and that create plan checks the value it sends. This
-// plan's configuration may hold the prior value instead, under ignore_changes.
+// planned value on create. It is unknown on a replace: core then plans Create
+// again from the original configuration (without ignore_changes) and no prior
+// state, and that create plan checks the value it sends. This plan's
+// configuration may hold the prior value instead, under ignore_changes. For a
+// plan that re-images in place use ReimageDiagnostics.
 func PlanDiagnostics(config, planned, prior, sent types.String) diag.Diagnostics {
+	diags := legacyDiagnostics(config)
+	switch {
+	case sendsMasked(sent):
+		diags.Append(SentDiagnostics(sent)...)
+	case sent.IsNull() && keptMasked(config, planned, prior):
+		diags.AddWarning(keptMaskedSummary, keptMaskedDetail)
+	case known(planned) && Mask(Normalize(planned.ValueString())) != Normalize(planned.ValueString()):
+		diags.AddWarning(passwordSummary, passwordDetail)
+	}
+	return diags
+}
+
+// ReimageDiagnostics is PlanDiagnostics for a plan that re-images the servers
+// in place with the planned value. A masked value only warns here: a
+// provider's plan cannot see a replacement core forces (terraform plan
+// -replace, replace_triggered_by), which runs Create from the configuration
+// instead of the re-image, and an error would block it. Update calls
+// SentDiagnostics before any request, so an in-place re-image still stops.
+func ReimageDiagnostics(config, planned, prior types.String) diag.Diagnostics {
+	if !sendsMasked(planned) {
+		return PlanDiagnostics(config, planned, prior, planned)
+	}
+	diags := legacyDiagnostics(config)
+	diags.AddWarning(maskedReimageSummary, maskedReimageDetail)
+	return diags
+}
+
+// SentDiagnostics returns an error when sent, the value about to reach the
+// API, holds lines the API masked.
+func SentDiagnostics(sent types.String) diag.Diagnostics {
+	var diags diag.Diagnostics
+	if sendsMasked(sent) {
+		diags.AddError(maskedSendSummary, maskedSendDetail)
+	}
+	return diags
+}
+
+func sendsMasked(sent types.String) bool {
+	return known(sent) && maskedLine.MatchString(Normalize(sent.ValueString()))
+}
+
+func legacyDiagnostics(config types.String) diag.Diagnostics {
 	var diags diag.Diagnostics
 	if known(config) {
 		if _, ok := decodeLegacy(config.ValueString()); ok {
 			diags.AddWarning(legacySummary, legacyDetail)
 		}
-	}
-	switch {
-	case known(sent) && maskedLine.MatchString(Normalize(sent.ValueString())):
-		diags.AddError(maskedSendSummary, maskedSendDetail)
-	case sent.IsNull() && keptMasked(config, planned, prior):
-		diags.AddWarning(keptMaskedSummary, keptMaskedDetail)
-	case known(planned) && Mask(Normalize(planned.ValueString())) != Normalize(planned.ValueString()):
-		diags.AddWarning(passwordSummary, passwordDetail)
 	}
 	return diags
 }

@@ -117,15 +117,15 @@ func TestKeepPriorIfEquivalent(t *testing.T) {
 	plain, legacy := types.StringValue(cloudConfig), types.StringValue(b64(cloudConfig))
 	other := types.StringValue("#cloud-config\n{}\n")
 	for name, tc := range map[string]struct{ plan, state, want types.String }{
-		"plain config, base64 state":         {plain, legacy, legacy},
-		"base64 config, plain state":         {legacy, plain, plain},
-		"real change":                        {other, legacy, other},
-		"equal":                              {plain, plain, plain},
-		"create":                             {plain, types.StringNull(), plain},
-		"unknown plan":                       {types.StringUnknown(), plain, types.StringUnknown()},
-		"null plan":                          {types.StringNull(), plain, types.StringNull()},
-		"masked-only difference keeps prior": {types.StringValue("passwd: x\n"), types.StringValue("passwd: ******\n"), types.StringValue("passwd: ******\n")},
-		"legacy masked prior keeps prior":    {types.StringValue("passwd: x\n"), types.StringValue(b64("passwd: ******\n")), types.StringValue(b64("passwd: ******\n"))},
+		"plain config, base64 state":               {plain, legacy, legacy},
+		"base64 config, plain state":               {legacy, plain, plain},
+		"real change":                              {other, legacy, other},
+		"equal":                                    {plain, plain, plain},
+		"create":                                   {plain, types.StringNull(), plain},
+		"unknown plan":                             {types.StringUnknown(), plain, types.StringUnknown()},
+		"null plan":                                {types.StringNull(), plain, types.StringNull()},
+		"masked-only difference keeps prior":       {types.StringValue("passwd: x\n"), types.StringValue("passwd: ******\n"), types.StringValue("passwd: ******\n")},
+		"legacy masked prior keeps prior":          {types.StringValue("passwd: x\n"), types.StringValue(b64("passwd: ******\n")), types.StringValue(b64("passwd: ******\n"))},
 		"base64 config, masked prior keeps prior":  {types.StringValue(b64("passwd: x\n")), types.StringValue("passwd: ******\n"), types.StringValue("passwd: ******\n")},
 		"masked prior, other line changed":         {types.StringValue("a: 1\npasswd: x\n"), types.StringValue("a: 2\npasswd: ******\n"), types.StringValue("a: 1\npasswd: x\n")},
 		"real prior, password changed is a change": {types.StringValue("passwd: y\n"), types.StringValue("passwd: x\n"), types.StringValue("passwd: y\n")},
@@ -209,6 +209,63 @@ func TestPlanDiagnostics(t *testing.T) {
 			got := summaries(t, PlanDiagnostics(tc.config, tc.planned, tc.prior, tc.sent), tc.config.ValueString(), Normalize(tc.config.ValueString()))
 			if strings.Join(got, "|") != strings.Join(tc.want, "|") {
 				t.Errorf("diagnostics = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+// TestReimageDiagnostics: a re-image that would send masked lines only warns
+// (core may replace instead; Update calls SentDiagnostics), and otherwise
+// reports what PlanDiagnostics does for a value that is sent.
+func TestReimageDiagnostics(t *testing.T) {
+	t.Parallel()
+	const (
+		real   = "#cloud-config\nruncmd: [echo hi]\npasswd: s3cret-value\n"
+		masked = "#cloud-config\nruncmd: [echo hi]\npasswd: ******\n"
+	)
+	s := types.StringValue
+	for name, tc := range map[string]struct {
+		config, planned, prior types.String
+		want                   []string
+	}{
+		"kept masked value warns":        {s(real), s(masked), s(masked), []string{maskedReimageSummary}},
+		"base64 config, kept masked":     {s(b64(real)), s(b64(masked)), s(b64(masked)), []string{legacySummary, maskedReimageSummary}},
+		"ignore_changes, masked":         {s(masked), s(masked), s(masked), []string{maskedReimageSummary}},
+		"real value sent warns password": {s(real), s(real), s(masked), []string{passwordSummary}},
+		"no password, nothing":           {s(cloudConfig), s(cloudConfig), s(cloudConfig), nil},
+		"unknown planned, nothing":       {types.StringUnknown(), types.StringUnknown(), s(masked), nil},
+		"masked plus real change warns":  {s(strings.Replace(masked, "hi", "bye", 1)), s(strings.Replace(masked, "hi", "bye", 1)), s(masked), []string{maskedReimageSummary}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			d := ReimageDiagnostics(tc.config, tc.planned, tc.prior)
+			if d.HasError() {
+				t.Errorf("ReimageDiagnostics returned an error: %v", d)
+			}
+			got := summaries(t, d, tc.config.ValueString(), Normalize(tc.config.ValueString()))
+			if strings.Join(got, "|") != strings.Join(tc.want, "|") {
+				t.Errorf("diagnostics = %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
+func TestSentDiagnostics(t *testing.T) {
+	t.Parallel()
+	for name, tc := range map[string]struct {
+		sent    types.String
+		wantErr bool
+	}{
+		"masked":        {types.StringValue("passwd: ******\n"), true},
+		"base64 masked": {types.StringValue(b64("password: ******\n")), true},
+		"real password": {types.StringValue("passwd: s3cret\n"), false},
+		"null":          {types.StringNull(), false},
+		"unknown":       {types.StringUnknown(), false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			if got := SentDiagnostics(tc.sent).HasError(); got != tc.wantErr {
+				t.Errorf("error = %v, want %v", got, tc.wantErr)
 			}
 		})
 	}

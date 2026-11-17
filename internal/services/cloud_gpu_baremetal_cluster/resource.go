@@ -176,6 +176,15 @@ func (r *CloudGPUBaremetalClusterResource) Update(ctx context.Context, req resou
 		return
 	}
 
+	// A re-image sends the planned user_data; ModifyPlan only warns about a
+	// masked one, since core may replace the cluster instead.
+	if rebuild == rebuildYes {
+		resp.Diagnostics.Append(userdata.SentDiagnostics(planned.userData)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
 	stateHasChanged := false
 
 	// Check if name or tags have changed.
@@ -524,9 +533,11 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 	// value, which is the masked one when it was kept from state. On a replace
 	// core plans Create again from the original configuration (without
 	// ignore_changes) and no prior state, and that plan checks what gets sent.
-	// An unknown trigger is checked by the plan core makes at apply time, with
-	// known values, before Update runs.
+	// A re-image only warns here (core may still replace the cluster, which
+	// this plan cannot see); Update checks the value it sends before any
+	// request, which also covers a trigger unknown at plan time.
 	sent := planned.userData
+	reimage := false
 	var priorTriggers rebuildTriggers
 	if !req.State.Raw.IsNull() {
 		priorTriggers = rebuildTriggersOf(ctx, req.State)
@@ -536,9 +547,15 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 			sent = types.StringUnknown()
 		case rebuildsOnApply(planned, priorTriggers) != rebuildYes:
 			sent = types.StringNull()
+		default:
+			reimage = true
 		}
 	}
-	resp.Diagnostics.Append(userdata.PlanDiagnostics(config, planned.userData, prior, sent)...)
+	if reimage {
+		resp.Diagnostics.Append(userdata.ReimageDiagnostics(config, planned.userData, prior)...)
+	} else {
+		resp.Diagnostics.Append(userdata.PlanDiagnostics(config, planned.userData, prior, sent)...)
+	}
 	if req.State.Raw.IsNull() || resp.Diagnostics.HasError() {
 		return
 	}

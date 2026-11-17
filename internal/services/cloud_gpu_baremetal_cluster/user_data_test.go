@@ -79,11 +79,12 @@ func TestModifyPlanUserDataGuard(t *testing.T) {
 		wantError, wantRebuild bool
 		wantPasswordWarning    bool
 		wantKept               bool
+		wantMaskedReimage      bool
 	}{
 		"masked-only change kept, warns":       {config: udReal, planned: udMasked, prior: udMasked, wantKept: true},
 		"old-provider import state kept":       {config: udReal, planned: b64(udMasked), prior: b64(udMasked), wantKept: true},
 		"ignore_changes keeps it quiet":        {config: udMasked, planned: udMasked, prior: udMasked},
-		"masked plus real edit errors":         {config: strings.Replace(udMasked, "hi", "bye", 1), planned: strings.Replace(udMasked, "hi", "bye", 1), prior: udMasked, wantError: true},
+		"masked plus real edit warns":          {config: strings.Replace(udMasked, "hi", "bye", 1), planned: strings.Replace(udMasked, "hi", "bye", 1), prior: udMasked, wantRebuild: true, wantMaskedReimage: true},
 		"other lines differ re-images":         {config: strings.Replace(udReal, "hi", "bye", 1), planned: strings.Replace(udReal, "hi", "bye", 1), prior: udMasked, wantRebuild: true, wantPasswordWarning: true},
 		"create with password warns":           {config: udReal, planned: udReal, create: true, wantPasswordWarning: true},
 		"no-op plan with password still warns": {config: udReal, planned: udReal, prior: udReal, wantPasswordWarning: true},
@@ -109,6 +110,9 @@ func TestModifyPlanUserDataGuard(t *testing.T) {
 			}
 			if strings.Contains(got, rebuildWarningSummary) != tc.wantRebuild {
 				t.Errorf("re-image warning = %v, want %v: %s", !tc.wantRebuild, tc.wantRebuild, got)
+			}
+			if strings.Contains(got, "this apply re-images with them") != tc.wantMaskedReimage {
+				t.Errorf("masked re-image warning = %v, want %v: %s", !tc.wantMaskedReimage, tc.wantMaskedReimage, got)
 			}
 			if strings.Contains(got, "has a password the API masks") != tc.wantPasswordWarning {
 				t.Errorf("password warning = %v, want %v: %s", !tc.wantPasswordWarning, tc.wantPasswordWarning, got)
@@ -136,10 +140,11 @@ func TestModifyPlanReplacementSkipsUserDataGuard(t *testing.T) {
 }
 
 // TestModifyPlanUserDataResent: a re-image for another reason sends the
-// planned value, and errors when it holds API-masked lines (as ignore_changes
-// hands it over, or as kept from state on a masked-only difference). A replace
-// is checked by the create plan core makes next from the original
-// configuration, so this plan does not error on it.
+// planned value, and warns when it holds API-masked lines (as ignore_changes
+// hands it over, or as kept from state on a masked-only difference): core may
+// still replace the cluster, which this plan cannot see, and Update rejects an
+// in-place re-image. A replace is checked by the create plan core makes next
+// from the original configuration, so this plan does not error on it.
 func TestModifyPlanUserDataResent(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
@@ -154,19 +159,19 @@ func TestModifyPlanUserDataResent(t *testing.T) {
 	state := cluster("f", "img-a", udMasked)
 	for name, tc := range map[string]struct {
 		flavor, image, config, planned string
-		wantError                      string
+		wantWarning                    string
 	}{
 		"replace, masked-only":     {"f2", "img-a", udReal, udMasked, ""},
 		"replace, ignore_changes":  {"f2", "img-a", udMasked, udMasked, ""},
-		"re-image, masked-only":    {"f", "img-b", udReal, udMasked, "holds values the API hid"},
-		"re-image, ignore_changes": {"f", "img-b", udMasked, udMasked, "holds values the API hid"},
+		"re-image, masked-only":    {"f", "img-b", udReal, udMasked, "this apply re-images with them"},
+		"re-image, ignore_changes": {"f", "img-b", udMasked, udMasked, "this apply re-images with them"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			resp := modifyPlan(ctx, cluster(tc.flavor, tc.image, tc.planned), state, cluster(tc.flavor, tc.image, tc.config))
 			got := strings.Join(summariesOf(t, resp.Diagnostics), "|")
-			if resp.Diagnostics.HasError() != (tc.wantError != "") || !strings.Contains(got, tc.wantError) {
-				t.Errorf("diagnostics = %s, want error %q", got, tc.wantError)
+			if resp.Diagnostics.HasError() || !strings.Contains(got, tc.wantWarning) {
+				t.Errorf("diagnostics = %s, want warning %q and no error", got, tc.wantWarning)
 			}
 		})
 	}
@@ -297,5 +302,44 @@ func TestImportStateStoresPlainUserData(t *testing.T) {
 	resp.Diagnostics.Append(resp.State.GetAttribute(ctx, path.Root("servers_settings").AtName("user_data"), &got)...)
 	if got.ValueString() != udMasked {
 		t.Errorf("state user_data = %q, want the plain GET text %q", got.ValueString(), udMasked)
+	}
+}
+
+// TestUpdateReimageWithMaskedUserDataStops: ModifyPlan only warns about a
+// re-image that would send API-masked user_data (core may replace the cluster
+// instead), so Update must stop before any request, including the rename.
+func TestUpdateReimageWithMaskedUserDataStops(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	res, seen, _ := newStubbedResource(t, func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = io.WriteString(w, clusterResponse("c2", udMasked))
+	})
+	sch := ResourceSchema(ctx)
+	cluster := func(name, image string) tftypes.Value {
+		return rawObjectWith(ctx, t, map[string]tftypes.Value{
+			"id": str("cluster-1"), "name": str(name), "flavor": str("f"), "image_id": str(image),
+			"project_id": num(1), "region_id": num(2), "servers_count": num(1),
+			"servers_settings": serversSettingsWith(ctx, t, map[string]tftypes.Value{"user_data": str(udMasked)},
+				map[string]tftypes.Value{"ssh_key_name": str("k1")}),
+		})
+	}
+	state := cluster("c", "img-a")
+	for name, plan := range map[string]tftypes.Value{
+		"re-image":          cluster("c", "img-b"),
+		"rename + re-image": cluster("c2", "img-b"),
+	} {
+		resp := &resource.UpdateResponse{State: tfsdk.State{Raw: state, Schema: sch}}
+		res.Update(ctx, resource.UpdateRequest{
+			Plan:  tfsdk.Plan{Raw: plan, Schema: sch},
+			State: tfsdk.State{Raw: state, Schema: sch},
+		}, resp)
+		got := strings.Join(summariesOf(t, resp.Diagnostics), "|")
+		if !resp.Diagnostics.HasError() || !strings.Contains(got, "holds values the API hid") {
+			t.Errorf("%s: diagnostics = %s, want the masked-send error", name, got)
+		}
+		if len(*seen) != 0 {
+			t.Errorf("%s: Update made requests %v, want none", name, *seen)
+		}
 	}
 }

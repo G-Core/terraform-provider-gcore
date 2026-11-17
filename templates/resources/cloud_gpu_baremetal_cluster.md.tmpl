@@ -107,8 +107,10 @@ values on purpose, change another part of `user_data`.
 While state holds the masked text, a re-image for another reason (an `image_id` or `ssh_key_name`
 change) sends the planned `user_data`, which is that masked text when the configuration differs
 from it only in the hidden lines, or under `lifecycle { ignore_changes = [servers_settings.user_data] }`.
-If the value sent still has a `******` password, the plan fails rather than set that as the
-password: put the real `user_data` in the configuration without `ignore_changes` for that apply,
+If the value sent still has a `******` password, the plan warns and the apply stops before any
+request rather than set that as the password. A `terraform plan -replace` or `replace_triggered_by`
+on the cluster is not affected: the new cluster gets the configured `user_data`. To re-image, put
+the real `user_data` in the configuration without `ignore_changes` for that apply,
 and change another part of it so the configured value is planned and sent. Removing the password
 lines instead re-images the servers without those passwords. A replacement sends the configured
 `user_data` to the new cluster, also under `ignore_changes`, and fails only when the configured
