@@ -14,7 +14,7 @@ type CDNRuleTemplateModel struct {
 	RuleType               types.Int64                                           `tfsdk:"rule_type" json:"ruleType,required"`
 	Name                   types.String                                          `tfsdk:"name" json:"name,optional"`
 	OverrideOriginProtocol types.String                                          `tfsdk:"override_origin_protocol" json:"overrideOriginProtocol,optional"`
-	Weight                 types.Int64                                           `tfsdk:"weight" json:"weight,optional"`
+	Weight                 types.Int64                                           `tfsdk:"weight" json:"weight,computed_optional"`
 	Options                customfield.NestedObject[CDNRuleTemplateOptionsModel] `tfsdk:"options" json:"options,computed_optional"`
 	Client                 types.Int64                                           `tfsdk:"client" json:"client,computed"`
 	Default                types.Bool                                            `tfsdk:"default" json:"default,computed"`

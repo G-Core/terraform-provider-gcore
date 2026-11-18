@@ -6,14 +6,18 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -58,23 +62,27 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"weight": schema.Int64Attribute{
-				Description: "Rule execution order: from lowest (1) to highest.\n\nIf requested URI matches multiple rules, the one higher in the order of the rules will be applied.",
-				Optional:    true,
+				Description:   "Rule execution order: from lowest (1) to highest.\n\nIf requested URI matches multiple rules, the one higher in the order of the rules will be applied.",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.Int64{planmodifiers.Int64UseStateForUnknownInclNull()},
 				Validators: []validator.Int64{
 					int64validator.Between(1, 2147483647),
 				},
 			},
 			"options": schema.SingleNestedAttribute{
-				Description: "List of options that can be configured for the rule.\n\nIn case of `null` value the option is not added to the rule.\nOption inherits its value from the CDN resource settings.",
-				Computed:    true,
-				Optional:    true,
-				CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsModel](ctx),
+				Description:   "List of options that can be configured for the rule.\n\nIn case of `null` value the option is not added to the rule.\nOption inherits its value from the CDN resource settings.",
+				Computed:      true,
+				Optional:      true,
+				CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsModel](ctx),
+				PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 				Attributes: map[string]schema.Attribute{
 					"allowed_http_methods": schema.SingleNestedAttribute{
-						Description: "HTTP methods allowed for content requests from the CDN.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsAllowedHTTPMethodsModel](ctx),
+						Description:   "HTTP methods allowed for content requests from the CDN.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsAllowedHTTPMethodsModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -88,10 +96,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"brotli_compression": schema.SingleNestedAttribute{
-						Description: "Compresses content with Brotli on the CDN side. CDN servers will request only uncompressed content from the origin.\n\nNotes:\n\n1. CDN only supports \"Brotli compression\" when the \"origin shielding\" feature is activated.\n2. If a precache server is not active for a CDN resource, no compression occurs, even if the option is enabled.\n3. `brotli_compression` is not supported with `fetch_compressed` or `slice` options enabled.\n4. `fetch_compressed` option in CDN resource settings overrides `brotli_compression` in rules. If you enabled `fetch_compressed` in CDN resource and want to enable `brotli_compression` in a rule, you must specify `fetch_compressed:false` in the rule.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsBrotliCompressionModel](ctx),
+						Description:   "Compresses content with Brotli on the CDN side. CDN servers will request only uncompressed content from the origin.\n\nNotes:\n\n1. CDN only supports \"Brotli compression\" when the \"origin shielding\" feature is activated.\n2. If a precache server is not active for a CDN resource, no compression occurs, even if the option is enabled.\n3. `brotli_compression` is not supported with `fetch_compressed` or `slice` options enabled.\n4. `fetch_compressed` option in CDN resource settings overrides `brotli_compression` in rules. If you enabled `fetch_compressed` in CDN resource and want to enable `brotli_compression` in a rule, you must specify `fetch_compressed:false` in the rule.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsBrotliCompressionModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -106,10 +115,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"browser_cache_settings": schema.SingleNestedAttribute{
-						Description: "Cache expiration time for users browsers in seconds.\n\nCache expiration time is applied to the following response codes: 200, 201, 204, 206, 301, 302, 303, 304, 307, 308.\n\nResponses with other codes will not be cached.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsBrowserCacheSettingsModel](ctx),
+						Description:   "Cache expiration time for users browsers in seconds.\n\nCache expiration time is applied to the following response codes: 200, 201, 204, 206, 301, 302, 303, 304, 307, 308.\n\nResponses with other codes will not be cached.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsBrowserCacheSettingsModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -127,6 +137,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Optional:           true,
 						DeprecationMessage: "This attribute is deprecated.",
 						CustomType:         customfield.NewNestedObjectType[CDNRuleTemplateOptionsCacheHTTPHeadersModel](ctx),
+						PlanModifiers:      []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -139,10 +150,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"cors": schema.SingleNestedAttribute{
-						Description: "Enables or disables CORS (Cross-Origin Resource Sharing) header support.\n\nCORS header support allows the CDN to add the Access-Control-Allow-Origin header to a response to a browser.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsCorsModel](ctx),
+						Description:   "Enables or disables CORS (Cross-Origin Resource Sharing) header support.\n\nCORS header support allows the CDN to add the Access-Control-Allow-Origin header to a response to a browser.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsCorsModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -163,10 +175,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"country_acl": schema.SingleNestedAttribute{
-						Description: "Enables control access to content for specified countries.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsCountryACLModel](ctx),
+						Description:   "Enables control access to content for specified countries.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsCountryACLModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -193,6 +206,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Optional:           true,
 						DeprecationMessage: "This attribute is deprecated.",
 						CustomType:         customfield.NewNestedObjectType[CDNRuleTemplateOptionsDisableCacheModel](ctx),
+						PlanModifiers:      []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -205,10 +219,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"disable_proxy_force_ranges": schema.SingleNestedAttribute{
-						Description: "Allows 206 responses regardless of the settings of an origin source.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsDisableProxyForceRangesModel](ctx),
+						Description:   "Allows 206 responses regardless of the settings of an origin source.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsDisableProxyForceRangesModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -221,21 +236,23 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"edge_cache_settings": schema.SingleNestedAttribute{
-						Description: "Cache expiration time for CDN servers.\n\n`value` and `default` fields cannot be used simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsEdgeCacheSettingsModel](ctx),
+						Description:   "Cache expiration time for CDN servers.\n\n`value` and `default` fields cannot be used simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsEdgeCacheSettingsModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
 								Required:    true,
 							},
 							"custom_values": schema.MapAttribute{
-								Description: "A MAP object representing the caching time in seconds for a response with a specific response code.\n\nThese settings have a higher priority than the `value` field.\n\n- Use `any` key to specify caching time for all response codes.\n- Use `0s` value to disable caching for a specific response code.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewMapType[types.String](ctx),
-								ElementType: types.StringType,
+								Description:   "A MAP object representing the caching time in seconds for a response with a specific response code.\n\nThese settings have a higher priority than the `value` field.\n\n- Use `any` key to specify caching time for all response codes.\n- Use `0s` value to disable caching for a specific response code.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewMapType[types.String](ctx),
+								PlanModifiers: []planmodifier.Map{mapplanmodifier.UseStateForUnknown()},
+								ElementType:   types.StringType,
 							},
 							"default": schema.StringAttribute{
 								Description: "Enables content caching according to the origin cache settings.\n\nThe value is applied to the following response codes 200, 201, 204, 206, 301, 302, 303, 304, 307, 308, if an origin server does not have caching HTTP headers.\n\nResponses with other codes will not be cached.\n\nThe maximum duration is any equivalent to `1y`.",
@@ -248,20 +265,22 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"fastedge": schema.SingleNestedAttribute{
-						Description: "Allows to configure FastEdge app to be called on different request/response phases.\n\nNote: At least one of `on_request_headers`, `on_request_headers_after_cache`, `on_request_body`, `on_response_headers`, or `on_response_body` must be specified.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeModel](ctx),
+						Description:   "Allows to configure FastEdge app to be called on different request/response phases.\n\nNote: At least one of `on_request_headers`, `on_request_headers_after_cache`, `on_request_body`, `on_response_headers`, or `on_response_body` must be specified.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
 								Required:    true,
 							},
 							"on_request_body": schema.SingleNestedAttribute{
-								Description: "Allows to configure FastEdge application that will be called to handle request body as soon as CDN receives incoming HTTP request.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnRequestBodyModel](ctx),
+								Description:   "Allows to configure FastEdge application that will be called to handle request body as soon as CDN receives incoming HTTP request.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnRequestBodyModel](ctx),
+								PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 								Attributes: map[string]schema.Attribute{
 									"app_id": schema.StringAttribute{
 										Description: "The ID of the application in FastEdge.",
@@ -294,10 +313,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 							"on_request_headers": schema.SingleNestedAttribute{
-								Description: "Allows to configure FastEdge application that will be called to handle request headers as soon as CDN receives incoming HTTP request, **before cache**.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnRequestHeadersModel](ctx),
+								Description:   "Allows to configure FastEdge application that will be called to handle request headers as soon as CDN receives incoming HTTP request, **before cache**.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnRequestHeadersModel](ctx),
+								PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 								Attributes: map[string]schema.Attribute{
 									"app_id": schema.StringAttribute{
 										Description: "The ID of the application in FastEdge.",
@@ -330,10 +350,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 							"on_request_headers_after_cache": schema.SingleNestedAttribute{
-								Description: "Allows to configure FastEdge application that will be called to handle request headers as soon as CDN receives incoming HTTP request, **after cache**.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnRequestHeadersAfterCacheModel](ctx),
+								Description:   "Allows to configure FastEdge application that will be called to handle request headers as soon as CDN receives incoming HTTP request, **after cache**.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnRequestHeadersAfterCacheModel](ctx),
+								PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 								Attributes: map[string]schema.Attribute{
 									"app_id": schema.StringAttribute{
 										Description: "The ID of the application in FastEdge.",
@@ -366,10 +387,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 							"on_response_body": schema.SingleNestedAttribute{
-								Description: "Allows to configure FastEdge application that will be called to handle response body before CDN sends the HTTP response.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnResponseBodyModel](ctx),
+								Description:   "Allows to configure FastEdge application that will be called to handle response body before CDN sends the HTTP response.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnResponseBodyModel](ctx),
+								PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 								Attributes: map[string]schema.Attribute{
 									"app_id": schema.StringAttribute{
 										Description: "The ID of the application in FastEdge.",
@@ -402,10 +424,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 							"on_response_headers": schema.SingleNestedAttribute{
-								Description: "Allows to configure FastEdge application that will be called to handle response headers before CDN sends the HTTP response.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnResponseHeadersModel](ctx),
+								Description:   "Allows to configure FastEdge application that will be called to handle response headers before CDN sends the HTTP response.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeOnResponseHeadersModel](ctx),
+								PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 								Attributes: map[string]schema.Attribute{
 									"app_id": schema.StringAttribute{
 										Description: "The ID of the application in FastEdge.",
@@ -440,10 +463,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"fetch_compressed": schema.SingleNestedAttribute{
-						Description: "Makes the CDN request compressed content from the origin.\n\nThe origin server should support compression. CDN servers will not decompress your content even if a user browser does not accept compression.\n\nNotes:\n\n1. `fetch_compressed` is not supported with `gzipON` or `brotli_compression` or `slice` options enabled.\n2. `fetch_compressed` overrides `gzipON` and `brotli_compression` in rule. If you enable it in CDN resource and want to use `gzipON` and `brotli_compression` in a rule, you have to specify `\"fetch_compressed\": false` in the rule.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFetchCompressedModel](ctx),
+						Description:   "Makes the CDN request compressed content from the origin.\n\nThe origin server should support compression. CDN servers will not decompress your content even if a user browser does not accept compression.\n\nNotes:\n\n1. `fetch_compressed` is not supported with `gzipON` or `brotli_compression` or `slice` options enabled.\n2. `fetch_compressed` overrides `gzipON` and `brotli_compression` in rule. If you enable it in CDN resource and want to use `gzipON` and `brotli_compression` in a rule, you have to specify `\"fetch_compressed\": false` in the rule.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFetchCompressedModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -456,10 +480,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"follow_origin_redirect": schema.SingleNestedAttribute{
-						Description: "Enables redirection from origin.\nIf the origin server returns a redirect, the option allows the CDN to pull the requested content from the origin server that was returned in the redirect.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsFollowOriginRedirectModel](ctx),
+						Description:   "Enables redirection from origin.\nIf the origin server returns a redirect, the option allows the CDN to pull the requested content from the origin server that was returned in the redirect.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFollowOriginRedirectModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"codes": schema.SetAttribute{
 								Description: "Redirect status code that the origin server returns.\n\nTo serve up to date content to end users, you will need to purge the cache after managing the option.",
@@ -474,10 +499,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"force_return": schema.SingleNestedAttribute{
-						Description: "Applies custom HTTP response codes for CDN content.\n\nThe following codes are reserved by our system and cannot be specified in this option: 408, 444, 477, 494, 495, 496, 497, 499.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsForceReturnModel](ctx),
+						Description:   "Applies custom HTTP response codes for CDN content.\n\nThe following codes are reserved by our system and cannot be specified in this option: 408, 444, 477, 494, 495, 496, 497, 499.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsForceReturnModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"body": schema.StringAttribute{
 								Description: "URL for redirection or text.",
@@ -495,10 +521,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Required:    true,
 							},
 							"time_interval": schema.SingleNestedAttribute{
-								Description: "Controls the time at which a custom HTTP response code should be applied. By default, a custom HTTP response code is applied at any time.",
-								Computed:    true,
-								Optional:    true,
-								CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsForceReturnTimeIntervalModel](ctx),
+								Description:   "Controls the time at which a custom HTTP response code should be applied. By default, a custom HTTP response code is applied at any time.",
+								Computed:      true,
+								Optional:      true,
+								CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsForceReturnTimeIntervalModel](ctx),
+								PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 								Attributes: map[string]schema.Attribute{
 									"end_time": schema.StringAttribute{
 										Description: "Time until which a custom HTTP response code should be applied. Indicated in 24-hour format.",
@@ -519,10 +546,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"forward_host_header": schema.SingleNestedAttribute{
-						Description: "Forwards the Host header from a end-user request to an origin server.\n\n`hostHeader` and `forward_host_header` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsForwardHostHeaderModel](ctx),
+						Description:   "Forwards the Host header from a end-user request to an origin server.\n\n`hostHeader` and `forward_host_header` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsForwardHostHeaderModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -535,10 +563,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"gzip_on": schema.SingleNestedAttribute{
-						Description: "Compresses content with gzip on the CDN end. CDN servers will request only uncompressed content from the origin.\n\nNotes:\n\n1. Compression with gzip is not supported with `fetch_compressed` or `slice` options enabled.\n2. `fetch_compressed` option in CDN resource settings overrides `gzipON` in rules. If you enable `fetch_compressed` in CDN resource and want to enable `gzipON` in rules, you need to specify `\"fetch_compressed\":false` for rules.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsGzipOnModel](ctx),
+						Description:   "Compresses content with gzip on the CDN end. CDN servers will request only uncompressed content from the origin.\n\nNotes:\n\n1. Compression with gzip is not supported with `fetch_compressed` or `slice` options enabled.\n2. `fetch_compressed` option in CDN resource settings overrides `gzipON` in rules. If you enable `fetch_compressed` in CDN resource and want to enable `gzipON` in rules, you need to specify `\"fetch_compressed\":false` for rules.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsGzipOnModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -551,10 +580,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"host_header": schema.SingleNestedAttribute{
-						Description: "Sets the Host header that CDN servers use when request content from an origin server.\nYour server must be able to process requests with the chosen header.\n\nIf the option is `null`, the Host Header value is equal to first CNAME.\n\n`hostHeader` and `forward_host_header` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsHostHeaderModel](ctx),
+						Description:   "Sets the Host header that CDN servers use when request content from an origin server.\nYour server must be able to process requests with the chosen header.\n\nIf the option is `null`, the Host Header value is equal to first CNAME.\n\n`hostHeader` and `forward_host_header` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsHostHeaderModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -567,10 +597,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"ignore_cookie": schema.SingleNestedAttribute{
-						Description: "Defines whether the files with the Set-Cookies header are cached as one file or as different ones.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsIgnoreCookieModel](ctx),
+						Description:   "Defines whether the files with the Set-Cookies header are cached as one file or as different ones.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsIgnoreCookieModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -583,10 +614,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"ignore_query_string": schema.SingleNestedAttribute{
-						Description: "How a file with different query strings is cached: either as one object (option is enabled) or as different objects (option is disabled.)\n\n`ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsIgnoreQueryStringModel](ctx),
+						Description:   "How a file with different query strings is cached: either as one object (option is enabled) or as different objects (option is disabled.)\n\n`ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsIgnoreQueryStringModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -599,10 +631,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"image_stack": schema.SingleNestedAttribute{
-						Description: "Transforms JPG and PNG images (for example, resize or crop) and automatically converts them to WebP or AVIF format.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsImageStackModel](ctx),
+						Description:   "Transforms JPG and PNG images (for example, resize or crop) and automatically converts them to WebP or AVIF format.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsImageStackModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -638,10 +671,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"ip_address_acl": schema.SingleNestedAttribute{
-						Description: "Controls access to the CDN resource content for specific IP addresses.\n\nIf you want to use IPs from our CDN servers IP list for IP ACL configuration, you have to independently monitor their relevance.\n\nWe recommend you use a script for automatically update IP ACL. [Read more.](/docs/api-reference/cdn/ip-addresses-list/get-cdn-servers-ip-addresses)",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsIPAddressACLModel](ctx),
+						Description:   "Controls access to the CDN resource content for specific IP addresses.\n\nIf you want to use IPs from our CDN servers IP list for IP ACL configuration, you have to independently monitor their relevance.\n\nWe recommend you use a script for automatically update IP ACL. [Read more.](/docs/api-reference/cdn/ip-addresses-list/get-cdn-servers-ip-addresses)",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsIPAddressACLModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -663,10 +697,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"limit_bandwidth": schema.SingleNestedAttribute{
-						Description: "Allows to control the download speed per connection.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsLimitBandwidthModel](ctx),
+						Description:   "Allows to control the download speed per connection.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsLimitBandwidthModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -696,10 +731,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"proxy_cache_key": schema.SingleNestedAttribute{
-						Description: "Allows you to modify your cache key. If omitted, the default value is `$request_uri`.\n\nCombine the specified variables to create a key for caching.\n- **$`http_x_cdn_real_host`** — the original `Host` header sent by the client. Useful for splitting cache across multiple aliases served by a single CDN resource.\n- **$`request_uri`** — the full original request URI including the query string (e.g., `/path?id=1`).\n- **$scheme** — the request scheme, either `http` or `https`.\n- **$uri** — the normalized request URI without the query string (e.g., `/path`).\n\n**Warning**: Enabling and changing this option can invalidate your current cache and affect the cache hit ratio. Furthermore, the \"Purge by pattern\" option will not work.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyCacheKeyModel](ctx),
+						Description:   "Allows you to modify your cache key. If omitted, the default value is `$request_uri`.\n\nCombine the specified variables to create a key for caching.\n- **$`http_x_cdn_real_host`** — the original `Host` header sent by the client. Useful for splitting cache across multiple aliases served by a single CDN resource.\n- **$`request_uri`** — the full original request URI including the query string (e.g., `/path?id=1`).\n- **$scheme** — the request scheme, either `http` or `https`.\n- **$uri** — the normalized request URI without the query string (e.g., `/path`).\n\n**Warning**: Enabling and changing this option can invalidate your current cache and affect the cache hit ratio. Furthermore, the \"Purge by pattern\" option will not work.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyCacheKeyModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -712,10 +748,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"proxy_cache_methods_set": schema.SingleNestedAttribute{
-						Description: "Caching for POST requests along with default GET and HEAD.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyCacheMethodsSetModel](ctx),
+						Description:   "Caching for POST requests along with default GET and HEAD.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyCacheMethodsSetModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -728,10 +765,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"proxy_connect_timeout": schema.SingleNestedAttribute{
-						Description: "The time limit for establishing a connection with the origin.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyConnectTimeoutModel](ctx),
+						Description:   "The time limit for establishing a connection with the origin.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyConnectTimeoutModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -744,10 +782,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"proxy_read_timeout": schema.SingleNestedAttribute{
-						Description: "The time limit for receiving a partial response from the origin.\nIf no response is received within this time, the connection will be closed.\n\nWhen the option is not set, the timeout is 30 seconds.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyReadTimeoutModel](ctx),
+						Description:   "The time limit for receiving a partial response from the origin.\nIf no response is received within this time, the connection will be closed.\n\nWhen the option is not set, the timeout is 30 seconds.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsProxyReadTimeoutModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -760,10 +799,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"query_params_blacklist": schema.SingleNestedAttribute{
-						Description: "Files with the specified query parameters are cached as one object, files with other parameters are cached as different objects.\n\n`ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsQueryParamsBlacklistModel](ctx),
+						Description:   "Files with the specified query parameters are cached as one object, files with other parameters are cached as different objects.\n\n`ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsQueryParamsBlacklistModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -778,10 +818,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"query_params_whitelist": schema.SingleNestedAttribute{
-						Description: "Files with the specified query parameters are cached as different objects, files with other parameters are cached as one object.\n\n`ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsQueryParamsWhitelistModel](ctx),
+						Description:   "Files with the specified query parameters are cached as different objects, files with other parameters are cached as one object.\n\n`ignoreQueryString`, `query_params_whitelist` and `query_params_blacklist` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsQueryParamsWhitelistModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -796,10 +837,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"query_string_forwarding": schema.SingleNestedAttribute{
-						Description: "The Query String Forwarding feature allows for the seamless transfer of parameters embedded in playlist files to the corresponding media chunk files.\nThis functionality ensures that specific attributes, such as authentication tokens or tracking information, are consistently passed along from the playlist manifest to the individual media segments.\nThis is particularly useful for maintaining continuity in security, analytics, and any other parameter-based operations across the entire media delivery workflow.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsQueryStringForwardingModel](ctx),
+						Description:   "The Query String Forwarding feature allows for the seamless transfer of parameters embedded in playlist files to the corresponding media chunk files.\nThis functionality ensures that specific attributes, such as authentication tokens or tracking information, are consistently passed along from the playlist manifest to the individual media segments.\nThis is particularly useful for maintaining continuity in security, analytics, and any other parameter-based operations across the entire media delivery workflow.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsQueryStringForwardingModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -832,10 +874,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"redirect_http_to_https": schema.SingleNestedAttribute{
-						Description: "Enables redirect from HTTP to HTTPS.\n\n`redirect_http_to_https` and `redirect_https_to_http` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsRedirectHTTPToHTTPSModel](ctx),
+						Description:   "Enables redirect from HTTP to HTTPS.\n\n`redirect_http_to_https` and `redirect_https_to_http` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsRedirectHTTPToHTTPSModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -848,10 +891,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"redirect_https_to_http": schema.SingleNestedAttribute{
-						Description: "Enables redirect from HTTPS to HTTP.\n\n`redirect_http_to_https` and `redirect_https_to_http` options cannot be enabled simultaneously.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsRedirectHTTPSToHTTPModel](ctx),
+						Description:   "Enables redirect from HTTPS to HTTP.\n\n`redirect_http_to_https` and `redirect_https_to_http` options cannot be enabled simultaneously.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsRedirectHTTPSToHTTPModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -864,10 +908,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"referrer_acl": schema.SingleNestedAttribute{
-						Description: "Controls access to the CDN resource content for specified domain names.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsReferrerACLModel](ctx),
+						Description:   "Controls access to the CDN resource content for specified domain names.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsReferrerACLModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -889,10 +934,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"response_headers_hiding_policy": schema.SingleNestedAttribute{
-						Description: "Hides HTTP headers from an origin server in the CDN response.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsResponseHeadersHidingPolicyModel](ctx),
+						Description:   "Hides HTTP headers from an origin server in the CDN response.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsResponseHeadersHidingPolicyModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
+						Validators: []validator.Object{
+							// The API requires excepted, but it is computed here
+							// because the API extends the set.
+							objectvalidator.AlsoRequires(path.MatchRelative().AtName("excepted")),
+						},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -904,6 +955,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Optional:    true,
 								CustomType:  customfield.NewSetType[types.String](ctx),
 								ElementType: types.StringType,
+								PlanModifiers: []planmodifier.Set{
+									planmodifiers.SetUseStateForUnknownInclNull(),
+									planmodifiers.SetSuppressServerAdditionsIgnoreCase("connection", "content-length", "content-type", "date", "server").UnlessSiblingChanges("mode"),
+								},
 							},
 							"mode": schema.StringAttribute{
 								Description: "How HTTP headers are hidden from the response.\n\nPossible values:\n- **show** - Hide only HTTP headers listed in the `excepted` field.\n- **hide** - Hide all HTTP headers except headers listed in the \"excepted\" field.\nAvailable values: \"hide\", \"show\".",
@@ -915,10 +970,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"rewrite": schema.SingleNestedAttribute{
-						Description: "Changes and redirects requests from the CDN to the origin. It operates according to the [Nginx](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#rewrite) configuration.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsRewriteModel](ctx),
+						Description:   "Changes and redirects requests from the CDN to the origin. It operates according to the [Nginx](https://nginx.org/en/docs/http/ngx_http_rewrite_module.html#rewrite) configuration.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsRewriteModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"body": schema.StringAttribute{
 								Description: "Path for the Rewrite option.\n\nExample:\n- `/(.*) /media/$1`",
@@ -945,10 +1001,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"secure_key": schema.SingleNestedAttribute{
-						Description: "Configures access with tokenized URLs. This makes impossible to access content without a valid (unexpired) token.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsSecureKeyModel](ctx),
+						Description:   "Configures access with tokenized URLs. This makes impossible to access content without a valid (unexpired) token.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsSecureKeyModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -970,10 +1027,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"slice": schema.SingleNestedAttribute{
-						Description: "Requests and caches files larger than 10 MB in parts (no larger than 10 MB per part.) This reduces time to first byte.\n\nThe option is based on the [Slice](https://nginx.org/en/docs/http/ngx_http_slice_module.html) module.\n\nNotes:\n\n1. Origin must support HTTP Range requests.\n2. Not supported with `gzipON`, `brotli_compression` or `fetch_compressed` options enabled.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsSliceModel](ctx),
+						Description:   "Requests and caches files larger than 10 MB in parts (no larger than 10 MB per part.) This reduces time to first byte.\n\nThe option is based on the [Slice](https://nginx.org/en/docs/http/ngx_http_slice_module.html) module.\n\nNotes:\n\n1. Origin must support HTTP Range requests.\n2. Not supported with `gzipON`, `brotli_compression` or `fetch_compressed` options enabled.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsSliceModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -986,10 +1044,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"sni": schema.SingleNestedAttribute{
-						Description: "The hostname that is added to SNI requests from CDN servers to the origin server via HTTPS.\n\nSNI is generally only required if your origin uses shared hosting or does not have a dedicated IP address.\nIf the origin server presents multiple certificates, SNI allows the origin server to know which certificate to use for the connection.\n\nThe option works only if `originProtocol` parameter is `HTTPS` or `MATCH`.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsSniModel](ctx),
+						Description:   "The hostname that is added to SNI requests from CDN servers to the origin server via HTTPS.\n\nSNI is generally only required if your origin uses shared hosting or does not have a dedicated IP address.\nIf the origin server presents multiple certificates, SNI allows the origin server to know which certificate to use for the connection.\n\nThe option works only if `originProtocol` parameter is `HTTPS` or `MATCH`.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsSniModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"custom_hostname": schema.StringAttribute{
 								Description: "Custom SNI hostname.\n\nIt is required if `sni_type` is set to custom.",
@@ -1011,10 +1070,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"stale": schema.SingleNestedAttribute{
-						Description: "Serves stale cached content in case of origin unavailability.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaleModel](ctx),
+						Description:   "Serves stale cached content in case of origin unavailability.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaleModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -1029,10 +1089,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"static_response_headers": schema.SingleNestedAttribute{
-						Description: "Custom HTTP Headers that a CDN server adds to a response.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaticResponseHeadersModel](ctx),
+						Description:   "Custom HTTP Headers that a CDN server adds to a response.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaticResponseHeadersModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -1068,6 +1129,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Optional:           true,
 						DeprecationMessage: "This attribute is deprecated.",
 						CustomType:         customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaticHeadersModel](ctx),
+						PlanModifiers:      []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -1081,10 +1143,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"static_request_headers": schema.SingleNestedAttribute{
-						Description: "Custom HTTP Headers for a CDN server to add to request. Up to fifty custom HTTP Headers can be specified.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaticRequestHeadersModel](ctx),
+						Description:   "Custom HTTP Headers for a CDN server to add to request. Up to fifty custom HTTP Headers can be specified.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsStaticRequestHeadersModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -1098,10 +1161,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"user_agent_acl": schema.SingleNestedAttribute{
-						Description: "Controls access to the content for specified User-Agents.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsUserAgentACLModel](ctx),
+						Description:   "Controls access to the content for specified User-Agents.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsUserAgentACLModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -1123,10 +1187,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"waap": schema.SingleNestedAttribute{
-						Description: "Allows to enable WAAP (Web Application and API Protection).",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsWaapModel](ctx),
+						Description:   "Allows to enable WAAP (Web Application and API Protection).",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsWaapModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
@@ -1139,10 +1204,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"websockets": schema.SingleNestedAttribute{
-						Description: "Enables or disables WebSockets connections to an origin server.",
-						Computed:    true,
-						Optional:    true,
-						CustomType:  customfield.NewNestedObjectType[CDNRuleTemplateOptionsWebsocketsModel](ctx),
+						Description:   "Enables or disables WebSockets connections to an origin server.",
+						Computed:      true,
+						Optional:      true,
+						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsWebsocketsModel](ctx),
+						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",

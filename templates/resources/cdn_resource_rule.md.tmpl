@@ -17,6 +17,30 @@ Create a CDN resource rule that matches a URL pattern and overrides the origin p
 
 {{tffile "examples/resources/gcore_cdn_resource_rule/basic.tf"}}
 
+## Turning options off
+
+Removing an option from `options`, or removing the whole `options` block, does not turn the option off. The rule keeps the option's current setting, and the plan shows no changes. To turn an option off, keep it in the configuration and set `enabled = false`:
+
+```terraform
+resource "gcore_cdn_resource_rule" "example" {
+  resource_id = gcore_cdn_resource.example.id
+  name        = "Images"
+  rule        = "/images/*"
+  rule_type   = 0
+
+  options = {
+    gzip_on = {
+      enabled = false
+      value   = true
+    }
+  }
+}
+```
+
+## Attributes the API fills in
+
+The API sets `active` and `weight` when the configuration leaves them out. Removing either attribute from the configuration does not reset it. The rule keeps the current value, and the plan shows no changes. To change a value, set it in the configuration, for example `active = true`.
+
 {{ .SchemaMarkdown | trimspace }}
 
 {{ if .HasImport }}

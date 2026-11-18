@@ -22,6 +22,7 @@ import (
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cdn_logs_uploader_target"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cdn_origin_group"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cdn_resource_rule"
+	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cdn_rule_template"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cdn_trusted_ca_certificate"
 
 	// Cloud

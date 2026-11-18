@@ -3,12 +3,14 @@ package cdn_resource_rule_test
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
@@ -116,6 +118,254 @@ func TestAccCDNCDNResourceRule_update(t *testing.T) {
 	})
 }
 
+// TestAccCDNCDNResourceRule_options sets a few options and leaves the rest
+// out. An option the config does not set keeps its state value, also after it
+// is removed from the config, so the plan after each apply is empty.
+func TestAccCDNCDNResourceRule_options(t *testing.T) {
+	rName := acctest.RandomName()
+	fixture := setupCDNResource(t)
+
+	const cache = `
+    edge_cache_settings = {
+      enabled = true
+      value   = "1d"
+    }`
+	const cacheOff = `
+    edge_cache_settings = {
+      enabled = false
+      value   = "1d"
+    }`
+	cacheValue := statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+		tfjsonpath.New("options").AtMapKey("edge_cache_settings").AtMapKey("value"), knownvalue.StringExact("1d"))
+	emptyAfterApply := resource.ConfigPlanChecks{
+		PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config:            testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, cache, ""),
+				ConfigPlanChecks:  emptyAfterApply,
+				ConfigStateChecks: []statecheck.StateCheck{cacheValue},
+			},
+			{
+				Config:           testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, cache, ""),
+				ConfigPlanChecks: emptyAfterApply,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+						tfjsonpath.New("options").AtMapKey("gzip_on").AtMapKey("value"), knownvalue.Bool(false)),
+					cacheValue,
+				},
+			},
+			{
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, "", ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{cacheValue},
+			},
+			{
+				// Turning an option off needs enabled = false in the config.
+				Config:           testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, cacheOff, ""),
+				ConfigPlanChecks: emptyAfterApply,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+						tfjsonpath.New("options").AtMapKey("edge_cache_settings").AtMapKey("enabled"), knownvalue.Bool(false)),
+				},
+			},
+			{
+				// origin_protocol follows override_origin_protocol, so it
+				// must not be planned from state here.
+				Config:           testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, "", `override_origin_protocol = "HTTPS"`),
+				ConfigPlanChecks: emptyAfterApply,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+						tfjsonpath.New("origin_protocol"), knownvalue.StringExact("HTTPS")),
+					cacheValue,
+				},
+			},
+		},
+	})
+}
+
+// TestAccCDNCDNResourceRule_serverExtendedSet sets an option whose set the API
+// changes: in hide mode it adds the headers that cannot be hidden, and it
+// lowercases every name. Neither must show as drift, after the apply or after
+// a later update. Removing a header must still plan an update, and so must
+// a change of mode. The API requires the set, so leaving it out is an error
+// at plan time.
+func TestAccCDNCDNResourceRule_serverExtendedSet(t *testing.T) {
+	rName := acctest.RandomName()
+	fixture := setupCDNResource(t)
+
+	const hiding = `
+    response_headers_hiding_policy = {
+      enabled  = true
+      mode     = "hide"
+      excepted = ["My-Header", "Other-Header"]
+    }`
+	const oneRemoved = `
+    response_headers_hiding_policy = {
+      enabled  = true
+      mode     = "hide"
+      excepted = ["My-Header"]
+    }`
+	const showing = `
+    response_headers_hiding_policy = {
+      enabled  = true
+      mode     = "show"
+      excepted = ["My-Header"]
+    }`
+	const noExcepted = `
+    response_headers_hiding_policy = {
+      enabled = true
+      mode    = "hide"
+    }`
+	emptyAfterApply := resource.ConfigPlanChecks{
+		PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config:      testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, noExcepted, ""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`excepted"\s+must\s+be\s+specified`),
+			},
+			{
+				Config:           testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, hiding, ""),
+				ConfigPlanChecks: emptyAfterApply,
+			},
+			{
+				Config:           testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, hiding, ""),
+				ConfigPlanChecks: emptyAfterApply,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+						tfjsonpath.New("options").AtMapKey("gzip_on").AtMapKey("value"), knownvalue.Bool(false)),
+				},
+			},
+			{
+				// The plan after the apply is only empty if the API dropped
+				// the removed header.
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, oneRemoved, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource_rule.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// In show mode the API rejects the headers it added in hide
+				// mode, so the plan must not keep them.
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, showing, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource_rule.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// Back in hide mode the API adds its headers again.
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, oneRemoved, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource_rule.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+		},
+	})
+}
+
+// TestAccCDNCDNResourceRule_apiDefaults leaves out active and weight, which
+// the API fills in. Their values must be kept from state, so the plan after
+// the apply is empty.
+func TestAccCDNCDNResourceRule_apiDefaults(t *testing.T) {
+	rName := acctest.RandomName()
+	fixture := setupCDNResource(t)
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: fmt.Sprintf(`
+resource "gcore_cdn_resource_rule" "test" {
+  resource_id = %d
+  name        = %q
+  rule        = "/images/*"
+  rule_type   = 0
+  options = {
+    gzip_on = {
+      enabled = true
+      value   = true
+    }
+  }
+}`, fixture.ResourceID, rName),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+						tfjsonpath.New("active"), knownvalue.Bool(true)),
+				},
+			},
+		},
+	})
+}
+
+// TestAccCDNCDNResourceRule_importLiveOptions imports a rule whose options are
+// missing from the config, as when a rule was changed outside Terraform. The
+// import must plan no update and keep the live options.
+func TestAccCDNCDNResourceRule_importLiveOptions(t *testing.T) {
+	rName := acctest.RandomName()
+	fixture := setupCDNResource(t)
+
+	const cache = `
+    edge_cache_settings = {
+      enabled = true
+      value   = "1d"
+    }`
+	options := tfjsonpath.New("options")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, cache, ""),
+			},
+			{
+				// A plannable import fails the step if it plans an update.
+				Config:            testAccCDNCDNResourceRuleConfig(fixture.ResourceID, rName),
+				ResourceName:      "gcore_cdn_resource_rule.test",
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_resource_rule.test", "resource_id", "id"),
+				ImportPlanChecks: resource.ImportPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+							options.AtMapKey("edge_cache_settings").AtMapKey("value"), knownvalue.StringExact("1d")),
+						plancheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+							options.AtMapKey("gzip_on").AtMapKey("value"), knownvalue.Bool(true)),
+					},
+				},
+			},
+		},
+	})
+}
+
 func testAccCDNCDNResourceRuleConfig(resourceID int64, name string) string {
 	return fmt.Sprintf(`
 resource "gcore_cdn_resource_rule" "test" {
@@ -126,4 +376,23 @@ resource "gcore_cdn_resource_rule" "test" {
   active      = false
   weight      = 1
 }`, resourceID, name)
+}
+
+func testAccCDNCDNResourceRuleConfigOptions(resourceID int64, name string, gzip bool, extraOptions, extraAttributes string) string {
+	return fmt.Sprintf(`
+resource "gcore_cdn_resource_rule" "test" {
+  resource_id = %d
+  name        = %q
+  rule        = "/images/*"
+  rule_type   = 0
+  active      = false
+  weight      = 1
+  %s
+  options = {
+    gzip_on = {
+      enabled = true
+      value   = %t
+    }%s
+  }
+}`, resourceID, name, extraAttributes, gzip, extraOptions)
 }

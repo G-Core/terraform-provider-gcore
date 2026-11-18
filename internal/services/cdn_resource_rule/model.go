@@ -14,7 +14,7 @@ type CDNResourceRuleModel struct {
 	Name                   types.String                                          `tfsdk:"name" json:"name,required"`
 	Rule                   types.String                                          `tfsdk:"rule" json:"rule,required"`
 	RuleType               types.Int64                                           `tfsdk:"rule_type" json:"ruleType,required"`
-	Active                 types.Bool                                            `tfsdk:"active" json:"active,optional"`
+	Active                 types.Bool                                            `tfsdk:"active" json:"active,computed_optional"`
 	OriginGroup            types.Int64                                           `tfsdk:"origin_group" json:"originGroup,optional"`
 	OverrideOriginProtocol types.String                                          `tfsdk:"override_origin_protocol" json:"overrideOriginProtocol,optional"`
 	Weight                 types.Int64                                           `tfsdk:"weight" json:"weight,computed_optional"`
