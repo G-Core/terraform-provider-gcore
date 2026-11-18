@@ -242,20 +242,19 @@ func TestPlanImportedMaskedUserData(t *testing.T) {
 		"config without user_data":           {prior: imported, config: spec{"f", "img-a", "k1", ""}, wantNoOp: true, wantUserData: udMasked},
 		"ignore_changes, nothing else":       {prior: imported, config: spec{"f", "img-a", "k1", udMasked}, wantNoOp: true, wantUserData: udMasked},
 		"real edit re-images":                {prior: imported, config: spec{"f", "img-a", "k1", edited}, wantUserData: edited, wantDiag: rebuildWarningSummary},
-		// A re-image for another trigger sends the planned user_data, which
-		// is the masked value kept from state. The plan only warns, since core
-		// may still replace the cluster (-replace, replace_triggered_by); Update
-		// rejects an in-place re-image before any request.
-		"image change, kept masked value warns":   {prior: imported, config: spec{"f", "img-b", "k1", udReal}, wantUserData: udMasked, wantDiag: reimage},
-		"ssh key change, kept masked value warns": {prior: imported, config: spec{"f", "img-a", "k2", b64(udReal)}, wantUserData: udMasked, wantDiag: "is base64-encoded|servers_settings.user_data " + reimage},
+		// A re-image for another trigger leaves user_data out of the request,
+		// so the API keeps its stored (unmasked) value: only the kept-value
+		// and re-image warnings.
+		"image change, kept masked value warns":   {prior: imported, config: spec{"f", "img-b", "k1", udReal}, wantUserData: udMasked, wantDiag: kept + "|" + rebuildWarningSummary},
+		"ssh key change, kept masked value warns": {prior: imported, config: spec{"f", "img-a", "k2", b64(udReal)}, wantUserData: udMasked, wantDiag: "is base64-encoded|servers_settings.user_data: " + kept + "|" + rebuildWarningSummary},
 		// A real edit elsewhere in user_data plans the configured value, so the
 		// re-image sends it.
 		"image change with real edit sends it": {prior: imported, config: spec{"f", "img-b", "k1", edited}, wantUserData: edited, wantDiag: password + "|" + rebuildWarningSummary},
 		// An unknown image is checked again by the apply-time plan; this plan
 		// keeps the masked value and only warns.
 		"unknown image, kept masked value": {prior: imported, config: spec{"f", "", "k1", udReal}, wantUserData: udMasked, wantDiag: kept},
-		"image change, ignore_changes":     {prior: imported, config: spec{"f", "img-b", "k1", udMasked}, wantUserData: udMasked, wantDiag: reimage},
-		"image change, user_data omitted":  {prior: imported, config: spec{"f", "img-b", "k1", ""}, wantUserData: udMasked, wantDiag: reimage},
+		"image change, ignore_changes":     {prior: imported, config: spec{"f", "img-b", "k1", udMasked}, wantUserData: udMasked, wantDiag: rebuildWarningSummary},
+		"image change, user_data omitted":  {prior: imported, config: spec{"f", "img-b", "k1", ""}, wantUserData: udMasked, wantDiag: rebuildWarningSummary},
 		// Replace for another reason: the first call keeps prior quietly, the
 		// create call plans and sends the configured (real) value.
 		"flavor change sends real values": {prior: imported, config: spec{"f2", "img-a", "k1", udReal}, wantReplace: true, wantUserData: udMasked,

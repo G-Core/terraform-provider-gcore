@@ -104,17 +104,15 @@ those lines, the plan keeps the imported value and shows a warning instead of re
 server: changes to those lines are not detected on that cluster. To rebuild with the configured
 values on purpose, change another part of `user_data`.
 
-While state holds the masked text, a re-image for another reason (an `image_id` or `ssh_key_name`
-change) sends the planned `user_data`, which is that masked text when the configuration differs
-from it only in the hidden lines, or under `lifecycle { ignore_changes = [servers_settings.user_data] }`.
-If the value sent still has a `******` password, the plan warns and the apply stops before any
-request rather than set that as the password. A `terraform plan -replace` or `replace_triggered_by`
-on the cluster is not affected: the new cluster gets the configured `user_data`. To re-image, put
-the real `user_data` in the configuration without `ignore_changes` for that apply,
-and change another part of it so the configured value is planned and sent. Removing the password
-lines instead re-images the servers without those passwords. A replacement sends the configured
-`user_data` to the new cluster, also under `ignore_changes`, and fails only when the configured
-value itself has a `******` password.
+A re-image for another reason (an `image_id` or `ssh_key_name` change) sends `user_data` only
+when it changes, so the masked text in state is never sent back: the API re-images with the
+`user_data` it stored at create. This also covers a cluster created with
+`servers_settings.credentials.password_wo`, whose `user_data` the API generates and returns masked.
+A replacement (`terraform plan -replace`, `replace_triggered_by`, or a change that forces one)
+sends the configured `user_data` to the new cluster, also under
+`lifecycle { ignore_changes = [servers_settings.user_data] }`. A plan that would send a value with
+a `******` password, which only happens when the configured value itself has one, fails rather
+than set that as the password.
 
 The provider also warns at plan time when `user_data` has a `passwd:` or `password:` line. Prefer
 SSH keys with `lock_passwd: true`, or `hashed_passwd`, which the API does not mask, so it imports

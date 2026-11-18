@@ -176,9 +176,11 @@ func (r *CloudGPUBaremetalClusterResource) Update(ctx context.Context, req resou
 		return
 	}
 
-	// A re-image sends the planned user_data; ModifyPlan only warns about a
-	// masked one, since core may replace the cluster instead.
-	if rebuild == rebuildYes {
+	// A re-image sends user_data only when it changes (see applyTriggerPayload);
+	// ModifyPlan only warns about a masked one, since core may replace the
+	// cluster instead.
+	userDataChanged := rebuildDecisionFor(planned.userData, prior.userData) == rebuildYes
+	if rebuild == rebuildYes && userDataChanged {
 		resp.Diagnostics.Append(userdata.SentDiagnostics(planned.userData)...)
 		if resp.Diagnostics.HasError() {
 			return
@@ -287,7 +289,7 @@ func (r *CloudGPUBaremetalClusterResource) Update(ctx context.Context, req resou
 		if !data.RegionID.IsNull() {
 			updateParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 		}
-		applyTriggerPayload(&updateParams, planned, imageChanged)
+		applyTriggerPayload(&updateParams, planned, imageChanged, userDataChanged)
 
 		// Patch the cluster template. This only records the new settings; existing
 		// servers keep running with the old ones until they are applied below.
@@ -545,7 +547,8 @@ func (r *CloudGPUBaremetalClusterResource) ModifyPlan(ctx context.Context, req r
 		switch {
 		case replaces:
 			sent = types.StringUnknown()
-		case rebuildsOnApply(planned, priorTriggers) != rebuildYes:
+		case rebuildsOnApply(planned, priorTriggers) != rebuildYes,
+			rebuildDecisionFor(planned.userData, priorTriggers.userData) == rebuildNo:
 			sent = types.StringNull()
 		default:
 			reimage = true

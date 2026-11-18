@@ -690,7 +690,7 @@ func TestApplyTriggerPayloadUsesPlannedValues(t *testing.T) {
 	}
 
 	params := cloud.GPUBaremetalClusterUpdateParams{}
-	applyTriggerPayload(&params, planned, true)
+	applyTriggerPayload(&params, planned, true, true)
 
 	if got := params.ImageID.Value; got != "img-planned" {
 		t.Errorf("image_id: expected the planned value, got %q", got)
@@ -702,14 +702,18 @@ func TestApplyTriggerPayloadUsesPlannedValues(t *testing.T) {
 		t.Errorf("user_data: expected the planned value base64-encoded, got %q", got)
 	}
 
-	// image_id rides on imageChanged, the other two do not.
+	// image_id rides on imageChanged and user_data on userDataChanged;
+	// ssh_key_name is always sent.
 	unchanged := cloud.GPUBaremetalClusterUpdateParams{}
-	applyTriggerPayload(&unchanged, planned, false)
+	applyTriggerPayload(&unchanged, planned, false, false)
 	if unchanged.ImageID.Valid() {
 		t.Error("image_id must not be sent when it did not change")
 	}
 	if !unchanged.ServersSettings.Credentials.SSHKeyName.Valid() {
 		t.Error("ssh_key_name must still be sent when only another trigger changed")
+	}
+	if unchanged.ServersSettings.UserData.Valid() {
+		t.Error("user_data must not be sent when it did not change: the API keeps the stored value")
 	}
 
 	// Null and unknown values are never sent: an unknown would reach the API as
@@ -724,7 +728,7 @@ func TestApplyTriggerPayloadUsesPlannedValues(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			t.Parallel()
 			p := cloud.GPUBaremetalClusterUpdateParams{}
-			applyTriggerPayload(&p, tc.planned, false)
+			applyTriggerPayload(&p, tc.planned, false, true)
 			if p.ServersSettings.Credentials.SSHKeyName.Valid() {
 				t.Errorf("%s ssh_key_name must not be sent", tc.name)
 			}

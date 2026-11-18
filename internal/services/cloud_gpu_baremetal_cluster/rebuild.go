@@ -245,15 +245,18 @@ var serversSettingsReplaceIgnore = []string{"credentials", "user_data"}
 // settings PATCH is built, earlier branches have folded API responses into
 // the model, and UnmarshalComputed does not honour user_data's no_refresh tag,
 // so the model can carry the API's user_data where the plan had none. user_data
-// is plain text in the plan and base64 on the wire.
-func applyTriggerPayload(params *cloud.GPUBaremetalClusterUpdateParams, planned rebuildTriggers, imageChanged bool) {
+// is plain text in the plan and base64 on the wire. user_data goes out only when
+// it changes: the API keeps the stored value for a re-image, and on a cluster
+// created with a password that value is one the API generated and returns
+// masked, so sending it back would set the password to "******".
+func applyTriggerPayload(params *cloud.GPUBaremetalClusterUpdateParams, planned rebuildTriggers, imageChanged, userDataChanged bool) {
 	if imageChanged {
 		params.ImageID = param.NewOpt(planned.imageID.ValueString())
 	}
 	if !planned.sshKeyName.IsNull() && !planned.sshKeyName.IsUnknown() {
 		params.ServersSettings.Credentials.SSHKeyName = param.NewOpt(planned.sshKeyName.ValueString())
 	}
-	if !planned.userData.IsNull() && !planned.userData.IsUnknown() {
+	if userDataChanged && !planned.userData.IsNull() && !planned.userData.IsUnknown() {
 		params.ServersSettings.UserData = param.NewOpt(userdata.ForAPI(planned.userData).ValueString())
 	}
 }

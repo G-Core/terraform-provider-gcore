@@ -163,8 +163,8 @@ func TestModifyPlanUserDataResent(t *testing.T) {
 	}{
 		"replace, masked-only":     {"f2", "img-a", udReal, udMasked, ""},
 		"replace, ignore_changes":  {"f2", "img-a", udMasked, udMasked, ""},
-		"re-image, masked-only":    {"f", "img-b", udReal, udMasked, "this apply re-images with them"},
-		"re-image, ignore_changes": {"f", "img-b", udMasked, udMasked, "this apply re-images with them"},
+		"re-image, masked-only":    {"f", "img-b", udReal, udMasked, "Applying this change re-images servers"},
+		"re-image, ignore_changes": {"f", "img-b", udMasked, udMasked, "Applying this change re-images servers"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -235,7 +235,7 @@ func TestApplyTriggerPayloadEncodesUserData(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			params := cloud.GPUBaremetalClusterUpdateParams{}
-			applyTriggerPayload(&params, rebuildTriggers{imageID: types.StringNull(), sshKeyName: types.StringNull(), userData: types.StringValue(tc.planned)}, false)
+			applyTriggerPayload(&params, rebuildTriggers{imageID: types.StringNull(), sshKeyName: types.StringNull(), userData: types.StringValue(tc.planned)}, false, true)
 			if got := params.ServersSettings.UserData.Value; got != tc.wire {
 				t.Errorf("sent %q, want %q", got, tc.wire)
 			}
@@ -305,16 +305,13 @@ func TestImportStateStoresPlainUserData(t *testing.T) {
 	}
 }
 
-// TestUpdateReimageWithMaskedUserDataStops: ModifyPlan only warns about a
-// re-image that would send API-masked user_data (core may replace the cluster
-// instead), so Update must stop before any request, including the rename.
-func TestUpdateReimageWithMaskedUserDataStops(t *testing.T) {
+// TestUpdateReimageKeepsStoredUserData: a re-image for another trigger leaves
+// user_data out of the PATCH, so the masked value from state (an import, or the
+// text the API generates for a password cluster) is never sent back and the
+// API keeps its stored value.
+func TestUpdateReimageKeepsStoredUserData(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
-	res, seen, _ := newStubbedResource(t, func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		_, _ = io.WriteString(w, clusterResponse("c2", udMasked))
-	})
 	sch := ResourceSchema(ctx)
 	cluster := func(name, image string) tftypes.Value {
 		return rawObjectWith(ctx, t, map[string]tftypes.Value{
@@ -329,17 +326,31 @@ func TestUpdateReimageWithMaskedUserDataStops(t *testing.T) {
 		"re-image":          cluster("c", "img-b"),
 		"rename + re-image": cluster("c2", "img-b"),
 	} {
+		res, seen, bodies := newStubbedResource(t, func(w http.ResponseWriter, r *http.Request) {
+			w.Header().Set("Content-Type", "application/json")
+			if strings.HasSuffix(r.URL.Path, "/apply_settings") {
+				_, _ = io.WriteString(w, `{"tasks":[]}`)
+				return
+			}
+			_, _ = io.WriteString(w, clusterResponse("c2", udMasked))
+		})
 		resp := &resource.UpdateResponse{State: tfsdk.State{Raw: state, Schema: sch}}
 		res.Update(ctx, resource.UpdateRequest{
 			Plan:  tfsdk.Plan{Raw: plan, Schema: sch},
 			State: tfsdk.State{Raw: state, Schema: sch},
 		}, resp)
-		got := strings.Join(summariesOf(t, resp.Diagnostics), "|")
-		if !resp.Diagnostics.HasError() || !strings.Contains(got, "holds values the API hid") {
-			t.Errorf("%s: diagnostics = %s, want the masked-send error", name, got)
+		sentImage := false
+		for i, req := range *seen {
+			if !strings.HasPrefix(req, "PATCH ") {
+				continue
+			}
+			if strings.Contains((*bodies)[i], "user_data") {
+				t.Errorf("%s: PATCH sent user_data: %s", name, (*bodies)[i])
+			}
+			sentImage = sentImage || strings.Contains((*bodies)[i], `"image_id":"img-b"`)
 		}
-		if len(*seen) != 0 {
-			t.Errorf("%s: Update made requests %v, want none", name, *seen)
+		if !sentImage {
+			t.Errorf("%s: no PATCH carried the new image_id; requests %v, diagnostics %v", name, *seen, summariesOf(t, resp.Diagnostics))
 		}
 	}
 }
