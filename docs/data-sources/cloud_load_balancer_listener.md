@@ -69,5 +69,5 @@ Optional:
 
 Read-Only:
 
-- `encrypted_password` (String) Encrypted password to auth via Basic Authentication
-- `username` (String) Username to auth via Basic Authentication
+- `encrypted_password` (String) Password hash for HTTP basic authentication
+- `username` (String) Username for HTTP basic authentication

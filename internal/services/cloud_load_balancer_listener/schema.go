@@ -138,11 +138,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"encrypted_password": schema.StringAttribute{
-							Description: "Encrypted password to auth via Basic Authentication",
+							Description: "Password hash for HTTP basic authentication in crypt(3) format, for example SHA-256 ($5$) or bcrypt ($2b$). Do not send the password as plain text. Do not use the $apr1$ format.",
 							Required:    true,
 						},
 						"username": schema.StringAttribute{
-							Description: "Username to auth via Basic Authentication",
+							Description: "Username for HTTP basic authentication. Use 3 to 32 letters, digits, periods, underscores or hyphens. Start with a letter or a digit. Do not end with a hyphen. Do not use spaces.",
 							Required:    true,
 						},
 					},

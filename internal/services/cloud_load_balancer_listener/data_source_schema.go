@@ -147,11 +147,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"encrypted_password": schema.StringAttribute{
-							Description: "Encrypted password to auth via Basic Authentication",
+							Description: "Password hash for HTTP basic authentication",
 							Computed:    true,
 						},
 						"username": schema.StringAttribute{
-							Description: "Username to auth via Basic Authentication",
+							Description: "Username for HTTP basic authentication",
 							Computed:    true,
 						},
 					},
