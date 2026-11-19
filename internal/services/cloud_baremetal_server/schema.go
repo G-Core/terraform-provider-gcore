@@ -157,6 +157,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"user_data": schema.StringAttribute{
 				Description: "String in base64 format. For Linux instances, 'user_data' is ignored when 'password' field is provided. For Windows instances, Admin user password is set by 'password' field and cannot be updated via 'user_data'. Examples of the `user_data`: https://cloudinit.readthedocs.io/en/latest/topics/examples.html",
+				Sensitive:   true,
 				Optional:    true,
 			},
 			"username": schema.StringAttribute{

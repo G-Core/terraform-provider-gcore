@@ -273,6 +273,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					},
 					"user_data": schema.StringAttribute{
 						Description:   "Cloud-init user data as plain text; the provider base64-encodes it for the API. A base64-encoded value is still accepted but deprecated.",
+						Sensitive:     true,
 						Computed:      true,
 						Optional:      true,
 						PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), userdata.KeepPriorIfEquivalent(), stringplanmodifier.RequiresReplace()},

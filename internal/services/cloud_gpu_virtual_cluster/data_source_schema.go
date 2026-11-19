@@ -222,6 +222,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 					},
 					"user_data": schema.StringAttribute{
 						Description: "Optional custom user data",
+						Sensitive:   true,
 						Computed:    true,
 					},
 					"username": schema.StringAttribute{

@@ -150,7 +150,7 @@ Read-Only:
 - `interfaces` (Attributes List) (see [below for nested schema](#nestedatt--servers_settings--interfaces))
 - `security_groups` (Attributes List, Deprecated) Deprecated. Deduplicated union of security groups across all interfaces; the actual assignment may differ per interface. Use `interfaces[].security_groups` for the authoritative per-interface list. (see [below for nested schema](#nestedatt--servers_settings--security_groups))
 - `ssh_key_name` (String) SSH key name
-- `user_data` (String) Optional custom user data
+- `user_data` (String, Sensitive) Optional custom user data
 - `username` (String) Shows the username that `credentials.username` set at creation. The value is `null` when the cluster uses only `credentials.ssh_key_name`, or has no credentials.
 - `volumes` (Attributes List) List of volumes (see [below for nested schema](#nestedatt--servers_settings--volumes))
 

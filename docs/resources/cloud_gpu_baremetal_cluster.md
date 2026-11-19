@@ -232,7 +232,8 @@ servers_settings = {
 the configuration. A base64-encoded value still works: it is decoded, sent as before, and
 switching between the two forms plans no change, but every plan shows a deprecation warning
 until it is removed. State written by an earlier version keeps the base64 form until the value
-changes. Plan output now shows `user_data` as readable text; base64 never protected it.
+changes. `user_data` is sensitive, so plan output shows `(sensitive value)`, but state holds it as
+readable text; base64 never protected it.
 
 ### Passwords in user data
 
@@ -299,7 +300,7 @@ Optional:
 - `credentials` (Attributes) Optional server access credentials (see [below for nested schema](#nestedatt--servers_settings--credentials))
 - `file_shares` (Attributes List) List of file shares to be mounted across the cluster. (see [below for nested schema](#nestedatt--servers_settings--file_shares))
 - `security_groups` (Attributes List, Deprecated) Deprecated. Use per-interface `security_groups` inside `interfaces[]` instead. Cannot be combined with per-interface `security_groups`. If omitted everywhere, the project's default security group is applied. (see [below for nested schema](#nestedatt--servers_settings--security_groups))
-- `user_data` (String) Cloud-init user data as plain text; the provider base64-encodes it for the API. A base64-encoded value is still accepted but deprecated.
+- `user_data` (String, Sensitive) Cloud-init user data as plain text; the provider base64-encodes it for the API. A base64-encoded value is still accepted but deprecated.
 
 <a id="nestedatt--servers_settings--interfaces"></a>
 ### Nested Schema for `servers_settings.interfaces`
