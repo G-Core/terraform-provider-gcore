@@ -317,3 +317,39 @@ func TestRequiresReplaceOnConfigChange_NestedIgnoreField(t *testing.T) {
 		})
 	}
 }
+
+// An import reads volume tags the API does not have as null. A configured
+// empty map sets nothing, so it must not replace; a configured tag still does.
+func TestRequiresReplaceOnConfigChange_EmptyMapAgainstNullState(t *testing.T) {
+	t.Parallel()
+
+	tagsType := types.MapType{ElemType: types.StringType}
+	volType := types.ObjectType{AttrTypes: map[string]attr.Type{"name": types.StringType, "tags": tagsType, "ids": types.ListType{ElemType: types.StringType}}}
+	objTypes := map[string]attr.Type{"volumes": types.ListType{ElemType: volType}}
+	obj := func(tags types.Map, ids types.List) types.Object {
+		vol := types.ObjectValueMust(volType.AttrTypes, map[string]attr.Value{"name": types.StringValue("boot"), "tags": tags, "ids": ids})
+		return types.ObjectValueMust(objTypes, map[string]attr.Value{"volumes": types.ListValueMust(volType, []attr.Value{vol})})
+	}
+	nullIDs := types.ListNull(types.StringType)
+	state := obj(types.MapNull(types.StringType), nullIDs)
+
+	for name, tc := range map[string]struct {
+		config         types.Object
+		expectsReplace bool
+	}{
+		"tags = {} against null":  {obj(types.MapValueMust(types.StringType, map[string]attr.Value{}), nullIDs), false},
+		"tags left out":           {obj(types.MapNull(types.StringType), nullIDs), false},
+		"configured tag":          {obj(types.MapValueMust(types.StringType, map[string]attr.Value{"env": types.StringValue("qa")}), nullIDs), true},
+		"empty list still counts": {obj(types.MapNull(types.StringType), types.ListValueMust(types.StringType, []attr.Value{})), true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			req := planmodifier.ObjectRequest{Path: path.Root("s"), StateValue: state, ConfigValue: tc.config, PlanValue: tc.config}
+			resp := &planmodifier.ObjectResponse{PlanValue: tc.config}
+			planmodifiers.RequiresReplaceOnConfigChange().PlanModifyObject(context.Background(), req, resp)
+			if resp.RequiresReplace != tc.expectsReplace {
+				t.Errorf("RequiresReplace = %v, want %v", resp.RequiresReplace, tc.expectsReplace)
+			}
+		})
+	}
+}

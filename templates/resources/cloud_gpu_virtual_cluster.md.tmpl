@@ -58,5 +58,6 @@ placeholders. A cluster that uses `ssh_key_name` imports without this block.
 Volume `tags` are imported too: keep each volume's existing tags in the configuration. Changing
 the value of a configured tag, or adding one, replaces the cluster. Removing a tag, `tags = {}`,
 or leaving `tags` out does not replace the cluster either: Terraform stops managing the removed
-tags, and the volumes keep them.
+tags, and the volumes keep them. On a volume without tags, `tags = {}` plans one in-place update
+after an import; applying it sends no request.
 {{ end }}

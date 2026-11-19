@@ -7,6 +7,7 @@ import (
 	t "github.com/G-Core/terraform-provider-gcore/internal/types"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
 )
 
 // RequiresReplaceOnConfigChange returns a plan modifier that triggers replacement
@@ -89,9 +90,12 @@ func configValuesChangedFromState(configVal, stateVal attr.Value, ignoreFields m
 		return false
 	}
 
-	// If state is null but config is not, something changed
+	// If state is null but config is not, something changed. An empty map
+	// sets nothing, as it does against a non-empty state map below: an import
+	// reads volume tags the API does not have as null.
 	if stateVal.IsNull() {
-		return true
+		m, ok := configVal.(basetypes.MapValue)
+		return !ok || len(m.Elements()) > 0
 	}
 
 	// Handle objects/maps - compare only attributes present in config
