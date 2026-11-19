@@ -323,6 +323,94 @@ func TestAccCDNRuleTemplate_importLiveOptions(t *testing.T) {
 	})
 }
 
+// TestAccCDNRuleTemplate_importEmptyCacheValue imports a rule template whose
+// edge_cache_settings holds an empty value, as the legacy provider stored it.
+// A config that leaves value out must plan no update, and must still be able
+// to switch from default to value.
+func TestAccCDNRuleTemplate_importEmptyCacheValue(t *testing.T) {
+	rName := acctest.RandomName()
+
+	const legacy = `
+    edge_cache_settings = {
+      enabled = true
+      default = "0s"
+      value   = ""
+    }`
+	const defaultOnly = `
+    edge_cache_settings = {
+      enabled = true
+      default = "0s"
+    }`
+	const valueOnly = `
+    edge_cache_settings = {
+      enabled = true
+      value   = "1d"
+    }`
+	cache := tfjsonpath.New("options").AtMapKey("edge_cache_settings")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNRuleTemplateDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCDNRuleTemplateConfigOptions(rName, true, legacy),
+			},
+			{
+				// A plannable import fails the step if it plans an update.
+				Config:          testAccCDNRuleTemplateConfigOptions(rName, true, defaultOnly),
+				ResourceName:    testAccCDNRuleTemplateAddress,
+				ImportState:     true,
+				ImportStateKind: resource.ImportBlockWithID,
+			},
+			{
+				Config: testAccCDNRuleTemplateConfigOptions(rName, true, defaultOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// The first update after the import changes another option.
+				// It sends the empty value kept from state, and the API
+				// accepts it next to default.
+				Config: testAccCDNRuleTemplateConfigOptions(rName, false, defaultOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(testAccCDNRuleTemplateAddress, plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress, cache.AtMapKey("default"), knownvalue.StringExact("0s")),
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress, cache.AtMapKey("value"), knownvalue.StringExact("")),
+				},
+			},
+			{
+				Config: testAccCDNRuleTemplateConfigOptions(rName, true, valueOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress, cache.AtMapKey("value"), knownvalue.StringExact("1d")),
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress, cache.AtMapKey("default"), knownvalue.Null()),
+				},
+			},
+			{
+				// The API needs one of the two, so the only way to remove
+				// value is to set default.
+				Config: testAccCDNRuleTemplateConfigOptions(rName, true, defaultOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress, cache.AtMapKey("default"), knownvalue.StringExact("0s")),
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress, cache.AtMapKey("value"), knownvalue.Null()),
+				},
+			},
+		},
+	})
+}
+
 func testAccCDNRuleTemplateConfig(name string) string {
 	return fmt.Sprintf(`
 resource "gcore_cdn_rule_template" "test" {

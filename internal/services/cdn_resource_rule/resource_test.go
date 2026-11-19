@@ -366,6 +366,96 @@ func TestAccCDNCDNResourceRule_importLiveOptions(t *testing.T) {
 	})
 }
 
+// TestAccCDNCDNResourceRule_importEmptyCacheValue imports a rule whose
+// edge_cache_settings holds an empty value, as the legacy provider stored it.
+// A config that leaves value out must plan no update, and must still be able
+// to switch from default to value.
+func TestAccCDNCDNResourceRule_importEmptyCacheValue(t *testing.T) {
+	rName := acctest.RandomName()
+	fixture := setupCDNResource(t)
+
+	const legacy = `
+    edge_cache_settings = {
+      enabled = true
+      default = "0s"
+      value   = ""
+    }`
+	const defaultOnly = `
+    edge_cache_settings = {
+      enabled = true
+      default = "0s"
+    }`
+	const valueOnly = `
+    edge_cache_settings = {
+      enabled = true
+      value   = "1d"
+    }`
+	cache := tfjsonpath.New("options").AtMapKey("edge_cache_settings")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, legacy, ""),
+			},
+			{
+				// A plannable import fails the step if it plans an update.
+				Config:            testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, defaultOnly, ""),
+				ResourceName:      "gcore_cdn_resource_rule.test",
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_resource_rule.test", "resource_id", "id"),
+			},
+			{
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, defaultOnly, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// The first update after the import changes another option.
+				// It sends the empty value kept from state, and the API
+				// accepts it next to default.
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, false, defaultOnly, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource_rule.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test", cache.AtMapKey("default"), knownvalue.StringExact("0s")),
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test", cache.AtMapKey("value"), knownvalue.StringExact("")),
+				},
+			},
+			{
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, valueOnly, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test", cache.AtMapKey("value"), knownvalue.StringExact("1d")),
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test", cache.AtMapKey("default"), knownvalue.Null()),
+				},
+			},
+			{
+				// The API needs one of the two, so the only way to remove
+				// value is to set default.
+				Config: testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, defaultOnly, ""),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test", cache.AtMapKey("default"), knownvalue.StringExact("0s")),
+					statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test", cache.AtMapKey("value"), knownvalue.Null()),
+				},
+			},
+		},
+	})
+}
+
 func testAccCDNCDNResourceRuleConfig(resourceID int64, name string) string {
 	return fmt.Sprintf(`
 resource "gcore_cdn_resource_rule" "test" {

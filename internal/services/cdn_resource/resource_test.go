@@ -137,7 +137,7 @@ func TestAccCDNResource_options(t *testing.T) {
 		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCDNResourceConfigOptions(rName, cname, true),
+				Config: testAccCDNResourceConfigOptions(rName, cname, true, `value = "1d"`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
@@ -149,7 +149,7 @@ func TestAccCDNResource_options(t *testing.T) {
 				},
 			},
 			{
-				Config: testAccCDNResourceConfigOptions(rName, cname, false),
+				Config: testAccCDNResourceConfigOptions(rName, cname, false, `value = "1d"`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{
 						plancheck.ExpectResourceAction("gcore_cdn_resource.test", plancheck.ResourceActionUpdate),
@@ -186,6 +186,83 @@ func TestAccCDNResource_import(t *testing.T) {
 				ImportState:       true,
 				ImportStateKind:   resource.ImportBlockWithID,
 				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_resource.test", "id"),
+			},
+		},
+	})
+}
+
+// TestAccCDNResource_importEmptyCacheValue imports a CDN resource whose
+// edge_cache_settings holds an empty value, as the legacy provider stored it.
+// A config that leaves value out must plan no update, and must still be able
+// to switch from default to value.
+func TestAccCDNResource_importEmptyCacheValue(t *testing.T) {
+	rName := acctest.RandomName()
+	cname := rName + ".example.com"
+
+	const legacy = "default = \"0s\"\n      value   = \"\""
+	const defaultOnly = `default = "0s"`
+	const valueOnly = `value = "1d"`
+	cache := tfjsonpath.New("options").AtMapKey("edge_cache_settings")
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCDNResourceConfigOptions(rName, cname, true, legacy),
+			},
+			{
+				// A plannable import fails the step if it plans an update.
+				Config:            testAccCDNResourceConfigOptions(rName, cname, true, defaultOnly),
+				ResourceName:      "gcore_cdn_resource.test",
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_resource.test", "id"),
+			},
+			{
+				Config: testAccCDNResourceConfigOptions(rName, cname, true, defaultOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// The first update after the import changes another option.
+				// It sends the empty value kept from state, and the API
+				// accepts it next to default.
+				Config: testAccCDNResourceConfigOptions(rName, cname, false, defaultOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource.test", cache.AtMapKey("default"), knownvalue.StringExact("0s")),
+					statecheck.ExpectKnownValue("gcore_cdn_resource.test", cache.AtMapKey("value"), knownvalue.StringExact("")),
+				},
+			},
+			{
+				Config: testAccCDNResourceConfigOptions(rName, cname, true, valueOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource.test", cache.AtMapKey("value"), knownvalue.StringExact("1d")),
+					statecheck.ExpectKnownValue("gcore_cdn_resource.test", cache.AtMapKey("default"), knownvalue.Null()),
+				},
+			},
+			{
+				// The API needs one of the two, so the only way to remove
+				// value is to set default.
+				Config: testAccCDNResourceConfigOptions(rName, cname, true, defaultOnly),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_resource.test", cache.AtMapKey("default"), knownvalue.StringExact("0s")),
+					statecheck.ExpectKnownValue("gcore_cdn_resource.test", cache.AtMapKey("value"), knownvalue.Null()),
+				},
 			},
 		},
 	})
@@ -263,7 +340,9 @@ resource "gcore_cdn_resource" "test" {
 }`, name, cname, use)
 }
 
-func testAccCDNResourceConfigOptions(name, cname string, gzip bool) string {
+// testAccCDNResourceConfigOptions takes the edge_cache_settings attributes
+// besides enabled, as HCL.
+func testAccCDNResourceConfigOptions(name, cname string, gzip bool, cache string) string {
 	return fmt.Sprintf(`
 resource "gcore_cdn_origin_group" "test" {
   name = %[1]q
@@ -284,8 +363,8 @@ resource "gcore_cdn_resource" "test" {
     }
     edge_cache_settings = {
       enabled = true
-      value   = "1d"
+      %[4]s
     }
   }
-}`, name, cname, gzip)
+}`, name, cname, gzip, cache)
 }

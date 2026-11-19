@@ -121,8 +121,8 @@ type CDNRuleTemplateOptionsDisableProxyForceRangesModel struct {
 type CDNRuleTemplateOptionsEdgeCacheSettingsModel struct {
 	Enabled      types.Bool                    `tfsdk:"enabled" json:"enabled,required"`
 	CustomValues customfield.Map[types.String] `tfsdk:"custom_values" json:"custom_values,computed_optional"`
-	Default      types.String                  `tfsdk:"default" json:"default,optional"`
-	Value        types.String                  `tfsdk:"value" json:"value,optional"`
+	Default      types.String                  `tfsdk:"default" json:"default,computed_optional"`
+	Value        types.String                  `tfsdk:"value" json:"value,computed_optional"`
 }
 
 type CDNRuleTemplateOptionsFastedgeModel struct {

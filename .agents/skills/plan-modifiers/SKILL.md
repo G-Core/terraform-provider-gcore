@@ -39,6 +39,7 @@ Cover at minimum:
 | `UseNullForRemoval()` | String | Uses null when config removed; state when unknown with prior state; unknown when unknown without prior state (Create) |
 | `RequiresReplaceIfConfiguredPreservingState()` | Int64 | Requires replace only when user explicitly sets a different value; preserves state when config is null |
 | `UseEmptyListWhenConfigNull()` | List | Sets empty list when config null (for clearing lists) |
+| `UseEmptyStateWhenConfigNull()` | String | For an optional string the API stores as `""` when sent empty. Keeps `""` from state when config leaves the attribute out; plans null when state holds a real value, so removal still clears it. Skips when the parent object is not in config. Needs `Optional` + `Computed` |
 | `UseStateForUnknownIncludingNullString()` | String | Preserves state (including null) when plan unknown |
 | `UseStateForUnknownIncludingNullObject()` | Object | Preserves state (including null) when plan unknown |
 | `{Bool,Int64,String,Set,Object}UseStateForUnknownInclNull()` | Various | Generic variants preserving state (including null) when plan unknown and config known (in `use_state_for_unknown_incl_null.go`) |
