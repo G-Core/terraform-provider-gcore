@@ -52,6 +52,7 @@ func TestSetSuppressServerAdditions(t *testing.T) {
 
 		{name: "ignore case: server added elements", modifier: ignoreCase, config: set("A"), state: set("a", "date", "server"), wantState: true},
 		{name: "ignore case: case differs only", modifier: ignoreCase, config: set("A"), state: set("a"), wantState: true},
+		{name: "ignore case: space around an element", modifier: ignoreCase, config: set(" A "), state: set("a", "date"), wantState: true},
 		{name: "ignore case: config equals state", modifier: ignoreCase, config: set("a"), state: set("a"), wantState: true},
 		{name: "ignore case: config names a server added element", modifier: ignoreCase, config: set("A", "Date"), state: set("a", "date", "server"), wantState: true},
 		{name: "ignore case: config repeats an element", modifier: ignoreCase, config: set("A", "a"), state: set("a"), wantState: true},

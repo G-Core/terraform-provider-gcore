@@ -33,11 +33,12 @@ func SetSuppressServerAdditions() SetSuppressServerAdditionsModifier {
 
 // SetSuppressServerAdditionsIgnoreCase returns a plan modifier for a set of
 // strings that the API changes on write: it changes the case of the elements,
-// and it may add the elements named in serverAdded. Use it for sets of HTTP
-// header names.
+// trims the space around them, and may add the elements named in serverAdded.
+// Use it for sets of HTTP header names.
 //
 // It keeps the state value when config and state hold the same elements
-// without regard to case, apart from elements in serverAdded. Any other
+// without regard to case and surrounding space, apart from elements in
+// serverAdded. Any other
 // element that is only in state was removed from config, so the plan shows
 // the update.
 //
@@ -91,7 +92,7 @@ func (m SetSuppressServerAdditionsModifier) key(v attr.Value) string {
 		s = str.ValueString()
 	}
 	if m.ignoreCase {
-		return strings.ToLower(s)
+		return strings.ToLower(strings.TrimSpace(s))
 	}
 	return s
 }

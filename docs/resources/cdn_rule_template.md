@@ -1146,7 +1146,7 @@ Available values: "hide", "show".
 
 Optional:
 
-- `excepted` (Set of String) List of HTTP headers.
+- `excepted` (Set of String) List of HTTP headers. Required when `response_headers_hiding_policy` is set. The names are not case-sensitive.
 
 Parameter meaning depends on the value of the `mode` field:
 - **show** - List of HTTP headers to hide from response.

@@ -3,6 +3,7 @@ package cdn_resource_test
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strconv"
 	"testing"
 
@@ -160,6 +161,99 @@ func TestAccCDNResource_options(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cdn_resource.test",
 						tfjsonpath.New("options").AtMapKey("gzip_on").AtMapKey("value"), knownvalue.Bool(false)),
 				},
+			},
+		},
+	})
+}
+
+// TestAccCDNResource_serverExtendedSet sets an option whose set the API
+// changes: in hide mode it adds the headers that cannot be hidden, and it
+// lowercases and trims every name. None of this must show as drift. Removing a header must
+// still plan an update, and so must a change of mode. The API requires the
+// set, so leaving it out is an error at plan time.
+func TestAccCDNResource_serverExtendedSet(t *testing.T) {
+	rName := acctest.RandomName()
+	cname := rName + ".example.com"
+
+	config := func(mode, excepted string) string {
+		return fmt.Sprintf(`
+resource "gcore_cdn_origin_group" "test" {
+  name = %[1]q
+  sources = [
+    {
+      source = "example.com"
+    }
+  ]
+}
+
+resource "gcore_cdn_resource" "test" {
+  cname        = %[2]q
+  origin_group = gcore_cdn_origin_group.test.id
+  options = {
+    response_headers_hiding_policy = {
+      enabled = true
+      mode    = %[3]q
+      %[4]s
+    }
+  }
+}`, rName, cname, mode, excepted)
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNResourceDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config:      config("hide", ""),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`excepted"\s+must\s+be\s+specified`),
+			},
+			{
+				Config: config("hide", `excepted = ["My-Header", " Other-Header "]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// The plan after the apply is only empty if the API dropped
+				// the removed header.
+				Config: config("hide", `excepted = ["My-Header"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// In show mode the API rejects the headers it added in hide
+				// mode, so the plan must not keep them.
+				Config: config("show", `excepted = ["My-Header"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// Back in hide mode the API adds its headers again.
+				Config: config("hide", `excepted = ["My-Header"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_resource.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// An import reads the lowercase name and the added headers
+				// from the API. The plan must not change them.
+				ResourceName:      "gcore_cdn_resource.test",
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_resource.test", "id"),
 			},
 		},
 	})

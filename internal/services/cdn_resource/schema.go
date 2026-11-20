@@ -9,6 +9,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
@@ -1017,13 +1018,18 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Optional:      true,
 						CustomType:    customfield.NewNestedObjectType[CDNResourceOptionsResponseHeadersHidingPolicyModel](ctx),
 						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectPreserveNullState()},
+						Validators: []validator.Object{
+							// The API requires excepted, but it is computed here
+							// because the API extends the set.
+							objectvalidator.AlsoRequires(path.MatchRelative().AtName("excepted")),
+						},
 						Attributes: map[string]schema.Attribute{
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
 								Required:    true,
 							},
 							"excepted": schema.SetAttribute{
-								Description: "List of HTTP headers.\n\nParameter meaning depends on the value of the `mode` field:\n- **show** - List of HTTP headers to hide from response.\n- **hide** - List of HTTP headers to include in response. Other HTTP headers will be hidden.\n\nThe following headers are required and cannot be hidden from response:\n- `Connection`\n- `Content-Length`\n- `Content-Type`\n- `Date`\n- `Server`",
+								Description: "List of HTTP headers. Required when `response_headers_hiding_policy` is set. The names are not case-sensitive.\n\nParameter meaning depends on the value of the `mode` field:\n- **show** - List of HTTP headers to hide from response.\n- **hide** - List of HTTP headers to include in response. Other HTTP headers will be hidden.\n\nThe following headers are required and cannot be hidden from response:\n- `Connection`\n- `Content-Length`\n- `Content-Type`\n- `Date`\n- `Server`",
 								Computed:    true,
 								Optional:    true,
 								CustomType:  customfield.NewSetType[types.String](ctx),
@@ -1031,7 +1037,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Validators: []validator.Set{
 									setvalidator.SizeAtLeast(1),
 								},
-								PlanModifiers: []planmodifier.Set{planmodifiers.SetSuppressServerAdditions()},
+								PlanModifiers: []planmodifier.Set{planmodifiers.SetSuppressServerAdditionsIgnoreCase("connection", "content-length", "content-type", "date", "server").UnlessSiblingChanges("mode")},
 							},
 							"mode": schema.StringAttribute{
 								Description: "How HTTP headers are hidden from the response.\n\nPossible values:\n- **show** - Hide only HTTP headers listed in the `excepted` field.\n- **hide** - Hide all HTTP headers except headers listed in the \"excepted\" field.\nAvailable values: \"hide\", \"show\".",
