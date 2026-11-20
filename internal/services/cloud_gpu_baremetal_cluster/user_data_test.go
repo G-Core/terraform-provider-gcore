@@ -329,7 +329,11 @@ func TestUpdateReimageKeepsStoredUserData(t *testing.T) {
 		res, seen, bodies := newStubbedResource(t, func(w http.ResponseWriter, r *http.Request) {
 			w.Header().Set("Content-Type", "application/json")
 			if strings.HasSuffix(r.URL.Path, "/apply_settings") {
-				_, _ = io.WriteString(w, `{"tasks":[]}`)
+				_, _ = io.WriteString(w, `{"tasks":["task-1"]}`)
+				return
+			}
+			if strings.Contains(r.URL.Path, "tasks") {
+				_, _ = io.WriteString(w, `{"id":"task-1","state":"FINISHED"}`)
 				return
 			}
 			_, _ = io.WriteString(w, clusterResponse("c2", udMasked))
@@ -339,6 +343,9 @@ func TestUpdateReimageKeepsStoredUserData(t *testing.T) {
 			Plan:  tfsdk.Plan{Raw: plan, Schema: sch},
 			State: tfsdk.State{Raw: state, Schema: sch},
 		}, resp)
+		if resp.Diagnostics.HasError() {
+			t.Errorf("%s: Update: %v", name, summariesOf(t, resp.Diagnostics))
+		}
 		sentImage := false
 		for i, req := range *seen {
 			if !strings.HasPrefix(req, "PATCH ") {
