@@ -146,7 +146,7 @@ jobs:
             exit 1
           fi
           python3 .github/acctest/scripts/check-results.py --job job.json \
-            --summary summary.json results/*.json \
+            --summary summary.json --attempt "${{ github.run_attempt }}" results/*.json \
             | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload results

@@ -720,5 +720,32 @@ class AttemptOutcomes(unittest.TestCase):
         self.assertEqual(lib.attempt_outcomes({"cloud": {1: self.PASSED}}, [], 2), {})
 
 
+class LoadReports(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = tmp.name
+
+    def write(self, subdir, name, attempt, passed):
+        path = os.path.join(self.dir, subdir)
+        os.makedirs(path, exist_ok=True)
+        with open(os.path.join(path, "summary.json"), "w", encoding="utf-8") as fh:
+            json.dump({"name": name, "attempt": attempt, "outcome": {"passed": passed}}, fh)
+
+    def test_lone_artifact_unpacked_into_the_directory(self):
+        self.write("", "cloud-gpu", 1, 17)
+        self.assertEqual(lib.load_reports(self.dir), {"cloud-gpu": {1: {"passed": 17}}})
+
+    def test_one_subdirectory_per_artifact(self):
+        self.write("acctest-dns-1", "dns", 1, 2)
+        self.write("acctest-cloud-1", "cloud", 1, 0)
+        self.write("acctest-cloud-2", "cloud", 2, 5)
+        self.assertEqual(lib.load_reports(self.dir),
+                         {"dns": {1: {"passed": 2}}, "cloud": {1: {"passed": 0}, 2: {"passed": 5}}})
+
+    def test_no_artifacts(self):
+        self.assertEqual(lib.load_reports(self.dir), {})
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,7 @@ not a Go or HCL parser. Anything the expressions cannot see goes in the small
 reviewed exception map in cleanup-exceptions.json.
 """
 
+import glob
 import json
 import os
 import re
@@ -625,6 +626,19 @@ def carried_over(run_job):
     """
     started, created = run_job.get("started_at"), run_job.get("created_at")
     return bool(started and created and started < created)
+
+
+def load_reports(artifacts_dir):
+    """Read every summary.json under artifacts_dir as {job name: {attempt: outcome}}.
+
+    The search is recursive because download-artifact unpacks a lone artifact
+    straight into its path, and several into one subdirectory each.
+    """
+    reports = {}
+    for path in glob.glob(os.path.join(artifacts_dir, "**", "summary.json"), recursive=True):
+        summary = load_json(path)
+        reports.setdefault(summary["name"], {})[summary["attempt"]] = summary["outcome"]
+    return reports
 
 
 def attempt_outcomes(reports, run_jobs, attempt):

@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Classify one job's go test -json output against its plan and the baseline.
 
-    check-results.py --job job.json --summary summary.json results/*.json
+    check-results.py --job job.json --summary summary.json --attempt N results/*.json
 
 Writes a Markdown report to stdout (append it to $GITHUB_STEP_SUMMARY) and, with
---summary, the classified outcome as JSON for notify-slack.py. Exits 1
+--summary, the classified outcome as JSON for notify-slack.py, tagged with the
+job's name and --attempt, the run attempt. Exits 1
 when the job has unexpected failures, missing results, unexpected skips or
 package-level errors. Accepted failures are listed separately with their group
 and do not affect the exit status.
@@ -34,6 +35,7 @@ def main(argv=None):
     ap.add_argument("--repo-root", default=".")
     ap.add_argument("--job", required=True, help="one job object from plan.py")
     ap.add_argument("--summary", metavar="FILE", help="write the outcome here as JSON")
+    ap.add_argument("--attempt", type=int, default=1, help="the run attempt, recorded in --summary")
     ap.add_argument("results", nargs="+", help="go test -json output files")
     args = ap.parse_args(argv)
 
@@ -50,7 +52,7 @@ def main(argv=None):
 
     if args.summary:
         with open(args.summary, "w", encoding="utf-8") as fh:
-            json.dump({"name": job["name"], "outcome": outcome}, fh)
+            json.dump({"name": job["name"], "attempt": args.attempt, "outcome": outcome}, fh)
 
     print("### Acceptance tests: %s (%s)\n" % (job["name"], lib.verdict(outcome)))
     print(lib.counts_line(outcome) + "\n")

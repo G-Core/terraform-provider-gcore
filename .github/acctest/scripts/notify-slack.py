@@ -5,8 +5,9 @@
         --attempt N --run-url URL
 
 --plan is the run's matrix from plan.py. --artifacts is the directory holding
-the run's downloaded artifacts, one directory per job and attempt named
-acctest-<job>-<attempt>, each with the summary.json check-results.py wrote.
+the run's downloaded artifacts, each with the summary.json check-results.py
+wrote. Any layout works: download-artifact unpacks a lone artifact straight
+into the directory and several into one subdirectory each.
 --jobs is the attempt's GitHub jobs as a JSON list of {"name", "conclusion",
 "created_at", "started_at"}, and --attempt the run attempt to report.
 
@@ -18,7 +19,6 @@ Without the variable it only prints, with a warning.
 """
 
 import argparse
-import glob
 import json
 import os
 import sys
@@ -42,11 +42,7 @@ def main(argv=None):
     with open(args.plan, encoding="utf-8") as fh:
         plan = fh.read().strip()
     plan_jobs = json.loads(plan)["include"] if plan else []
-    reports = {}
-    for path in glob.glob(os.path.join(args.artifacts, "acctest-*-*", "summary.json")):
-        summary = lib.load_json(path)
-        attempt = int(os.path.basename(os.path.dirname(path)).rsplit("-", 1)[1])
-        reports.setdefault(summary["name"], {})[attempt] = summary["outcome"]
+    reports = lib.load_reports(args.artifacts)
     run_jobs = lib.load_json(args.jobs)
     outcomes = lib.attempt_outcomes(reports, run_jobs, args.attempt)
 
