@@ -14,7 +14,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -60,17 +59,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"external_gateway_info": schema.SingleNestedAttribute{
-				Description: "External gateway configuration. Use type 'default' to let the platform automatically select the external network, or type 'manual' to specify a particular external network via `network_id`. If omitted, the router is created without an external gateway.",
-				Computed:    true,
-				Optional:    true,
-				CustomType:  customfield.NewNestedObjectType[CloudNetworkRouterExternalGatewayInfoModel](ctx),
-				// NOTE: the v1 router PATCH endpoint silently ignores
-				// {"external_gateway_info":null}, so removal-via-omit cannot work on
-				// this codepath. Use UseStateForUnknown so an omitted block is a
-				// no-op. The ObjectUseNullForRemoval modifier (verified via unit
-				// tests) is retained for the eventual v2 migration that does
-				// honour null removal.
-				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
+				Description:   "External gateway configuration. Use type 'default' to let the platform automatically select the external network, or type 'manual' to specify a particular external network via `network_id`. If omitted, the router is created without an external gateway.",
+				Computed:      true,
+				Optional:      true,
+				CustomType:    customfield.NewNestedObjectType[CloudNetworkRouterExternalGatewayInfoModel](ctx),
+				PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseNullForRemoval()},
 				Attributes: map[string]schema.Attribute{
 					"network_id": schema.StringAttribute{
 						Description:   "ID of the external network to connect the router to.",

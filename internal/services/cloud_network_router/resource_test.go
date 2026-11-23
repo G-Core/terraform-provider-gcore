@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/G-Core/gcore-go/cloud"
@@ -11,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
@@ -88,6 +90,63 @@ func TestAccCloudNetworkRouter_import(t *testing.T) {
 				ImportState:       true,
 				ImportStateKind:   resource.ImportBlockWithID,
 				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_network_router.test", "project_id", "region_id", "id"),
+			},
+		},
+	})
+}
+
+func TestAccCloudNetworkRouter_removeGateway(t *testing.T) {
+	const address = "gcore_cloud_network_router.test"
+	rName := acctest.RandomName()
+	withoutGateway := testAccCloudNetworkRouterConfig(rName)
+	withGateway := fmt.Sprintf(`
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = %[3]q
+  external_gateway_info = { enable_snat = true }
+}`, acctest.ProjectID(), acctest.RegionID(), rName)
+	compareIDSame := statecheck.CompareValue(compare.ValuesSame())
+	compareNetworkSame := statecheck.CompareValue(compare.ValuesSame())
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudNetworkRouterDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: withGateway,
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("network_id"), knownvalue.NotNull()),
+					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
+					compareNetworkSame.AddStateValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("network_id")),
+				},
+			},
+			{
+				ResourceName:      address,
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID(address, "project_id", "region_id", "id"),
+			},
+			{
+				Config: strings.Replace(withGateway, "enable_snat = true", "enable_snat = false", 1),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("enable_snat"), knownvalue.Bool(false)),
+					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
+					compareNetworkSame.AddStateValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("network_id")),
+				},
+			},
+			{
+				Config: withoutGateway,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(address, tfjsonpath.New("external_gateway_info"), knownvalue.Null()),
+					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
+				},
 			},
 		},
 	})

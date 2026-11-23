@@ -42,8 +42,8 @@ func TestObjectUseNullForRemoval_UnknownConfig_StateHasValue(t *testing.T) {
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected error: %s", resp.Diagnostics.Errors())
 	}
-	if !resp.PlanValue.Equal(state) {
-		t.Fatalf("expected state value, got %s", resp.PlanValue)
+	if !resp.PlanValue.IsUnknown() {
+		t.Fatalf("expected unknown, got %s", resp.PlanValue)
 	}
 }
 

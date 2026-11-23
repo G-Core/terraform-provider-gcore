@@ -37,6 +37,7 @@ Cover at minimum:
 | Modifier | Type | Description |
 |----------|------|-------------|
 | `UseNullForRemoval()` | String | Uses null when config removed; state when unknown with prior state; unknown when unknown without prior state (Create) |
+| `ObjectUseNullForRemoval()` | Object | Plans null for omitted or null config; leaves configured objects and unknown values alone |
 | `RequiresReplaceIfConfiguredPreservingState()` | Int64 | Requires replace only when user explicitly sets a different value; preserves state when config is null |
 | `UseEmptyListWhenConfigNull()` | List | Sets empty list when config null (for clearing lists) |
 | `UseEmptyStateWhenConfigNull()` | String | For an optional string the API stores as `""` when sent empty. Keeps `""` from state when config leaves the attribute out; plans null when state holds a real value, so removal still clears it. Skips when the parent object is not in config. Needs `Optional` + `Computed` |

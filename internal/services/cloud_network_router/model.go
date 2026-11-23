@@ -35,7 +35,7 @@ func (m CloudNetworkRouterModel) MarshalJSONForUpdate(state CloudNetworkRouterMo
 	mCopy := m
 	mCopy.Interfaces = state.Interfaces
 
-	// The v1 router PATCH endpoint requires the FULL external_gateway_info
+	// The router PATCH endpoint requires the full external_gateway_info
 	// block whenever any subfield changes — network_id is server-required
 	// even when the user only toggles enable_snat. MarshalForPatch normally
 	// emits per-subfield diffs, which would send {"enable_snat":false} alone
