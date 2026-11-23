@@ -165,7 +165,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"cname": schema.StringAttribute{
-							Description: "Delivery domains that will be used for content delivery through a CDN.\n\nDelivery domains should be added to your DNS settings.",
+							Description: "Delivery domains that will be used for content delivery through a CDN.\n\nDelivery domains should be added to your DNS settings.\n\nA delivery domain can also be a hostname on a domain the service provides for your account,\nsuch as `my-site.example.net`. You do not add such a hostname to your DNS settings. It is a single label\nin front of the provided domain, and the label:\n- is 5 to 63 characters long;\n- uses only letters, digits and hyphens, without a leading or trailing hyphen;\n- does not start with `xn--`.\n\nSome labels are reserved or not allowed and cannot be used.",
 							Computed:    true,
 						},
 						"created": schema.StringAttribute{
@@ -352,23 +352,23 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 											Computed:    true,
 										},
 										"custom_values": schema.MapAttribute{
-											Description: "A MAP object representing the caching time in seconds for a response with a specific response code.\n\nThese settings have a higher priority than the `value` field.\n\n- Use `any` key to specify caching time for all response codes.\n- Use `0s` value to disable caching for a specific response code.",
+											Description: "A MAP object representing the caching time for a response with a specific response code.\n\nThese settings have a higher priority than the `value` and `default` fields.\nWith `default`, they apply only if an origin server does not set a caching time with `Cache-Control` or `X-Accel-Expires` headers.\n\n- Use `any` key to specify caching time for response codes not covered by `value`, `default`, or other `custom_values` keys.\n- Use `0s` value to disable caching for a specific response code.",
 											Computed:    true,
 											CustomType:  customfield.NewMapType[types.String](ctx),
 											ElementType: types.StringType,
 										},
 										"default": schema.StringAttribute{
-											Description: "Enables content caching according to the origin cache settings.\n\nThe value is applied to the following response codes 200, 201, 204, 206, 301, 302, 303, 304, 307, 308, if an origin server does not have caching HTTP headers.\n\nResponses with other codes will not be cached.\n\nThe maximum duration is any equivalent to `1y`.",
+											Description: "Enables content caching according to the origin cache settings.\n\nThe value is applied to the following response codes 200, 201, 204, 206, 301, 302, 303, 304, 307, 308, if an origin server does not set a caching time with `Cache-Control` or `X-Accel-Expires` headers.\n\nResponses with other codes are cached only if the origin sets a caching time for them with these headers, or their codes (or `any`) are specified in `custom_values`.\n\nUse `0s` to cache only the codes specified in `custom_values` when the origin does not set a caching time.\n\nThe maximum duration is any equivalent to `1y`.",
 											Computed:    true,
 										},
 										"value": schema.StringAttribute{
-											Description: "Caching time.\n\nThe value is applied to the following response codes: 200, 206, 301, 302.\nResponses with codes 4xx, 5xx will not be cached.\n\nUse `0s` to disable caching.\n\nThe maximum duration is any equivalent to `1y`.",
+											Description: "Caching time.\n\nThe value is applied to the following response codes: 200, 206, 301, 302.\nResponses with other codes will not be cached unless their codes (or `any`) are specified in `custom_values`.\n\nUse `0s` to disable caching.\n\nThe maximum duration is any equivalent to `1y`.",
 											Computed:    true,
 										},
 									},
 								},
 								"fastedge": schema.SingleNestedAttribute{
-									Description: "Allows to configure FastEdge app to be called on different request/response phases.\n\nNote: At least one of `on_request_headers`, `on_request_headers_after_cache`, `on_request_body`, `on_response_headers`, or `on_response_body` must be specified.",
+									Description: "Allows to configure FastEdge app to be called on different request/response stages.\n\nNote: When enabled is true, at least one of `on_request_headers`, `on_request_headers_after_cache`, `on_request_body`, `on_response_headers`, or `on_response_body` must be specified.\n\nOnly one FastEdge application can be attached to each stage. To run more logic on one stage, combine it into one application. The same application can be attached to more than one stage.",
 									Computed:    true,
 									CustomType:  customfield.NewNestedObjectType[CDNResourcesOptionsFastedgeDataSourceModel](ctx),
 									Attributes: map[string]schema.Attribute{
@@ -386,7 +386,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"enabled": schema.BoolAttribute{
-													Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+													Description: "Enables the FastEdge application on this stage.",
 													Computed:    true,
 												},
 												"execute_on_edge": schema.BoolAttribute{
@@ -394,7 +394,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"execute_on_shield": schema.BoolAttribute{
-													Description: "Determines if the request should be executed at the shield nodes.",
+													Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 													Computed:    true,
 												},
 												"interrupt_on_error": schema.BoolAttribute{
@@ -413,7 +413,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"enabled": schema.BoolAttribute{
-													Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+													Description: "Enables the FastEdge application on this stage.",
 													Computed:    true,
 												},
 												"execute_on_edge": schema.BoolAttribute{
@@ -421,7 +421,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"execute_on_shield": schema.BoolAttribute{
-													Description: "Determines if the request should be executed at the shield nodes.",
+													Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 													Computed:    true,
 												},
 												"interrupt_on_error": schema.BoolAttribute{
@@ -440,7 +440,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"enabled": schema.BoolAttribute{
-													Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+													Description: "Enables the FastEdge application on this stage.",
 													Computed:    true,
 												},
 												"execute_on_edge": schema.BoolAttribute{
@@ -448,7 +448,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"execute_on_shield": schema.BoolAttribute{
-													Description: "Determines if the request should be executed at the shield nodes.",
+													Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 													Computed:    true,
 												},
 												"interrupt_on_error": schema.BoolAttribute{
@@ -467,7 +467,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"enabled": schema.BoolAttribute{
-													Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+													Description: "Enables the FastEdge application on this stage.",
 													Computed:    true,
 												},
 												"execute_on_edge": schema.BoolAttribute{
@@ -475,7 +475,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"execute_on_shield": schema.BoolAttribute{
-													Description: "Determines if the request should be executed at the shield nodes.",
+													Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 													Computed:    true,
 												},
 												"interrupt_on_error": schema.BoolAttribute{
@@ -494,7 +494,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"enabled": schema.BoolAttribute{
-													Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+													Description: "Enables the FastEdge application on this stage.",
 													Computed:    true,
 												},
 												"execute_on_edge": schema.BoolAttribute{
@@ -502,7 +502,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 													Computed:    true,
 												},
 												"execute_on_shield": schema.BoolAttribute{
-													Description: "Determines if the request should be executed at the shield nodes.",
+													Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 													Computed:    true,
 												},
 												"interrupt_on_error": schema.BoolAttribute{
@@ -1357,7 +1357,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							ElementType: jsontypes.NormalizedType{},
 						},
 						"secondary_hostnames": schema.ListAttribute{
-							Description: "Additional delivery domains (CNAMEs) that will be used to deliver content via the CDN.\n\nUp to ten additional CNAMEs are possible.",
+							Description: "Additional delivery domains (CNAMEs) that will be used to deliver content via the CDN.\n\nUp to ten additional CNAMEs are possible.\n\nA resource on a domain the service provides cannot have additional delivery domains. Use aliases instead.",
 							Computed:    true,
 							CustomType:  customfield.NewListType[types.String](ctx),
 							ElementType: types.StringType,
@@ -1379,11 +1379,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"ssl_data": schema.Int64Attribute{
-							Description: "ID of the SSL certificate linked to the CDN resource.\n\nCan be used only with `\"sslEnabled\": true`.",
+							Description: "ID of the SSL certificate linked to the CDN resource.\n\nCan be used only with `\"sslEnabled\": true`.\n\nIn responses, the value is `null` when HTTPS uses the certificate of a domain the service provides. That\ncertificate cannot be replaced or removed: for such a resource, omit the field or send `null`.",
 							Computed:    true,
 						},
 						"ssl_enabled": schema.BoolAttribute{
-							Description: "Defines whether the HTTPS protocol enabled for content delivery.\n\nPossible values:\n- **true** - HTTPS is enabled.\n- **false** - HTTPS is disabled.",
+							Description: "Defines whether the HTTPS protocol enabled for content delivery.\n\nPossible values:\n- **true** - HTTPS is enabled.\n- **false** - HTTPS is disabled.\n\nHTTPS cannot be disabled for a resource on a domain the service provides.",
 							Computed:    true,
 						},
 						"status": schema.StringAttribute{

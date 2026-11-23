@@ -41,11 +41,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Version number for S3 credentials. Increment this value to force Terraform to re-send the write-only S3 credentials (s3_access_key_id, s3_secret_access_key) to the API. Required when any source has `s3_type` `amazon` or `other`.",
 				Optional:    true,
 			},
-			"proxy_next_upstream": schema.ListAttribute{
+			"proxy_next_upstream": schema.SetAttribute{
 				Description: "Defines cases when the request should be passed on to the next origin.\n\nPossible values:\n- **error** - an error occurred while establishing a connection with the origin, passing a request to it, or reading the response header\n- **timeout** - a timeout has occurred while establishing a connection with the origin, passing a request to it, or reading the response header\n- **`invalid_header`** - a origin returned an empty or invalid response\n- **`http_403`** - a origin returned a response with the code 403\n- **`http_404`** - a origin returned a response with the code 404\n- **`http_429`** - a origin returned a response with the code 429\n- **`http_500`** - a origin returned a response with the code 500\n- **`http_502`** - a origin returned a response with the code 502\n- **`http_503`** - a origin returned a response with the code 503\n- **`http_504`** - a origin returned a response with the code 504",
 				Computed:    true,
 				Optional:    true,
-				CustomType:  customfield.NewListType[types.String](ctx),
+				CustomType:  customfield.NewSetType[types.String](ctx),
 				ElementType: types.StringType,
 			},
 			"sources": schema.ListNestedAttribute{

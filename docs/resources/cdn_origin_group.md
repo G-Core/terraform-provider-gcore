@@ -134,7 +134,7 @@ resource "gcore_cdn_origin_group" "mixed" {
 
 ### Optional
 
-- `proxy_next_upstream` (List of String) Defines cases when the request should be passed on to the next origin.
+- `proxy_next_upstream` (Set of String) Defines cases when the request should be passed on to the next origin.
 
 Possible values:
 - **error** - an error occurred while establishing a connection with the origin, passing a request to it, or reading the response header

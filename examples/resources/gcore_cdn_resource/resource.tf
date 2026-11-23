@@ -271,7 +271,7 @@ resource "gcore_cdn_resource" "example_cdn_resource" {
   proxy_ssl_ca = null
   proxy_ssl_data = null
   proxy_ssl_enabled = false
-  secondary_hostnames = ["first.example.com", "second.example.com"]
+  secondary_hostnames = ["images.example.com", "video.example.com"]
   ssl_data = 192
   ssl_enabled = false
 }

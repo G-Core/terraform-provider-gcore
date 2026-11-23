@@ -47,7 +47,7 @@ type CDNOriginGroupsItemsDataSourceModel struct {
 	AuthType            types.String                                                       `tfsdk:"auth_type" json:"auth_type,computed"`
 	HasRelatedResources types.Bool                                                         `tfsdk:"has_related_resources" json:"has_related_resources,computed"`
 	Path                types.String                                                       `tfsdk:"path" json:"path,computed"`
-	ProxyNextUpstream   customfield.List[types.String]                                     `tfsdk:"proxy_next_upstream" json:"proxy_next_upstream,computed"`
+	ProxyNextUpstream   customfield.Set[types.String]                                      `tfsdk:"proxy_next_upstream" json:"proxy_next_upstream,computed"`
 	UseNext             types.Bool                                                         `tfsdk:"use_next" json:"use_next,computed"`
 	Auth                customfield.NestedObject[CDNOriginGroupsAuthDataSourceModel]       `tfsdk:"auth" json:"auth,computed"`
 }

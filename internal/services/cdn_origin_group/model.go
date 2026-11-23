@@ -13,7 +13,7 @@ type CDNOriginGroupModel struct {
 	Name                 types.String                                             `tfsdk:"name" json:"name,required"`
 	UseNext              types.Bool                                               `tfsdk:"use_next" json:"use_next,computed_optional"`
 	S3CredentialsVersion types.Int64                                              `tfsdk:"s3_credentials_version"` // Trigger for credential re-send, not sent to API
-	ProxyNextUpstream    customfield.List[types.String]                           `tfsdk:"proxy_next_upstream" json:"proxy_next_upstream,computed_optional"`
+	ProxyNextUpstream    customfield.Set[types.String]                            `tfsdk:"proxy_next_upstream" json:"proxy_next_upstream,computed_optional"`
 	Sources              customfield.NestedObjectList[CDNOriginGroupSourcesModel] `tfsdk:"sources" json:"sources,required"`
 	HasRelatedResources  types.Bool                                               `tfsdk:"has_related_resources" json:"has_related_resources,computed"`
 }

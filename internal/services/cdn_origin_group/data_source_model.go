@@ -20,7 +20,7 @@ type CDNOriginGroupDataSourceModel struct {
 	Name                types.String                                                      `tfsdk:"name" json:"name,computed"`
 	Path                types.String                                                      `tfsdk:"path" json:"path,computed"`
 	UseNext             types.Bool                                                        `tfsdk:"use_next" json:"use_next,computed"`
-	ProxyNextUpstream   customfield.List[types.String]                                    `tfsdk:"proxy_next_upstream" json:"proxy_next_upstream,computed"`
+	ProxyNextUpstream   customfield.Set[types.String]                                     `tfsdk:"proxy_next_upstream" json:"proxy_next_upstream,computed"`
 	Auth                customfield.NestedObject[CDNOriginGroupAuthDataSourceModel]       `tfsdk:"auth" json:"auth,computed"`
 	Sources             customfield.NestedObjectSet[CDNOriginGroupSourcesDataSourceModel] `tfsdk:"sources" json:"sources,computed"`
 	FindOneBy           *CDNOriginGroupFindOneByDataSourceModel                           `tfsdk:"find_one_by"`

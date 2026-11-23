@@ -247,7 +247,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Required:    true,
 							},
 							"custom_values": schema.MapAttribute{
-								Description:   "A MAP object representing the caching time in seconds for a response with a specific response code.\n\nThese settings have a higher priority than the `value` field.\n\n- Use `any` key to specify caching time for all response codes.\n- Use `0s` value to disable caching for a specific response code.",
+								Description:   "A MAP object representing the caching time for a response with a specific response code.\n\nThese settings have a higher priority than the `value` and `default` fields.\nWith `default`, they apply only if an origin server does not set a caching time with `Cache-Control` or `X-Accel-Expires` headers.\n\n- Use `any` key to specify caching time for response codes not covered by `value`, `default`, or other `custom_values` keys.\n- Use `0s` value to disable caching for a specific response code.",
 								Computed:      true,
 								Optional:      true,
 								CustomType:    customfield.NewMapType[types.String](ctx),
@@ -255,13 +255,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								ElementType:   types.StringType,
 							},
 							"default": schema.StringAttribute{
-								Description:   "Enables content caching according to the origin cache settings.\n\nThe value is applied to the following response codes 200, 201, 204, 206, 301, 302, 303, 304, 307, 308, if an origin server does not have caching HTTP headers.\n\nResponses with other codes will not be cached.\n\nThe maximum duration is any equivalent to `1y`.",
+								Description:   "Enables content caching according to the origin cache settings.\n\nThe value is applied to the following response codes 200, 201, 204, 206, 301, 302, 303, 304, 307, 308, if an origin server does not set a caching time with `Cache-Control` or `X-Accel-Expires` headers.\n\nResponses with other codes are cached only if the origin sets a caching time for them with these headers, or their codes (or `any`) are specified in `custom_values`.\n\nUse `0s` to cache only the codes specified in `custom_values` when the origin does not set a caching time.\n\nThe maximum duration is any equivalent to `1y`.",
 								Computed:      true,
 								Optional:      true,
 								PlanModifiers: []planmodifier.String{planmodifiers.UseEmptyStateWhenConfigNull()},
 							},
 							"value": schema.StringAttribute{
-								Description:   "Caching time.\n\nThe value is applied to the following response codes: 200, 206, 301, 302.\nResponses with codes 4xx, 5xx will not be cached.\n\nUse `0s` to disable caching.\n\nThe maximum duration is any equivalent to `1y`.",
+								Description:   "Caching time.\n\nThe value is applied to the following response codes: 200, 206, 301, 302.\nResponses with other codes will not be cached unless their codes (or `any`) are specified in `custom_values`.\n\nUse `0s` to disable caching.\n\nThe maximum duration is any equivalent to `1y`.",
 								Computed:      true,
 								Optional:      true,
 								PlanModifiers: []planmodifier.String{planmodifiers.UseEmptyStateWhenConfigNull()},
@@ -269,7 +269,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"fastedge": schema.SingleNestedAttribute{
-						Description:   "Allows to configure FastEdge app to be called on different request/response phases.\n\nNote: At least one of `on_request_headers`, `on_request_headers_after_cache`, `on_request_body`, `on_response_headers`, or `on_response_body` must be specified.",
+						Description:   "Allows to configure FastEdge app to be called on different request/response stages.\n\nNote: When enabled is true, at least one of `on_request_headers`, `on_request_headers_after_cache`, `on_request_body`, `on_response_headers`, or `on_response_body` must be specified.\n\nOnly one FastEdge application can be attached to each stage. To run more logic on one stage, combine it into one application. The same application can be attached to more than one stage.",
 						Computed:      true,
 						Optional:      true,
 						CustomType:    customfield.NewNestedObjectType[CDNRuleTemplateOptionsFastedgeModel](ctx),
@@ -291,7 +291,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Required:    true,
 									},
 									"enabled": schema.BoolAttribute{
-										Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+										Description: "Enables the FastEdge application on this stage.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(true),
@@ -303,7 +303,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Default:     booldefault.StaticBool(true),
 									},
 									"execute_on_shield": schema.BoolAttribute{
-										Description: "Determines if the request should be executed at the shield nodes.",
+										Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(false),
@@ -328,7 +328,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Required:    true,
 									},
 									"enabled": schema.BoolAttribute{
-										Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+										Description: "Enables the FastEdge application on this stage.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(true),
@@ -340,7 +340,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Default:     booldefault.StaticBool(true),
 									},
 									"execute_on_shield": schema.BoolAttribute{
-										Description: "Determines if the request should be executed at the shield nodes.",
+										Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(false),
@@ -365,7 +365,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Required:    true,
 									},
 									"enabled": schema.BoolAttribute{
-										Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+										Description: "Enables the FastEdge application on this stage.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(true),
@@ -377,7 +377,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Default:     booldefault.StaticBool(true),
 									},
 									"execute_on_shield": schema.BoolAttribute{
-										Description: "Determines if the request should be executed at the shield nodes.",
+										Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(false),
@@ -402,7 +402,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Required:    true,
 									},
 									"enabled": schema.BoolAttribute{
-										Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+										Description: "Enables the FastEdge application on this stage.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(true),
@@ -414,7 +414,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Default:     booldefault.StaticBool(true),
 									},
 									"execute_on_shield": schema.BoolAttribute{
-										Description: "Determines if the request should be executed at the shield nodes.",
+										Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(false),
@@ -439,7 +439,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Required:    true,
 									},
 									"enabled": schema.BoolAttribute{
-										Description: "Determines if the FastEdge application should be called whenever HTTP request headers are received.",
+										Description: "Enables the FastEdge application on this stage.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(true),
@@ -451,7 +451,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										Default:     booldefault.StaticBool(true),
 									},
 									"execute_on_shield": schema.BoolAttribute{
-										Description: "Determines if the request should be executed at the shield nodes.",
+										Description: "Determines if the request should be executed at the shield nodes.\n\nAt least one of `execute_on_edge` and `execute_on_shield` must be true.",
 										Computed:    true,
 										Optional:    true,
 										Default:     booldefault.StaticBool(false),

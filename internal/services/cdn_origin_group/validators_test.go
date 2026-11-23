@@ -45,7 +45,7 @@ func originGroup(credentialsVersion types.Int64, sources ...CDNOriginGroupSource
 	return &CDNOriginGroupModel{
 		Name:                 types.StringValue("group"),
 		S3CredentialsVersion: credentialsVersion,
-		ProxyNextUpstream:    customfield.NullList[types.String](ctx),
+		ProxyNextUpstream:    customfield.NullSet[types.String](ctx),
 		Sources:              customfield.NewObjectListMust(ctx, sources),
 	}
 }

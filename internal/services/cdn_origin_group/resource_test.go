@@ -38,7 +38,7 @@ func TestAccCDNOriginGroup_basic(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cdn_origin_group.test",
 						tfjsonpath.New("use_next"), knownvalue.Bool(true)),
 					statecheck.ExpectKnownValue("gcore_cdn_origin_group.test",
-						tfjsonpath.New("proxy_next_upstream"), knownvalue.ListExact([]knownvalue.Check{
+						tfjsonpath.New("proxy_next_upstream"), knownvalue.SetExact([]knownvalue.Check{
 							knownvalue.StringExact("error"),
 							knownvalue.StringExact("timeout"),
 						})),
