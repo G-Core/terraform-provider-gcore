@@ -73,7 +73,7 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 
-	params := cloud.InstanceNewParams{}
+	params := cloud.InstancesRegionalNewParams{}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -92,7 +92,7 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 	}
 
 	res := new(http.Response)
-	_, err = r.client.Cloud.Instances.NewAndPoll(
+	_, err = r.client.Cloud.InstancesRegional.NewAndPoll(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -127,7 +127,7 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 
 	// Extract interface port_id and ip_address from the interfaces list
 	if data.Interfaces != nil && len(*data.Interfaces) > 0 {
-		listParams := cloud.InstanceInterfaceListParams{}
+		listParams := cloud.InstancesRegionalInterfaceListParams{}
 		if !data.ProjectID.IsNull() {
 			listParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 		}
@@ -135,7 +135,7 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 			listParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 		}
 
-		interfaces, err := r.client.Cloud.Instances.Interfaces.List(
+		interfaces, err := r.client.Cloud.InstancesRegional.Interfaces.List(
 			ctx,
 			data.ID.ValueString(),
 			listParams,
@@ -207,7 +207,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 	// The changeflavor API is eventually consistent - after task completion,
 	// the GET may return stale data. We poll until flavor matches expected value.
 	if !data.Flavor.Equal(state.Flavor) {
-		resizeParams := cloud.InstanceResizeParams{
+		resizeParams := cloud.InstancesRegionalResizeParams{
 			FlavorID: data.Flavor.ValueString(),
 		}
 
@@ -221,7 +221,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 
 		// Call Resize (changeflavor endpoint) - NOT ResizeAndPoll
 		// ResizeAndPoll immediately calls GET after task completion, which returns stale data
-		taskList, err := r.client.Cloud.Instances.Resize(
+		taskList, err := r.client.Cloud.InstancesRegional.Resize(
 			ctx,
 			instanceID,
 			resizeParams,
@@ -248,7 +248,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		// Poll instance until status == ACTIVE and flavor matches expected value
 		// This handles eventual consistency where GET returns stale data immediately after task completion
 		expectedFlavor := data.Flavor.ValueString()
-		getParams := cloud.InstanceGetParams{}
+		getParams := cloud.InstancesRegionalGetParams{}
 		if !data.ProjectID.IsNull() {
 			getParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 		}
@@ -259,7 +259,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		// Poll with timeout for flavor propagation
 		maxAttempts := 60 // 60 attempts * 2 seconds = 2 minutes max
 		for attempt := 0; attempt < maxAttempts; attempt++ {
-			instance, err := r.client.Cloud.Instances.Get(
+			instance, err := r.client.Cloud.InstancesRegional.Get(
 				ctx,
 				instanceID,
 				getParams,
@@ -271,7 +271,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 			}
 
 			// Check if instance is ACTIVE and flavor matches
-			if instance.Status == cloud.InstanceStatusActive &&
+			if instance.Status == cloud.InstanceRegionalStatusActive &&
 				(instance.Flavor.FlavorID == expectedFlavor || instance.Flavor.FlavorName == expectedFlavor) {
 				// Flavor has propagated, update data with the response
 				err = apijson.UnmarshalComputed([]byte(instance.RawJSON()), &data)
@@ -315,7 +315,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 	if !plannedVmState.IsNull() && !plannedVmState.IsUnknown() && !plannedVmState.Equal(state.VmState) {
 		desiredState := plannedVmState.ValueString()
 
-		actionParams := cloud.InstanceActionParams{}
+		actionParams := cloud.InstancesRegionalActionParams{}
 
 		if !data.ProjectID.IsNull() {
 			actionParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -327,11 +327,11 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 
 		switch desiredState {
 		case "active":
-			actionParams.OfStartActionInstanceSerializer = &cloud.InstanceActionParamsBodyStartActionInstanceSerializer{
+			actionParams.OfStartActionInstanceSerializer = &cloud.InstancesRegionalActionParamsBodyStartActionInstanceSerializer{
 				Action: constant.ValueOf[constant.Start](),
 			}
 		case "stopped":
-			actionParams.OfBasicActionInstanceSerializer = &cloud.InstanceActionParamsBodyBasicActionInstanceSerializer{
+			actionParams.OfBasicActionInstanceSerializer = &cloud.InstancesRegionalActionParamsBodyBasicActionInstanceSerializer{
 				Action: "stop",
 			}
 		default:
@@ -343,7 +343,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		}
 
 		resAction := new(http.Response)
-		_, err := r.client.Cloud.Instances.ActionAndPoll(
+		_, err := r.client.Cloud.InstancesRegional.ActionAndPoll(
 			ctx,
 			instanceID,
 			actionParams,
@@ -482,7 +482,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					return
 				}
 
-				detachParams := cloud.InstanceInterfaceDetachParams{
+				detachParams := cloud.InstancesRegionalInterfaceDetachParams{
 					IPAddress: stateIface.IPAddress.ValueString(),
 					PortID:    stateIface.PortID.ValueString(),
 				}
@@ -493,7 +493,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					detachParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 				}
 
-				err := r.client.Cloud.Instances.Interfaces.DetachAndPoll(
+				err := r.client.Cloud.InstancesRegional.Interfaces.DetachAndPoll(
 					ctx,
 					instanceID,
 					detachParams,
@@ -521,7 +521,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 				planIface := (*data.Interfaces)[i]
 				ifaceType := planIface.Type.ValueString()
 
-				attachParams := cloud.InstanceInterfaceAttachParams{}
+				attachParams := cloud.InstancesRegionalInterfaceAttachParams{}
 				if !data.ProjectID.IsNull() {
 					attachParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 				}
@@ -531,7 +531,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 
 				switch ifaceType {
 				case "external":
-					attachParams.OfExternal = &cloud.InstanceInterfaceAttachParamsBodyExternal{
+					attachParams.OfExternal = &cloud.InstancesRegionalInterfaceAttachParamsBodyExternal{
 						Type: "external",
 					}
 					if !planIface.IPFamily.IsNull() {
@@ -545,7 +545,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 						)
 						return
 					}
-					attachParams.OfSubnet = &cloud.InstanceInterfaceAttachParamsBodySubnet{
+					attachParams.OfSubnet = &cloud.InstancesRegionalInterfaceAttachParamsBodySubnet{
 						Type:     "subnet",
 						SubnetID: planIface.SubnetID.ValueString(),
 					}
@@ -557,7 +557,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 						)
 						return
 					}
-					attachParams.OfAnySubnet = &cloud.InstanceInterfaceAttachParamsBodyAnySubnet{
+					attachParams.OfAnySubnet = &cloud.InstancesRegionalInterfaceAttachParamsBodyAnySubnet{
 						Type:      "any_subnet",
 						NetworkID: planIface.NetworkID.ValueString(),
 					}
@@ -572,7 +572,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 						)
 						return
 					}
-					attachParams.OfReservedFixedIP = &cloud.InstanceInterfaceAttachParamsBodyReservedFixedIP{
+					attachParams.OfReservedFixedIP = &cloud.InstancesRegionalInterfaceAttachParamsBodyReservedFixedIP{
 						Type:   "reserved_fixed_ip",
 						PortID: planIface.PortID.ValueString(),
 					}
@@ -584,7 +584,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					return
 				}
 
-				err := r.client.Cloud.Instances.Interfaces.AttachAndPoll(
+				err := r.client.Cloud.InstancesRegional.Interfaces.AttachAndPoll(
 					ctx,
 					instanceID,
 					attachParams,
@@ -676,7 +676,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					return
 				}
 
-				unassignParams := cloud.InstanceUnassignSecurityGroupParams{
+				unassignParams := cloud.InstancesRegionalUnassignSecurityGroupParams{
 					Name: param.NewOpt(name),
 				}
 				if !data.ProjectID.IsNull() {
@@ -686,7 +686,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					unassignParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 				}
 
-				err := r.client.Cloud.Instances.UnassignSecurityGroup(
+				err := r.client.Cloud.InstancesRegional.UnassignSecurityGroup(
 					ctx,
 					instanceID,
 					unassignParams,
@@ -712,7 +712,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					return
 				}
 
-				assignParams := cloud.InstanceAssignSecurityGroupParams{
+				assignParams := cloud.InstancesRegionalAssignSecurityGroupParams{
 					Name: param.NewOpt(name),
 				}
 				if !data.ProjectID.IsNull() {
@@ -722,7 +722,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					assignParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 				}
 
-				err := r.client.Cloud.Instances.AssignSecurityGroup(
+				err := r.client.Cloud.InstancesRegional.AssignSecurityGroup(
 					ctx,
 					instanceID,
 					assignParams,
@@ -771,7 +771,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		// API reports instead
 		if currentServergroupID != planServergroupID {
 			if currentServergroupID != "" {
-				removeParams := cloud.InstanceRemoveFromPlacementGroupParams{}
+				removeParams := cloud.InstancesRegionalRemoveFromPlacementGroupParams{}
 				if !data.ProjectID.IsNull() {
 					removeParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 				}
@@ -779,7 +779,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					removeParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 				}
 
-				_, err := r.client.Cloud.Instances.RemoveFromPlacementGroupAndPoll(
+				_, err := r.client.Cloud.InstancesRegional.RemoveFromPlacementGroupAndPoll(
 					ctx,
 					instanceID,
 					removeParams,
@@ -795,7 +795,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 			}
 
 			if planServergroupID != "" {
-				addParams := cloud.InstanceAddToPlacementGroupParams{
+				addParams := cloud.InstancesRegionalAddToPlacementGroupParams{
 					ServergroupID: planServergroupID,
 				}
 				if !data.ProjectID.IsNull() {
@@ -805,7 +805,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					addParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 				}
 
-				_, err := r.client.Cloud.Instances.AddToPlacementGroupAndPoll(
+				_, err := r.client.Cloud.InstancesRegional.AddToPlacementGroupAndPoll(
 					ctx,
 					instanceID,
 					addParams,
@@ -845,7 +845,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 	tagsChanged := !data.Tags.Equal(state.Tags)
 
 	if nameChanged || tagsChanged {
-		params := cloud.InstanceUpdateParams{}
+		params := cloud.InstancesRegionalUpdateParams{}
 
 		if !data.ProjectID.IsNull() {
 			params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -869,7 +869,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 			return
 		}
 
-		_, err = r.client.Cloud.Instances.Update(
+		_, err = r.client.Cloud.InstancesRegional.Update(
 			ctx,
 			instanceID,
 			params,
@@ -890,7 +890,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 	// status and addresses. Persisting an unknown fails Terraform's
 	// post-apply validation ("Provider returned invalid result object after
 	// apply"), so this refresh must not be gated on whether a handler ran.
-	readParams := cloud.InstanceGetParams{}
+	readParams := cloud.InstancesRegionalGetParams{}
 	if !data.ProjectID.IsNull() {
 		readParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
@@ -898,7 +898,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		readParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	instance, err := r.client.Cloud.Instances.Get(
+	instance, err := r.client.Cloud.InstancesRegional.Get(
 		ctx,
 		instanceID,
 		readParams,
@@ -931,7 +931,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 
 	// Extract interface port_id and ip_address from the interfaces list
 	if data.Interfaces != nil && len(*data.Interfaces) > 0 {
-		listParams := cloud.InstanceInterfaceListParams{}
+		listParams := cloud.InstancesRegionalInterfaceListParams{}
 		if !data.ProjectID.IsNull() {
 			listParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 		}
@@ -939,7 +939,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 			listParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 		}
 
-		interfaces, err := r.client.Cloud.Instances.Interfaces.List(
+		interfaces, err := r.client.Cloud.InstancesRegional.Interfaces.List(
 			ctx,
 			instanceID,
 			listParams,
@@ -979,7 +979,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	params := cloud.InstanceGetParams{}
+	params := cloud.InstancesRegionalGetParams{}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -998,7 +998,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 	priorInterfaces := data.Interfaces
 	priorVolumes := data.Volumes
 
-	instance, err := r.client.Cloud.Instances.Get(
+	instance, err := r.client.Cloud.InstancesRegional.Get(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -1042,7 +1042,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 
 	// Extract interface port_id and ip_address from the interfaces list
 	if data.Interfaces != nil && len(*data.Interfaces) > 0 {
-		listParams := cloud.InstanceInterfaceListParams{}
+		listParams := cloud.InstancesRegionalInterfaceListParams{}
 		if !data.ProjectID.IsNull() {
 			listParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 		}
@@ -1050,7 +1050,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 			listParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 		}
 
-		interfaces, err := r.client.Cloud.Instances.Interfaces.List(
+		interfaces, err := r.client.Cloud.InstancesRegional.Interfaces.List(
 			ctx,
 			data.ID.ValueString(),
 			listParams,
@@ -1079,7 +1079,7 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 
-	params := cloud.InstanceDeleteParams{}
+	params := cloud.InstancesRegionalDeleteParams{}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -1103,7 +1103,7 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 
-	err = r.client.Cloud.Instances.DeleteAndPoll(
+	err = r.client.Cloud.InstancesRegional.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -1152,10 +1152,10 @@ func (r *CloudInstanceResource) ImportState(ctx context.Context, req resource.Im
 	data.RegionID = types.Int64Value(path_region_id)
 	data.ID = types.StringValue(path_instance_id)
 
-	instance, err := r.client.Cloud.Instances.Get(
+	instance, err := r.client.Cloud.InstancesRegional.Get(
 		ctx,
 		path_instance_id,
-		cloud.InstanceGetParams{
+		cloud.InstancesRegionalGetParams{
 			ProjectID: param.NewOpt(path_project_id),
 			RegionID:  param.NewOpt(path_region_id),
 		},
@@ -1284,12 +1284,12 @@ func (r *CloudInstanceResource) ImportState(ctx context.Context, req resource.Im
 
 	// Fetch interfaces from the API to populate port_id and ip_address
 	// This is needed for import to have complete interface state
-	listParams := cloud.InstanceInterfaceListParams{
+	listParams := cloud.InstancesRegionalInterfaceListParams{
 		ProjectID: param.NewOpt(path_project_id),
 		RegionID:  param.NewOpt(path_region_id),
 	}
 
-	interfacesResp, err := r.client.Cloud.Instances.Interfaces.List(
+	interfacesResp, err := r.client.Cloud.InstancesRegional.Interfaces.List(
 		ctx,
 		path_instance_id,
 		listParams,

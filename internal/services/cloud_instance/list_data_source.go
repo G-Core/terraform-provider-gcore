@@ -67,7 +67,7 @@ func (d *CloudInstancesDataSource) Read(ctx context.Context, req datasource.Read
 	if maxItems <= 0 {
 		maxItems = 1000
 	}
-	page, err := d.client.Cloud.Instances.List(ctx, params)
+	page, err := d.client.Cloud.InstancesRegional.List(ctx, params)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return

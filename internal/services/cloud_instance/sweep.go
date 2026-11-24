@@ -33,8 +33,8 @@ func sweepCloudInstances(_ string) error {
 	// Collect first, delete second. Deleting while iterating an
 	// offset-paginated collection shifts it, so the next offset skips exactly
 	// as many items as were removed.
-	var doomed []cloud.Instance
-	iter := target.Client.Cloud.Instances.ListAutoPaging(ctx, cloud.InstanceListParams{
+	var doomed []cloud.InstanceRegional
+	iter := target.Client.Cloud.InstancesRegional.ListAutoPaging(ctx, cloud.InstancesRegionalListParams{
 		ProjectID: param.NewOpt(target.ProjectID),
 		RegionID:  param.NewOpt(target.RegionID),
 	})
@@ -55,7 +55,7 @@ func sweepCloudInstances(_ string) error {
 
 	for _, instance := range doomed {
 		log.Printf("[INFO] Deleting cloud instance: %s (%s)", instance.Name, instance.ID)
-		if err := target.Client.Cloud.Instances.DeleteAndPoll(ctx, instance.ID, cloud.InstanceDeleteParams{
+		if err := target.Client.Cloud.InstancesRegional.DeleteAndPoll(ctx, instance.ID, cloud.InstancesRegionalDeleteParams{
 			ProjectID: param.NewOpt(target.ProjectID),
 			RegionID:  param.NewOpt(target.RegionID),
 		}); err != nil {

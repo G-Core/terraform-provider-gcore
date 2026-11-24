@@ -40,8 +40,8 @@ type CloudInstanceDataSourceModel struct {
 	FindOneBy           *CloudInstanceFindOneByDataSourceModel                                               `tfsdk:"find_one_by"`
 }
 
-func (m *CloudInstanceDataSourceModel) toReadParams(_ context.Context) (params cloud.InstanceGetParams, diags diag.Diagnostics) {
-	params = cloud.InstanceGetParams{}
+func (m *CloudInstanceDataSourceModel) toReadParams(_ context.Context) (params cloud.InstancesRegionalGetParams, diags diag.Diagnostics) {
+	params = cloud.InstancesRegionalGetParams{}
 
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
@@ -53,7 +53,7 @@ func (m *CloudInstanceDataSourceModel) toReadParams(_ context.Context) (params c
 	return
 }
 
-func (m *CloudInstanceDataSourceModel) toListParams(_ context.Context) (params cloud.InstanceListParams, diags diag.Diagnostics) {
+func (m *CloudInstanceDataSourceModel) toListParams(_ context.Context) (params cloud.InstancesRegionalListParams, diags diag.Diagnostics) {
 	mFindOneByTagValue := []string{}
 	if m.FindOneBy.TagValue != nil {
 		for _, item := range *m.FindOneBy.TagValue {
@@ -61,7 +61,7 @@ func (m *CloudInstanceDataSourceModel) toListParams(_ context.Context) (params c
 		}
 	}
 
-	params = cloud.InstanceListParams{
+	params = cloud.InstancesRegionalListParams{
 		TagValue: mFindOneByTagValue,
 	}
 
@@ -118,22 +118,22 @@ func (m *CloudInstanceDataSourceModel) toListParams(_ context.Context) (params c
 		params.OnlyWithFixedExternalIP = param.NewOpt(m.FindOneBy.OnlyWithFixedExternalIP.ValueBool())
 	}
 	if !m.FindOneBy.OrderBy.IsNull() {
-		params.OrderBy = cloud.InstanceListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
+		params.OrderBy = cloud.InstancesRegionalListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
 	}
 	if !m.FindOneBy.ProfileName.IsNull() {
 		params.ProfileName = param.NewOpt(m.FindOneBy.ProfileName.ValueString())
 	}
 	if !m.FindOneBy.ProtectionStatus.IsNull() {
-		params.ProtectionStatus = cloud.InstanceListParamsProtectionStatus(m.FindOneBy.ProtectionStatus.ValueString())
+		params.ProtectionStatus = cloud.InstancesRegionalListParamsProtectionStatus(m.FindOneBy.ProtectionStatus.ValueString())
 	}
 	if !m.FindOneBy.Status.IsNull() {
-		params.Status = cloud.InstanceListParamsStatus(m.FindOneBy.Status.ValueString())
+		params.Status = cloud.InstancesRegionalListParamsStatus(m.FindOneBy.Status.ValueString())
 	}
 	if !m.FindOneBy.TagKeyValue.IsNull() {
 		params.TagKeyValue = param.NewOpt(m.FindOneBy.TagKeyValue.ValueString())
 	}
 	if !m.FindOneBy.TypeDDOSProfile.IsNull() {
-		params.TypeDDOSProfile = cloud.InstanceListParamsTypeDDOSProfile(m.FindOneBy.TypeDDOSProfile.ValueString())
+		params.TypeDDOSProfile = cloud.InstancesRegionalListParamsTypeDDOSProfile(m.FindOneBy.TypeDDOSProfile.ValueString())
 	}
 	if !m.FindOneBy.Uuid.IsNull() {
 		params.Uuid = param.NewOpt(m.FindOneBy.Uuid.ValueString())

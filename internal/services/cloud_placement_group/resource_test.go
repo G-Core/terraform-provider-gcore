@@ -394,7 +394,7 @@ func testAccCheckCloudPlacementGroupMembersDestroy(s *terraform.State) error {
 		}
 
 		if rs.Type == "gcore_cloud_instance" {
-			_, err = client.Cloud.Instances.Get(context.Background(), rs.Primary.ID, cloud.InstanceGetParams{
+			_, err = client.Cloud.InstancesRegional.Get(context.Background(), rs.Primary.ID, cloud.InstancesRegionalGetParams{
 				ProjectID: param.NewOpt(projectID),
 				RegionID:  param.NewOpt(regionID),
 			})
@@ -554,13 +554,13 @@ func testAccMoveInstanceOutOfBand(t *testing.T, from, to string) func() {
 		}
 		instanceID := fromGroup.Instances[0].InstanceID
 
-		if _, err := client.Cloud.Instances.RemoveFromPlacementGroupAndPoll(ctx, instanceID, cloud.InstanceRemoveFromPlacementGroupParams{
+		if _, err := client.Cloud.InstancesRegional.RemoveFromPlacementGroupAndPoll(ctx, instanceID, cloud.InstancesRegionalRemoveFromPlacementGroupParams{
 			ProjectID: param.NewOpt(projectID),
 			RegionID:  param.NewOpt(regionID),
 		}); err != nil {
 			t.Fatalf("failed to remove instance from %s: %s", from, err)
 		}
-		if _, err := client.Cloud.Instances.AddToPlacementGroupAndPoll(ctx, instanceID, cloud.InstanceAddToPlacementGroupParams{
+		if _, err := client.Cloud.InstancesRegional.AddToPlacementGroupAndPoll(ctx, instanceID, cloud.InstancesRegionalAddToPlacementGroupParams{
 			ServergroupID: groupID(to),
 			ProjectID:     param.NewOpt(projectID),
 			RegionID:      param.NewOpt(regionID),

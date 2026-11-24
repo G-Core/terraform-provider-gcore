@@ -49,7 +49,7 @@ type CloudInstancesDataSourceModel struct {
 	Items                   customfield.NestedObjectList[CloudInstancesItemsDataSourceModel] `tfsdk:"items"`
 }
 
-func (m *CloudInstancesDataSourceModel) toListParams(_ context.Context) (params cloud.InstanceListParams, diags diag.Diagnostics) {
+func (m *CloudInstancesDataSourceModel) toListParams(_ context.Context) (params cloud.InstancesRegionalListParams, diags diag.Diagnostics) {
 	mTagValue := []string{}
 	if m.TagValue != nil {
 		for _, item := range *m.TagValue {
@@ -57,7 +57,7 @@ func (m *CloudInstancesDataSourceModel) toListParams(_ context.Context) (params 
 		}
 	}
 
-	params = cloud.InstanceListParams{
+	params = cloud.InstancesRegionalListParams{
 		TagValue: mTagValue,
 	}
 
@@ -114,22 +114,22 @@ func (m *CloudInstancesDataSourceModel) toListParams(_ context.Context) (params 
 		params.OnlyWithFixedExternalIP = param.NewOpt(m.OnlyWithFixedExternalIP.ValueBool())
 	}
 	if !m.OrderBy.IsNull() {
-		params.OrderBy = cloud.InstanceListParamsOrderBy(m.OrderBy.ValueString())
+		params.OrderBy = cloud.InstancesRegionalListParamsOrderBy(m.OrderBy.ValueString())
 	}
 	if !m.ProfileName.IsNull() {
 		params.ProfileName = param.NewOpt(m.ProfileName.ValueString())
 	}
 	if !m.ProtectionStatus.IsNull() {
-		params.ProtectionStatus = cloud.InstanceListParamsProtectionStatus(m.ProtectionStatus.ValueString())
+		params.ProtectionStatus = cloud.InstancesRegionalListParamsProtectionStatus(m.ProtectionStatus.ValueString())
 	}
 	if !m.Status.IsNull() {
-		params.Status = cloud.InstanceListParamsStatus(m.Status.ValueString())
+		params.Status = cloud.InstancesRegionalListParamsStatus(m.Status.ValueString())
 	}
 	if !m.TagKeyValue.IsNull() {
 		params.TagKeyValue = param.NewOpt(m.TagKeyValue.ValueString())
 	}
 	if !m.TypeDDOSProfile.IsNull() {
-		params.TypeDDOSProfile = cloud.InstanceListParamsTypeDDOSProfile(m.TypeDDOSProfile.ValueString())
+		params.TypeDDOSProfile = cloud.InstancesRegionalListParamsTypeDDOSProfile(m.TypeDDOSProfile.ValueString())
 	}
 	if !m.Uuid.IsNull() {
 		params.Uuid = param.NewOpt(m.Uuid.ValueString())

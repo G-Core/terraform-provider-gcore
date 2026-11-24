@@ -44,7 +44,7 @@ type portFloatingIP struct {
 // record. Any other failure is returned: deleting without the snapshot could
 // leave a floating IP detached with nothing to say so.
 func floatingIPsOnInstancePorts(ctx context.Context, client *gcore.Client, data *CloudInstanceModel) ([]portFloatingIP, error) {
-	params := cloud.InstanceInterfaceListParams{}
+	params := cloud.InstancesRegionalInterfaceListParams{}
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
@@ -52,7 +52,7 @@ func floatingIPsOnInstancePorts(ctx context.Context, client *gcore.Client, data 
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	interfaces, err := client.Cloud.Instances.Interfaces.List(
+	interfaces, err := client.Cloud.InstancesRegional.Interfaces.List(
 		ctx,
 		data.ID.ValueString(),
 		params,

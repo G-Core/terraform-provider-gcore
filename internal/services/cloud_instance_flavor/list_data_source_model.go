@@ -27,8 +27,8 @@ type CloudInstanceFlavorsDataSourceModel struct {
 	Items          customfield.NestedObjectList[CloudInstanceFlavorsItemsDataSourceModel] `tfsdk:"items"`
 }
 
-func (m *CloudInstanceFlavorsDataSourceModel) toListParams(_ context.Context) (params cloud.InstanceFlavorListParams, diags diag.Diagnostics) {
-	params = cloud.InstanceFlavorListParams{}
+func (m *CloudInstanceFlavorsDataSourceModel) toListParams(_ context.Context) (params cloud.InstancesRegionalFlavorListParams, diags diag.Diagnostics) {
+	params = cloud.InstancesRegionalFlavorListParams{}
 
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())

@@ -49,10 +49,10 @@ func testAccCheckCloudInstanceDestroy(s *terraform.State) error {
 			return fmt.Errorf("error parsing region_id: %w", err)
 		}
 
-		_, err = client.Cloud.Instances.Get(
+		_, err = client.Cloud.InstancesRegional.Get(
 			context.Background(),
 			rs.Primary.ID,
-			cloud.InstanceGetParams{
+			cloud.InstancesRegionalGetParams{
 				ProjectID: param.NewOpt(projectID),
 				RegionID:  param.NewOpt(regionID),
 			},
@@ -570,10 +570,10 @@ func testAccCheckInstanceInterfaceCount(resourceName string, expected int) resou
 			return fmt.Errorf("error parsing region_id: %w", err)
 		}
 
-		page, err := client.Cloud.Instances.Interfaces.List(
+		page, err := client.Cloud.InstancesRegional.Interfaces.List(
 			context.Background(),
 			rs.Primary.ID,
-			cloud.InstanceInterfaceListParams{
+			cloud.InstancesRegionalInterfaceListParams{
 				ProjectID: param.NewOpt(projectID),
 				RegionID:  param.NewOpt(regionID),
 			},
