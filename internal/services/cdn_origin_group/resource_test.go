@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
@@ -105,6 +106,58 @@ func TestAccCDNOriginGroup_import(t *testing.T) {
 				ImportState:       true,
 				ImportStateKind:   resource.ImportBlockWithID,
 				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_origin_group.test", "id"),
+			},
+		},
+	})
+}
+
+// TestAccCDNOriginGroup_upstreamOrder checks that the order of
+// proxy_next_upstream does not matter. The API returns the values sorted, so
+// an import with another order in the config must plan no update.
+func TestAccCDNOriginGroup_upstreamOrder(t *testing.T) {
+	rName := acctest.RandomName()
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNOriginGroupDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCDNOriginGroupConfigUpstream(rName, `["timeout", "invalid_header", "error"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cdn_origin_group.test",
+						tfjsonpath.New("proxy_next_upstream"), knownvalue.SetExact([]knownvalue.Check{
+							knownvalue.StringExact("error"),
+							knownvalue.StringExact("invalid_header"),
+							knownvalue.StringExact("timeout"),
+						})),
+				},
+			},
+			{
+				// A plannable import fails the step if it plans an update.
+				Config:            testAccCDNOriginGroupConfigUpstream(rName, `["timeout", "invalid_header", "error"]`),
+				ResourceName:      "gcore_cdn_origin_group.test",
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cdn_origin_group.test", "id"),
+			},
+			{
+				Config: testAccCDNOriginGroupConfigUpstream(rName, `["invalid_header", "error", "timeout"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				Config: testAccCDNOriginGroupConfigUpstream(rName, `["error", "http_504"]`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cdn_origin_group.test", plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
 			},
 		},
 	})
@@ -332,6 +385,23 @@ resource "gcore_cdn_origin_group" "test" {
     }
   ]
 }`, name)
+}
+
+func testAccCDNOriginGroupConfigUpstream(name, upstream string) string {
+	return fmt.Sprintf(`
+resource "gcore_cdn_origin_group" "test" {
+  name                = %[1]q
+  use_next            = true
+  proxy_next_upstream = %[2]s
+  sources = [
+    {
+      source = "example.com"
+    },
+    {
+      source = "example.org"
+    }
+  ]
+}`, name, upstream)
 }
 
 func testAccCDNOriginGroupConfigWithSource(name string, source string) string {
