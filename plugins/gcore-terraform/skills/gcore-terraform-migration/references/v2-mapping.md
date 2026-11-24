@@ -75,10 +75,12 @@ v2 does not read `interfaces` back from the API. `subnet_id` is `no_refresh`, so
 `interfaces = [{}]`. Without a workaround the plan re-attaches a subnet that is already attached.
 Add `lifecycle { ignore_changes = [interfaces] }`.
 
-`external_gateway_info` with only `enable_snat = true` imports without a diff. An omitted `external_gateway_info`
-is also safe: `UseStateForUnknown` keeps the imported gateway, and the router PATCH can't remove it anyway.
-The import fills in `type = "manual"` and the external `network_id`.
-Configurations that set `type = "default"` have not been rehearsed.
+If the imported router has an external gateway, add `external_gateway_info` to keep it. Copy `enable_snat`
+from the imported state. The v0 provider could create a gateway even when the block was missing. For those
+routers, the value is usually `external_gateway_info = { enable_snat = false }`.
+
+If you omit `external_gateway_info` for a router with a gateway, the plan removes the gateway in place.
+This can break outbound traffic and floating IP connectivity. Review the plan before applying.
 
 ### Kubernetes cluster
 
@@ -242,4 +244,3 @@ a resize.
 A script that uses `curl -s` without error checks returns `{}` on a connection reset, and the plan then destroys
 every member. That happens on v0 too. Recommend `set -euo pipefail`, `curl -fsS --retry 3`, and an exit code of 1
 when the list is empty. The keys of the member `import` map must equal the script's output at migration time.
-
