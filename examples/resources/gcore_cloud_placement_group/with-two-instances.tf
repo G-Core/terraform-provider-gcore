@@ -63,3 +63,7 @@ resource "gcore_cloud_instance" "instance2" {
     name = "my-external-interface"
   }]
 }
+
+output "placement_group_members" {
+  value = gcore_cloud_placement_group.servergroup.member_ids
+}

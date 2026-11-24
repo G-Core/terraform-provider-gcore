@@ -5,3 +5,7 @@ resource "gcore_cloud_placement_group" "servergroup" {
   name   = "my-servergroup"
   policy = "affinity"
 }
+
+output "placement_group_id" {
+  value = gcore_cloud_placement_group.servergroup.id
+}

@@ -17,12 +17,10 @@ func replacesGroup(plan, state *CloudPlacementGroupModel) bool {
 		return false
 	}
 
-	// project_id and region_id use RequiresReplaceIfConfigured
 	return !plan.Name.Equal(state.Name) ||
 		!plan.Policy.Equal(state.Policy) ||
-		!plan.GroupID.Equal(state.GroupID) ||
-		(!plan.ProjectID.IsNull() && !plan.ProjectID.Equal(state.ProjectID)) ||
-		(!plan.RegionID.IsNull() && !plan.RegionID.Equal(state.RegionID))
+		!plan.ProjectID.Equal(state.ProjectID) ||
+		!plan.RegionID.Equal(state.RegionID)
 }
 
 // nonEmptyDeleteWarning warns about destroying or replacing a group that still
@@ -30,18 +28,18 @@ func replacesGroup(plan, state *CloudPlacementGroupModel) bool {
 // and their servergroup_id keeps the deleted ID because the instance API never
 // returns it
 func nonEmptyDeleteWarning(ctx context.Context, state *CloudPlacementGroupModel, replacing bool) (diag.Diagnostic, bool) {
-	if state == nil || state.Instances.IsNull() || state.Instances.IsUnknown() {
+	if state == nil || state.MemberIDs.IsNullOrUnknown() {
 		return nil, false
 	}
 
-	members, diags := state.Instances.AsStructSliceT(ctx)
+	members, diags := state.MemberIDs.Value(ctx)
 	if diags.HasError() || len(members) == 0 {
 		return nil, false
 	}
 
 	ids := make([]string, 0, len(members))
 	for _, member := range members {
-		ids = append(ids, member.InstanceID.ValueString())
+		ids = append(ids, member.ValueString())
 	}
 	slices.Sort(ids)
 
@@ -61,7 +59,7 @@ func nonEmptyDeleteWarning(ctx context.Context, state *CloudPlacementGroupModel,
 		fmt.Sprintf(
 			"Placement group %s still contains %d instance(s): %s.\n\n"+
 				"The API deletes the group and keeps the instances running. %s",
-			state.ServergroupID.ValueString(), len(ids), strings.Join(ids, ", "), advice,
+			state.ID.ValueString(), len(ids), strings.Join(ids, ", "), advice,
 		),
 	), true
 }

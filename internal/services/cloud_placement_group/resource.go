@@ -4,8 +4,8 @@ package cloud_placement_group
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"io"
 	"net/http"
 
 	"github.com/G-Core/gcore-go"
@@ -65,40 +65,30 @@ func (r *CloudPlacementGroupResource) Create(ctx context.Context, req resource.C
 		return
 	}
 
-	params := cloud.PlacementGroupNewParams{}
+	params := cloud.PlacementGroupNewParams{
+		RegionID: data.RegionID.ValueInt64(),
+		Name:     data.Name.ValueString(),
+		Policy:   cloud.PlacementGroupNewParamsPolicy(data.Policy.ValueString()),
+	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	if !data.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-	}
-
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-	res := new(http.Response)
-	_, err = r.client.Cloud.PlacementGroups.New(
+	group, err := r.client.Cloud.PlacementGroups.NewAndPoll(
 		ctx,
 		params,
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.UnmarshalComputed([]byte(group.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.ID = data.ServergroupID
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -122,19 +112,14 @@ func (r *CloudPlacementGroupResource) Read(ctx context.Context, req resource.Rea
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	if !data.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-	}
-
-	res := new(http.Response)
-	_, err := r.client.Cloud.PlacementGroups.Get(
+	group, err := r.client.Cloud.PlacementGroups.Get(
 		ctx,
-		data.ServergroupID.ValueString(),
+		data.ID.ValueString(),
 		params,
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
-	if res != nil && res.StatusCode == 404 {
+	var apiErr *gcore.Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 		resp.Diagnostics.AddWarning("Resource not found", "The resource was not found on the server and will be removed from state.")
 		resp.State.RemoveResource(ctx)
 		return
@@ -143,13 +128,11 @@ func (r *CloudPlacementGroupResource) Read(ctx context.Context, req resource.Rea
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, &data)
+	err = apijson.Unmarshal([]byte(group.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.ID = data.ServergroupID
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -169,13 +152,9 @@ func (r *CloudPlacementGroupResource) Delete(ctx context.Context, req resource.D
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	if !data.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-	}
-
-	_, err := r.client.Cloud.PlacementGroups.Delete(
+	err := r.client.Cloud.PlacementGroups.DeleteAndPoll(
 		ctx,
-		data.ServergroupID.ValueString(),
+		data.ID.ValueString(),
 		params,
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -183,23 +162,19 @@ func (r *CloudPlacementGroupResource) Delete(ctx context.Context, req resource.D
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	data.ID = data.ServergroupID
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudPlacementGroupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
-	var data *CloudPlacementGroupModel = new(CloudPlacementGroupModel)
+	var data = new(CloudPlacementGroupModel)
 
 	path_project_id := int64(0)
-	path_region_id := int64(0)
-	path_group_id := ""
+	path_placement_group_id := ""
 	diags := importpath.ParseImportID(
 		req.ID,
-		"<project_id>/<region_id>/<group_id>",
+		"<project_id>/<placement_group_id>",
 		&path_project_id,
-		&path_region_id,
-		&path_group_id,
+		&path_placement_group_id,
 	)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
@@ -207,31 +182,25 @@ func (r *CloudPlacementGroupResource) ImportState(ctx context.Context, req resou
 	}
 
 	data.ProjectID = types.Int64Value(path_project_id)
-	data.RegionID = types.Int64Value(path_region_id)
-	data.ServergroupID = types.StringValue(path_group_id)
+	data.ID = types.StringValue(path_placement_group_id)
 
-	res := new(http.Response)
-	_, err := r.client.Cloud.PlacementGroups.Get(
+	group, err := r.client.Cloud.PlacementGroups.Get(
 		ctx,
-		path_group_id,
+		path_placement_group_id,
 		cloud.PlacementGroupGetParams{
 			ProjectID: param.NewOpt(path_project_id),
-			RegionID:  param.NewOpt(path_region_id),
 		},
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, &data)
+	err = apijson.Unmarshal([]byte(group.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.ID = data.ServergroupID
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -240,26 +209,19 @@ func (r *CloudPlacementGroupResource) ModifyPlan(ctx context.Context, req resour
 	if req.State.Raw.IsNull() {
 		return
 	}
-
 	var state *CloudPlacementGroupModel
 	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-
-	replacing := false
-	if !req.Plan.Raw.IsNull() {
+	replacing := !req.Plan.Raw.IsNull()
+	if replacing {
 		var plan *CloudPlacementGroupModel
 		resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-		if resp.Diagnostics.HasError() {
+		if resp.Diagnostics.HasError() || !replacesGroup(plan, state) {
 			return
 		}
-		if !replacesGroup(plan, state) {
-			return
-		}
-		replacing = true
 	}
-
 	if warning, ok := nonEmptyDeleteWarning(ctx, state, replacing); ok {
 		resp.Diagnostics.Append(warning)
 	}

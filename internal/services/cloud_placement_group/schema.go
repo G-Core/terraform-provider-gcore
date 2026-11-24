@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -13,72 +14,73 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 var _ resource.ResourceWithConfigValidators = (*CloudPlacementGroupResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Placement groups enforce affinity or anti-affinity policies that control whether virtual machines are hosted on the same or different physical servers.",
+		MarkdownDescription: "Placement groups set an affinity or anti-affinity policy for virtual machines, in any region of the project.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
-				Description:   "The ID of the placement group.",
 				Computed:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown(), stringplanmodifier.RequiresReplace()},
-			},
-			"group_id": schema.StringAttribute{
-				Description:   "The ID of the placement group.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
 			"project_id": schema.Int64Attribute{
-				Description:   "Project ID",
+				Description:   "Project ID.",
 				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured()},
-			},
-			"region_id": schema.Int64Attribute{
-				Description:   "Region ID",
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured()},
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"name": schema.StringAttribute{
-				Description:   "The name of the placement group.",
+				Description:   "Placement group name. A name starting with `k8s-` is rejected with 400 `validation-error`. The prefix is reserved for the groups that managed Kubernetes creates.",
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"policy": schema.StringAttribute{
-				Description: "The placement group policy.\nAvailable values: \"affinity\", \"anti-affinity\", \"soft-anti-affinity\".",
+				Description: "Placement policy: affinity, anti-affinity, soft-affinity, or soft-anti-affinity.\nAvailable values: \"affinity\", \"anti-affinity\", \"soft-affinity\", \"soft-anti-affinity\".",
 				Required:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(
 						"affinity",
 						"anti-affinity",
+						"soft-affinity",
 						"soft-anti-affinity",
 					),
 				},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
-			"region": schema.StringAttribute{
-				Description: "Region name",
-				Computed:    true,
+			"region_id": schema.Int64Attribute{
+				Description:   "Region to create the placement group in.",
+				Required:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
-			"servergroup_id": schema.StringAttribute{
-				Description: "The ID of the placement group.",
+			"created_at": schema.StringAttribute{
+				Description: "Datetime when the placement group was first seen.",
 				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
 			},
-			"instances": schema.SetNestedAttribute{
-				Description: "The list of instances in this placement group.",
+			"updated_at": schema.StringAttribute{
+				Description: "Datetime when the placement group last changed.",
 				Computed:    true,
-				CustomType:  customfield.NewNestedObjectSetType[CloudPlacementGroupInstancesModel](ctx),
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"instance_id": schema.StringAttribute{
-							Description: "The ID of the instance, corresponding to the attribute 'id'.",
-							Computed:    true,
-						},
-						"instance_name": schema.StringAttribute{
-							Description: "The name of the instance, corresponding to the attribute 'name'.",
-							Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
+			},
+			"member_ids": schema.ListAttribute{
+				Description: "UUIDs of the instances that are members of this placement group, sorted ascending.",
+				Computed:    true,
+				CustomType:  customfield.NewListType[types.String](ctx),
+				ElementType: types.StringType,
+			},
+			"managed_by": schema.SingleNestedAttribute{
+				Description: "Service that operates this placement group. A managed group is read-only and you cannot delete it. Null when you operate the group.",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[CloudPlacementGroupManagedByModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"type": schema.StringAttribute{
+						Description: "Type of the managing service.\nAvailable values: \"system\".",
+						Computed:    true,
+						Validators: []validator.String{
+							stringvalidator.OneOfCaseInsensitive("system"),
 						},
 					},
 				},

@@ -8,20 +8,23 @@ import (
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 type CloudPlacementGroupDataSourceModel struct {
-	ID            types.String                                                              `tfsdk:"id" path:"group_id,computed"`
-	GroupID       types.String                                                              `tfsdk:"group_id" path:"group_id,required"`
-	ProjectID     types.Int64                                                               `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID      types.Int64                                                               `tfsdk:"region_id" path:"region_id,optional"`
-	Name          types.String                                                              `tfsdk:"name" json:"name,computed"`
-	Policy        types.String                                                              `tfsdk:"policy" json:"policy,computed"`
-	Region        types.String                                                              `tfsdk:"region" json:"region,computed"`
-	ServergroupID types.String                                                              `tfsdk:"servergroup_id" json:"servergroup_id,computed"`
-	Instances     customfield.NestedObjectList[CloudPlacementGroupInstancesDataSourceModel] `tfsdk:"instances" json:"instances,computed"`
+	ID               types.String                                                          `tfsdk:"id" path:"placement_group_id,computed"`
+	PlacementGroupID types.String                                                          `tfsdk:"placement_group_id" path:"placement_group_id,optional"`
+	ProjectID        types.Int64                                                           `tfsdk:"project_id" path:"project_id,optional"`
+	CreatedAt        timetypes.RFC3339                                                     `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
+	Name             types.String                                                          `tfsdk:"name" json:"name,computed"`
+	Policy           types.String                                                          `tfsdk:"policy" json:"policy,computed"`
+	RegionID         types.Int64                                                           `tfsdk:"region_id" json:"region_id,computed"`
+	UpdatedAt        timetypes.RFC3339                                                     `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	MemberIDs        customfield.List[types.String]                                        `tfsdk:"member_ids" json:"member_ids,computed"`
+	ManagedBy        customfield.NestedObject[CloudPlacementGroupManagedByDataSourceModel] `tfsdk:"managed_by" json:"managed_by,computed"`
+	FindOneBy        *CloudPlacementGroupFindOneByDataSourceModel                          `tfsdk:"find_one_by"`
 }
 
 func (m *CloudPlacementGroupDataSourceModel) toReadParams(_ context.Context) (params cloud.PlacementGroupGetParams, diags diag.Diagnostics) {
@@ -30,14 +33,70 @@ func (m *CloudPlacementGroupDataSourceModel) toReadParams(_ context.Context) (pa
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
 	}
-	if !m.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
+
+	return
+}
+
+func (m *CloudPlacementGroupDataSourceModel) toListParams(_ context.Context) (params cloud.PlacementGroupListParams, diags diag.Diagnostics) {
+	mFindOneByIDs := []string{}
+	if m.FindOneBy.IDs != nil {
+		for _, item := range *m.FindOneBy.IDs {
+			mFindOneByIDs = append(mFindOneByIDs, item.ValueString())
+		}
+	}
+	mFindOneByMemberIDs := []string{}
+	if m.FindOneBy.MemberIDs != nil {
+		for _, item := range *m.FindOneBy.MemberIDs {
+			mFindOneByMemberIDs = append(mFindOneByMemberIDs, item.ValueString())
+		}
+	}
+	mFindOneByPolicies := []string{}
+	if m.FindOneBy.Policies != nil {
+		for _, item := range *m.FindOneBy.Policies {
+			mFindOneByPolicies = append(mFindOneByPolicies, string(item.ValueString()))
+		}
+	}
+	mFindOneByRegionIDs := []int64{}
+	if m.FindOneBy.RegionIDs != nil {
+		for _, item := range *m.FindOneBy.RegionIDs {
+			mFindOneByRegionIDs = append(mFindOneByRegionIDs, item.ValueInt64())
+		}
+	}
+	params = cloud.PlacementGroupListParams{
+		IDs:       mFindOneByIDs,
+		MemberIDs: mFindOneByMemberIDs,
+		Policies:  mFindOneByPolicies,
+		RegionIDs: mFindOneByRegionIDs,
+		Name:      m.FindOneBy.Name.listFilter(),
+	}
+
+	if !m.ProjectID.IsNull() {
+		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
+	}
+	if !m.FindOneBy.Managed.IsNull() {
+		params.Managed = param.NewOpt(m.FindOneBy.Managed.ValueBool())
+	}
+	if !m.FindOneBy.ManagedBy.IsNull() {
+		params.ManagedBy = cloud.PlacementGroupListParamsManagedBy(m.FindOneBy.ManagedBy.ValueString())
+	}
+	if !m.FindOneBy.OrderBy.IsNull() {
+		params.OrderBy = cloud.PlacementGroupListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
 	}
 
 	return
 }
 
-type CloudPlacementGroupInstancesDataSourceModel struct {
-	InstanceID   types.String `tfsdk:"instance_id" json:"instance_id,computed"`
-	InstanceName types.String `tfsdk:"instance_name" json:"instance_name,computed"`
+type CloudPlacementGroupManagedByDataSourceModel struct {
+	Type types.String `tfsdk:"type" json:"type,computed"`
+}
+
+type CloudPlacementGroupFindOneByDataSourceModel struct {
+	IDs       *[]types.String                          `tfsdk:"ids" query:"ids,optional"`
+	Managed   types.Bool                               `tfsdk:"managed" query:"managed,optional"`
+	ManagedBy types.String                             `tfsdk:"managed_by" query:"managed_by,optional"`
+	MemberIDs *[]types.String                          `tfsdk:"member_ids" query:"member_ids,optional"`
+	Name      *CloudPlacementGroupsNameDataSourceModel `tfsdk:"name" query:"name,optional"`
+	OrderBy   types.String                             `tfsdk:"order_by" query:"order_by,computed_optional"`
+	Policies  *[]types.String                          `tfsdk:"policies" query:"policies,optional"`
+	RegionIDs *[]types.Int64                           `tfsdk:"region_ids" query:"region_ids,optional"`
 }

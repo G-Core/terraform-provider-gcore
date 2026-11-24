@@ -27,9 +27,9 @@ func TestAccCloudPlacementGroupsDataSource_basic(t *testing.T) {
 				Config: testAccCloudPlacementGroupsDataSourceConfig(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.gcore_cloud_placement_groups.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("servergroup_id"), knownvalue.NotNull()),
+						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("id"), knownvalue.NotNull()),
 					statecheck.ExpectKnownValue("data.gcore_cloud_placement_groups.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("name"), knownvalue.NotNull()),
+						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("name"), knownvalue.StringExact(rName)),
 					statecheck.ExpectKnownValue("data.gcore_cloud_placement_groups.test",
 						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("policy"), knownvalue.NotNull()),
 				},
@@ -44,8 +44,9 @@ func testAccCloudPlacementGroupsDataSourceConfig(name string) string {
 
 data "gcore_cloud_placement_groups" "test" {
   project_id = %[2]s
-  region_id  = %[3]s
-  depends_on = [gcore_cloud_placement_group.test]
+  region_ids = [%[3]s]
+  ids        = [gcore_cloud_placement_group.test.id]
+  name       = { prefix = [gcore_cloud_placement_group.test.name] }
 }
 `, testAccCloudPlacementGroupConfig(name, "anti-affinity"), acctest.ProjectID(), acctest.RegionID())
 }

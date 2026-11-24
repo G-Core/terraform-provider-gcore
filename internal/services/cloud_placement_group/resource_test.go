@@ -35,11 +35,11 @@ func TestAccCloudPlacementGroup_basic(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cloud_placement_group.test",
 						tfjsonpath.New("id"), knownvalue.NotNull()),
 					statecheck.ExpectKnownValue("gcore_cloud_placement_group.test",
-						tfjsonpath.New("servergroup_id"), knownvalue.NotNull()),
+						tfjsonpath.New("member_ids"), knownvalue.ListSizeExact(0)),
 					statecheck.ExpectKnownValue("gcore_cloud_placement_group.test",
 						tfjsonpath.New("policy"), knownvalue.StringExact("affinity")),
 					statecheck.ExpectKnownValue("gcore_cloud_placement_group.test",
-						tfjsonpath.New("region"), knownvalue.NotNull()),
+						tfjsonpath.New("region_id"), knownvalue.NotNull()),
 				},
 			},
 		},
@@ -85,7 +85,7 @@ func TestAccCloudPlacementGroup_import(t *testing.T) {
 			{
 				ResourceName:      "gcore_cloud_placement_group.test",
 				ImportState:       true,
-				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_placement_group.test", "project_id", "region_id", "servergroup_id"),
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_placement_group.test", "project_id", "id"),
 				ImportStateVerify: true,
 			},
 		},
@@ -94,7 +94,7 @@ func TestAccCloudPlacementGroup_import(t *testing.T) {
 
 // TestAccCloudPlacementGroup_membersFromInstances covers the only membership
 // path: instances join the group through servergroup_id, and the group reports
-// them in its read-only instances attribute. The instances reference the group
+// them in its read-only member_ids attribute. The instances reference the group
 // ID, so destroy removes them before the group; CheckDestroy confirms nothing
 // leaks.
 func TestAccCloudPlacementGroup_membersFromInstances(t *testing.T) {
@@ -122,9 +122,9 @@ func TestAccCloudPlacementGroup_membersFromInstances(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr(group, "instances.#", "2"),
-					resource.TestCheckTypeSetElemAttrPair(group, "instances.*.instance_id", "gcore_cloud_instance.test.0", "id"),
-					resource.TestCheckTypeSetElemAttrPair(group, "instances.*.instance_id", "gcore_cloud_instance.test.1", "id"),
+					resource.TestCheckResourceAttr(group, "member_ids.#", "2"),
+					resource.TestCheckTypeSetElemAttrPair(group, "member_ids.*", "gcore_cloud_instance.test.0", "id"),
+					resource.TestCheckTypeSetElemAttrPair(group, "member_ids.*", "gcore_cloud_instance.test.1", "id"),
 				),
 			},
 		},
@@ -170,8 +170,8 @@ func TestAccCloudPlacementGroup_moveMember(t *testing.T) {
 				Config:           inGroup("gcore_cloud_placement_group.a.id"),
 				ConfigPlanChecks: noChanges,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "instances.#", "1"),
-					resource.TestCheckTypeSetElemAttrPair("gcore_cloud_placement_group.a", "instances.*.instance_id", instance, "id"),
+					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "member_ids.#", "1"),
+					resource.TestCheckResourceAttrPair("gcore_cloud_placement_group.a", "member_ids.0", instance, "id"),
 				),
 			},
 			{
@@ -183,9 +183,9 @@ func TestAccCloudPlacementGroup_moveMember(t *testing.T) {
 				Config:           inGroup("gcore_cloud_placement_group.b.id"),
 				ConfigPlanChecks: noChanges,
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "instances.#", "0"),
-					resource.TestCheckResourceAttr("gcore_cloud_placement_group.b", "instances.#", "1"),
-					resource.TestCheckTypeSetElemAttrPair("gcore_cloud_placement_group.b", "instances.*.instance_id", instance, "id"),
+					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "member_ids.#", "0"),
+					resource.TestCheckResourceAttr("gcore_cloud_placement_group.b", "member_ids.#", "1"),
+					resource.TestCheckResourceAttrPair("gcore_cloud_placement_group.b", "member_ids.0", instance, "id"),
 				),
 			},
 			{
@@ -195,7 +195,7 @@ func TestAccCloudPlacementGroup_moveMember(t *testing.T) {
 			{
 				Config:           inGroup("null"),
 				ConfigPlanChecks: noChanges,
-				Check:            resource.TestCheckResourceAttr("gcore_cloud_placement_group.b", "instances.#", "0"),
+				Check:            resource.TestCheckResourceAttr("gcore_cloud_placement_group.b", "member_ids.#", "0"),
 			},
 		},
 	})
@@ -236,9 +236,9 @@ func TestAccCloudPlacementGroup_moveAfterOutOfBandChange(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "instances.#", "0"),
-					resource.TestCheckResourceAttr("gcore_cloud_placement_group.c", "instances.#", "0"),
-					resource.TestCheckTypeSetElemAttrPair("gcore_cloud_placement_group.b", "instances.*.instance_id", instance, "id"),
+					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "member_ids.#", "0"),
+					resource.TestCheckResourceAttr("gcore_cloud_placement_group.c", "member_ids.#", "0"),
+					resource.TestCheckResourceAttrPair("gcore_cloud_placement_group.b", "member_ids.0", instance, "id"),
 				),
 			},
 		},
@@ -284,17 +284,16 @@ func TestAccCloudPlacementGroup_replaceWithMember(t *testing.T) {
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "instances.#", "1"),
-					resource.TestCheckTypeSetElemAttrPair("gcore_cloud_placement_group.a", "instances.*.instance_id", instance, "id"),
+					resource.TestCheckResourceAttr("gcore_cloud_placement_group.a", "member_ids.#", "1"),
+					resource.TestCheckResourceAttrPair("gcore_cloud_placement_group.a", "member_ids.0", instance, "id"),
 				),
 			},
 		},
 	})
 }
 
-// TestAccCloudPlacementGroup_instancesNotConfigurable checks that the group no
-// longer accepts members. Validation fails before any request is sent.
-func TestAccCloudPlacementGroup_instancesNotConfigurable(t *testing.T) {
+// TestAccCloudPlacementGroup_membersNotConfigurable checks that member_ids is read-only
+func TestAccCloudPlacementGroup_membersNotConfigurable(t *testing.T) {
 	rName := acctest.RandomName()
 
 	resource.ParallelTest(t, resource.TestCase{
@@ -309,9 +308,7 @@ resource "gcore_cloud_placement_group" "test" {
   name       = %[3]q
   policy     = "affinity"
 
-  instances = [
-    { instance_id = "00000000-0000-0000-0000-000000000000" },
-  ]
+  member_ids = ["00000000-0000-0000-0000-000000000000"]
 }`, acctest.ProjectID(), acctest.RegionID(), rName),
 				PlanOnly:    true,
 				ExpectError: regexp.MustCompile(`Invalid Configuration for Read-Only Attribute`),
@@ -320,8 +317,7 @@ resource "gcore_cloud_placement_group" "test" {
 	})
 }
 
-// testAccCheckCloudPlacementGroupDestroy verifies the placement group is deleted.
-// This resource requires project_id and region_id in the API call.
+// testAccCheckCloudPlacementGroupDestroy verifies the placement group is deleted
 func testAccCheckCloudPlacementGroupDestroy(s *terraform.State) error {
 	client, err := acctest.NewGcoreClient()
 	if err != nil {
@@ -337,14 +333,8 @@ func testAccCheckCloudPlacementGroupDestroy(s *terraform.State) error {
 		if err != nil {
 			return fmt.Errorf("error parsing project_id: %w", err)
 		}
-		regionID, err := strconv.ParseInt(rs.Primary.Attributes["region_id"], 10, 64)
-		if err != nil {
-			return fmt.Errorf("error parsing region_id: %w", err)
-		}
-
 		_, err = client.Cloud.PlacementGroups.Get(context.Background(), rs.Primary.ID, cloud.PlacementGroupGetParams{
 			ProjectID: param.NewOpt(projectID),
-			RegionID:  param.NewOpt(regionID),
 		})
 
 		if err == nil {
@@ -534,11 +524,12 @@ func testAccMoveInstanceOutOfBand(t *testing.T, from, to string) func() {
 		groupID := func(name string) string {
 			iter := client.Cloud.PlacementGroups.ListAutoPaging(ctx, cloud.PlacementGroupListParams{
 				ProjectID: param.NewOpt(projectID),
-				RegionID:  param.NewOpt(regionID),
+				RegionIDs: []int64{regionID},
+				Name:      cloud.PlacementGroupListParamsName{Exact: []string{name}},
 			})
 			for iter.Next() {
 				if iter.Current().Name == name {
-					return iter.Current().ServergroupID
+					return iter.Current().ID
 				}
 			}
 			t.Fatalf("placement group %s not found: %v", name, iter.Err())
@@ -547,23 +538,15 @@ func testAccMoveInstanceOutOfBand(t *testing.T, from, to string) func() {
 
 		fromGroup, err := client.Cloud.PlacementGroups.Get(ctx, groupID(from), cloud.PlacementGroupGetParams{
 			ProjectID: param.NewOpt(projectID),
-			RegionID:  param.NewOpt(regionID),
 		})
-		if err != nil || len(fromGroup.Instances) != 1 {
+		if err != nil || len(fromGroup.MemberIDs) != 1 {
 			t.Fatalf("placement group %s: want one member, got %v (err %v)", from, fromGroup, err)
 		}
-		instanceID := fromGroup.Instances[0].InstanceID
+		instanceID := fromGroup.MemberIDs[0]
 
-		if _, err := client.Cloud.InstancesRegional.RemoveFromPlacementGroupAndPoll(ctx, instanceID, cloud.InstancesRegionalRemoveFromPlacementGroupParams{
-			ProjectID: param.NewOpt(projectID),
-			RegionID:  param.NewOpt(regionID),
-		}); err != nil {
-			t.Fatalf("failed to remove instance from %s: %s", from, err)
-		}
-		if _, err := client.Cloud.InstancesRegional.AddToPlacementGroupAndPoll(ctx, instanceID, cloud.InstancesRegionalAddToPlacementGroupParams{
-			ServergroupID: groupID(to),
-			ProjectID:     param.NewOpt(projectID),
-			RegionID:      param.NewOpt(regionID),
+		if _, err := client.Cloud.Instances.UpdateAndPoll(ctx, instanceID, cloud.InstanceUpdateParams{
+			PlacementGroupID: param.NewOpt(groupID(to)),
+			ProjectID:        param.NewOpt(projectID),
 		}); err != nil {
 			t.Fatalf("failed to add instance to %s: %s", to, err)
 		}

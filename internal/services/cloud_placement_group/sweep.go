@@ -35,12 +35,13 @@ func sweepCloudPlacementGroups(_ string) error {
 	var doomed []cloud.PlacementGroup
 	iter := target.Client.Cloud.PlacementGroups.ListAutoPaging(ctx, cloud.PlacementGroupListParams{
 		ProjectID: param.NewOpt(target.ProjectID),
-		RegionID:  param.NewOpt(target.RegionID),
+		RegionIDs: []int64{target.RegionID},
+		Name:      cloud.PlacementGroupListParamsName{Prefix: []string{"tf-test-", "tf_test_"}},
 	})
 	for iter.Next() {
 		group := iter.Current()
 		sweep.RecordListed(resourceType, 1)
-		if sweep.ShouldSweep(resourceType, group.Name) {
+		if !group.JSON.ManagedBy.Valid() && sweep.ShouldSweep(resourceType, group.Name) {
 			doomed = append(doomed, group)
 		}
 	}
@@ -53,10 +54,9 @@ func sweepCloudPlacementGroups(_ string) error {
 	}
 
 	for _, group := range doomed {
-		log.Printf("[INFO] Deleting placement group: %s (%s)", group.Name, group.ServergroupID)
-		if _, err := target.Client.Cloud.PlacementGroups.Delete(ctx, group.ServergroupID, cloud.PlacementGroupDeleteParams{
+		log.Printf("[INFO] Deleting placement group: %s (%s)", group.Name, group.ID)
+		if err := target.Client.Cloud.PlacementGroups.DeleteAndPoll(ctx, group.ID, cloud.PlacementGroupDeleteParams{
 			ProjectID: param.NewOpt(target.ProjectID),
-			RegionID:  param.NewOpt(target.RegionID),
 		}); err != nil {
 			sweep.RecordFailure(resourceType, group.Name, err)
 			continue

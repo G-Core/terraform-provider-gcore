@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -13,12 +14,11 @@ func TestNonEmptyDeleteWarning(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
-	member := func(id string) CloudPlacementGroupInstancesModel {
-		return CloudPlacementGroupInstancesModel{InstanceID: types.StringValue(id), InstanceName: types.StringValue("vm-" + id)}
+	group := func(members customfield.List[types.String]) *CloudPlacementGroupModel {
+		return &CloudPlacementGroupModel{ID: types.StringValue("pg-1"), MemberIDs: members}
 	}
-	group := func(members customfield.NestedObjectSet[CloudPlacementGroupInstancesModel]) *CloudPlacementGroupModel {
-		return &CloudPlacementGroupModel{ServergroupID: types.StringValue("pg-1"), Instances: members}
-	}
+	empty, _ := customfield.NewList[types.String](ctx, []types.String{})
+	members, _ := customfield.NewList[types.String](ctx, []types.String{types.StringValue("b"), types.StringValue("a")})
 
 	tests := []struct {
 		name        string
@@ -26,12 +26,12 @@ func TestNonEmptyDeleteWarning(t *testing.T) {
 		wantWarning bool
 	}{
 		{name: "no state", state: nil},
-		{name: "members never read", state: group(customfield.NullObjectSet[CloudPlacementGroupInstancesModel](ctx))},
-		{name: "members unknown", state: group(customfield.UnknownObjectSet[CloudPlacementGroupInstancesModel](ctx))},
-		{name: "empty group", state: group(customfield.NewObjectSetMust(ctx, []CloudPlacementGroupInstancesModel{}))},
+		{name: "members never read", state: group(customfield.NullList[types.String](ctx))},
+		{name: "members unknown", state: group(customfield.UnknownList[types.String](ctx))},
+		{name: "empty group", state: group(empty)},
 		{
 			name:        "group with members",
-			state:       group(customfield.NewObjectSetMust(ctx, []CloudPlacementGroupInstancesModel{member("b"), member("a")})),
+			state:       group(members),
 			wantWarning: true,
 		},
 	}
@@ -61,11 +61,10 @@ func TestNonEmptyDeleteWarningOnReplace(t *testing.T) {
 	t.Parallel()
 
 	ctx := context.Background()
+	members, _ := customfield.NewList[types.String](ctx, []types.String{types.StringValue("a")})
 	state := &CloudPlacementGroupModel{
-		ServergroupID: types.StringValue("pg-1"),
-		Instances: customfield.NewObjectSetMust(ctx, []CloudPlacementGroupInstancesModel{
-			{InstanceID: types.StringValue("a"), InstanceName: types.StringValue("vm-a")},
-		}),
+		ID:        types.StringValue("pg-1"),
+		MemberIDs: members,
 	}
 
 	warning, ok := nonEmptyDeleteWarning(ctx, state, true)
@@ -87,7 +86,6 @@ func TestReplacesGroup(t *testing.T) {
 		return &CloudPlacementGroupModel{
 			Name:      types.StringValue("pg"),
 			Policy:    types.StringValue("affinity"),
-			GroupID:   types.StringNull(),
 			ProjectID: types.Int64Value(1),
 			RegionID:  types.Int64Value(2),
 		}
@@ -104,8 +102,7 @@ func TestReplacesGroup(t *testing.T) {
 		{name: "policy", change: func(m *CloudPlacementGroupModel) { m.Policy = types.StringValue("anti-affinity") }, want: true},
 		{name: "project_id", change: func(m *CloudPlacementGroupModel) { m.ProjectID = types.Int64Value(3) }, want: true},
 		{name: "region_id", change: func(m *CloudPlacementGroupModel) { m.RegionID = types.Int64Value(3) }, want: true},
-		// RequiresReplaceIfConfigured ignores an unset project_id
-		{name: "project_id removed", change: func(m *CloudPlacementGroupModel) { m.ProjectID = types.Int64Null() }},
+		{name: "project_id removed", change: func(m *CloudPlacementGroupModel) { m.ProjectID = types.Int64Null() }, want: true},
 	}
 
 	for _, tt := range tests {
@@ -118,5 +115,14 @@ func TestReplacesGroup(t *testing.T) {
 				t.Errorf("replacesGroup = %t, want %t", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestImportRejectsRegionalID(t *testing.T) {
+	t.Parallel()
+	var response resource.ImportStateResponse
+	(&CloudPlacementGroupResource{}).ImportState(context.Background(), resource.ImportStateRequest{ID: "1/2/group"}, &response)
+	if !response.Diagnostics.HasError() || !strings.Contains(response.Diagnostics[0].Detail(), "<project_id>/<placement_group_id>") {
+		t.Fatalf("old import ID: diagnostics = %v, want the expected two-part format", response.Diagnostics)
 	}
 }

@@ -752,7 +752,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 	if stateServergroupID != planServergroupID {
 		currentServergroupID, targetExists, err := placementGroupMembership(ctx, r.client, instanceID, planServergroupID, data)
 		if err != nil {
-			resp.Diagnostics.AddError("failed to list placement groups", err.Error())
+			resp.Diagnostics.AddError("failed to check instance placement group membership", err.Error())
 			return
 		}
 

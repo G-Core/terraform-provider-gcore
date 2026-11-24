@@ -2,6 +2,9 @@ package cloud_instance
 
 import (
 	"context"
+	"errors"
+	"fmt"
+	"net/http"
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/cloud"
@@ -11,47 +14,31 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 )
 
-// placementGroupMembership lists the region's placement groups and returns the
-// group that has the instance as a member, or "" when it is in none, and
-// whether targetID exists. The instance GET never returns its group, and
-// servergroup_id in state goes stale when membership changes outside
-// Terraform, so the group member lists are the only source of truth
-func placementGroupMembership(ctx context.Context, client *gcore.Client, instanceID, targetID string, data *CloudInstanceModel) (current string, targetExists bool, err error) {
-	params := cloud.PlacementGroupListParams{}
+// placementGroupMembership reads the global instance because servergroup_id in Terraform state can be stale
+func placementGroupMembership(ctx context.Context, client *gcore.Client, instanceID, targetID string, data *CloudInstanceModel) (string, bool, error) {
+	var projectID param.Opt[int64]
 	if !data.ProjectID.IsNull() {
-		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+		projectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
-	if !data.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+	logRequest := option.WithMiddleware(logging.Middleware(ctx))
+	instance, err := client.Cloud.Instances.Get(ctx, instanceID, cloud.InstanceGetParams{ProjectID: projectID}, logRequest)
+	var apiErr *gcore.Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+		return "", false, fmt.Errorf("instance %s was not found by the global instance API; basic VMs do not support placement groups: %w", instanceID, err)
 	}
-
-	var groups []cloud.PlacementGroup
-	iter := client.Cloud.PlacementGroups.ListAutoPaging(ctx, params, option.WithMiddleware(logging.Middleware(ctx)))
-	for iter.Next() {
-		groups = append(groups, iter.Current())
-	}
-	if err := iter.Err(); err != nil {
+	if err != nil {
 		return "", false, err
 	}
-
-	current, targetExists = findPlacementGroupMembership(groups, instanceID, targetID)
-
-	return current, targetExists, nil
-}
-
-// findPlacementGroupMembership is the lookup behind placementGroupMembership,
-// kept separate so tests can run it without the API
-func findPlacementGroupMembership(groups []cloud.PlacementGroup, instanceID, targetID string) (current string, targetExists bool) {
-	for _, group := range groups {
-		if group.ServergroupID == targetID {
-			targetExists = true
-		}
-		for _, member := range group.Instances {
-			if member.InstanceID == instanceID {
-				current = group.ServergroupID
-			}
-		}
+	current := instance.PlacementGroupID
+	if targetID == "" {
+		return current, false, nil
 	}
-
-	return current, targetExists
+	group, err := client.Cloud.PlacementGroups.Get(ctx, targetID, cloud.PlacementGroupGetParams{ProjectID: projectID}, logRequest)
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
+		return current, false, nil
+	}
+	if err != nil {
+		return current, false, err
+	}
+	return current, group.RegionID == instance.RegionID, nil
 }

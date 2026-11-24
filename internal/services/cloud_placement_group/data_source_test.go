@@ -49,8 +49,7 @@ resource "gcore_cloud_placement_group" "test" {
 }
 
 data "gcore_cloud_placement_group" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  group_id   = gcore_cloud_placement_group.test.servergroup_id
+  project_id         = %[1]s
+  placement_group_id = gcore_cloud_placement_group.test.id
 }`, acctest.ProjectID(), acctest.RegionID(), name)
 }

@@ -20,7 +20,7 @@ Creates an affinity placement group.
 ### Placement group with two instances
 
 Creates a placement group and adds two instances to it. Each instance joins the group through its
-`servergroup_id`. The group's `instances` attribute is read-only and lists the current members.
+`servergroup_id`. The group's read-only `member_ids` lists the current members.
 
 {{tffile "examples/resources/gcore_cloud_placement_group/with-two-instances.tf"}}
 
@@ -30,23 +30,47 @@ Changing `servergroup_id` on an instance updates it in place. Terraform removes 
 the group it is in and adds it to the new one. Removing `servergroup_id` takes the instance out of
 its group. If the new group doesn't exist, the apply fails and the instance stays in its group.
 
-The instance API doesn't return the placement group, so Terraform can't detect membership changes
-made outside Terraform, and `servergroup_id` keeps its old value. The next change to
-`servergroup_id` still moves the instance from the group it is actually in.
+Changes outside Terraform do not change `servergroup_id` in state. When you change `servergroup_id`,
+the provider reads the actual membership and checks that the target group is in the instance's region.
 
 Destroying a placement group that still has instances doesn't fail. The API deletes the group and
 the instances keep running, but their `servergroup_id` still holds the deleted group's ID, and no
 plan shows the difference. Terraform warns when it plans to destroy or replace a group with
 members. Remove `servergroup_id` from those instances first, or destroy them in the same apply.
-Changing `name` or `policy` replaces the group. Instances that set `servergroup_id` from the
+Changing any input replaces the group. Instances that set `servergroup_id` from the
 group's `id` move to the new group in the same apply.
 
-## Migrating from `instances`
+## Upgrade from 2.0.0-rc.3 to 2.0.0
 
-Earlier versions managed membership with the `instances` attribute on this resource. It is now
-read-only. To move membership to the instances, remove `instances` from the placement group, set
-`servergroup_id` on each member `gcore_cloud_instance`, and run `terraform apply`. Terraform updates
-each instance in place. It doesn't add an instance that is already in the group again.
+Set `region_id` to the group's current region, even if the provider already has a default region.
+Use `id` instead of `servergroup_id`, and use `member_ids` instead of `instances` when reading membership.
+Remove references to the old `region` field. Use `servergroup_id` on `gcore_cloud_instance` to change membership.
+Existing placement group state can stay in place. Run `terraform plan` to check that it does not propose replacement.
+
+Before (2.0.0-rc.3):
+
+```hcl
+resource "gcore_cloud_placement_group" "pg" {
+  name   = "web"
+  policy = "anti-affinity"
+}
+
+output "pg_id" { value = gcore_cloud_placement_group.pg.servergroup_id }
+```
+
+After (2.0.0):
+
+```hcl
+resource "gcore_cloud_placement_group" "pg" {
+  region_id = 1
+  name      = "web"
+  policy    = "anti-affinity"
+}
+
+output "pg_id" { value = gcore_cloud_placement_group.pg.id }
+```
+
+If you need to import a group, use `<project_id>/<placement_group_id>`. The old three-part format no longer works.
 
 {{ .SchemaMarkdown | trimspace }}
 

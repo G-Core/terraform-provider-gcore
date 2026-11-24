@@ -3,19 +3,30 @@
 page_title: "gcore_cloud_placement_groups Data Source - Gcore"
 subcategory: ""
 description: |-
-  Placement groups enforce affinity or anti-affinity policies that control whether virtual machines are hosted on the same or different physical servers.
+  Placement groups set an affinity or anti-affinity policy for virtual machines, in any region of the project.
 ---
 
 # gcore_cloud_placement_groups (Data Source)
 
-Placement groups enforce affinity or anti-affinity policies that control whether virtual machines are hosted on the same or different physical servers.
+Placement groups set an affinity or anti-affinity policy for virtual machines, in any region of the project.
 
 ## Example Usage
 
 ```terraform
 data "gcore_cloud_placement_groups" "example_cloud_placement_groups" {
   project_id = 1
-  region_id = 1
+  ids = ["47003067-550a-4f17-93b6-81ee16ba061e"]
+  managed = false
+  managed_by = "system"
+  member_ids = ["6c6aa80f-7836-4dc2-a2ae-125e248be476"]
+  name = {
+    contains = ["string"]
+    exact = ["string"]
+    prefix = ["string"]
+    suffix = ["string"]
+  }
+  policies = ["anti-affinity"]
+  region_ids = [1, 5]
 }
 ```
 
@@ -24,31 +35,53 @@ data "gcore_cloud_placement_groups" "example_cloud_placement_groups" {
 
 ### Optional
 
+- `ids` (List of String) Filter by one or more placement group IDs (exact match).
+- `managed` (Boolean) Filter placement groups that a service operates (true) or not (false).
+- `managed_by` (String) Filter by the type of the managing service.
+Available values: "system".
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
+- `member_ids` (List of String) Filter to placement groups containing any of these instance UUIDs.
+- `name` (Attributes) Operator-based name filter, e.g. `name[contains]=web`, `name[prefix]=prod-`. Case-insensitive. (see [below for nested schema](#nestedatt--name))
+- `order_by` (String) Sort field and direction.
+Available values: "created_at.asc", "created_at.desc", "name.asc", "name.desc", "region_id.asc", "region_id.desc", "updated_at.asc", "updated_at.desc".
+- `policies` (List of String) Filter by one or more placement policies.
+- `project_id` (Number) Project ID.
+- `region_ids` (List of Number) Filter by one or more region IDs. Omit to list across all regions.
 
 ### Read-Only
 
 - `items` (Attributes List) The items returned by the data source (see [below for nested schema](#nestedatt--items))
+
+<a id="nestedatt--name"></a>
+### Nested Schema for `name`
+
+Optional:
+
+- `contains` (List of String) Case-insensitive substring, e.g. `[contains]=web`. Repeat the key to match any substring.
+- `exact` (List of String) Case-insensitive exact match, e.g. `[exact]=web-1`. Repeat the key to match any of several.
+- `prefix` (List of String) Case-insensitive starts-with, e.g. `[prefix]=prod-`. Repeat the key to match any prefix.
+- `suffix` (List of String) Case-insensitive ends-with, e.g. `[suffix]=-db`. Repeat the key to match any suffix.
+
 
 <a id="nestedatt--items"></a>
 ### Nested Schema for `items`
 
 Read-Only:
 
-- `instances` (Attributes List) The list of instances in this placement group. (see [below for nested schema](#nestedatt--items--instances))
-- `name` (String) The name of the placement group.
-- `policy` (String) The placement group policy. Options are: anti-affinity, affinity, or soft-anti-affinity.
-- `project_id` (Number) Project ID
-- `region` (String) Region name
-- `region_id` (Number) Region ID
-- `servergroup_id` (String) The ID of the placement group.
+- `created_at` (String) Datetime when the placement group was first seen.
+- `id` (String) Placement group ID.
+- `managed_by` (Attributes) Service that operates this placement group. A managed group is read-only and you cannot delete it. Null when you operate the group. (see [below for nested schema](#nestedatt--items--managed_by))
+- `member_ids` (List of String) UUIDs of the instances that are members of this placement group, sorted ascending.
+- `name` (String) Placement group name.
+- `policy` (String) Placement policy: affinity, anti-affinity, soft-affinity, or soft-anti-affinity.
+Available values: "affinity", "anti-affinity", "soft-affinity", "soft-anti-affinity".
+- `region_id` (Number) Region ID.
+- `updated_at` (String) Datetime when the placement group last changed.
 
-<a id="nestedatt--items--instances"></a>
-### Nested Schema for `items.instances`
+<a id="nestedatt--items--managed_by"></a>
+### Nested Schema for `items.managed_by`
 
 Read-Only:
 
-- `instance_id` (String) The ID of the instance, corresponding to the attribute 'id'.
-- `instance_name` (String) The name of the instance, corresponding to the attribute 'name'.
+- `type` (String) Type of the managing service.
+Available values: "system".
