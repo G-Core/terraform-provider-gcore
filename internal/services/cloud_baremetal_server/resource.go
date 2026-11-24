@@ -72,7 +72,7 @@ func (r *CloudBaremetalServerResource) Create(ctx context.Context, req resource.
 	// Write-only attributes are not available from the plan; read from config.
 	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password_wo"), &data.Password)...)
 
-	params := cloud.BaremetalServerNewParams{}
+	params := cloud.BaremetalRegionalServerNewParams{}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -88,7 +88,7 @@ func (r *CloudBaremetalServerResource) Create(ctx context.Context, req resource.
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Baremetal.Servers.NewAndPoll(
+	_, err = r.client.Cloud.BaremetalRegional.Servers.NewAndPoll(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -161,7 +161,7 @@ func (r *CloudBaremetalServerResource) Update(ctx context.Context, req resource.
 	tagsChanged := !data.Tags.IsUnknown() && !data.Tags.Equal(state.Tags)
 
 	if nameChanged || tagsChanged {
-		params := cloud.BaremetalServerUpdateParams{}
+		params := cloud.BaremetalRegionalServerUpdateParams{}
 
 		if !data.ProjectID.IsNull() {
 			params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -177,7 +177,7 @@ func (r *CloudBaremetalServerResource) Update(ctx context.Context, req resource.
 			return
 		}
 		res := new(http.Response)
-		_, err = r.client.Cloud.Baremetal.Servers.Update(
+		_, err = r.client.Cloud.BaremetalRegional.Servers.Update(
 			ctx,
 			data.ID.ValueString(),
 			params,
@@ -289,7 +289,7 @@ func (r *CloudBaremetalServerResource) Read(ctx context.Context, req resource.Re
 		return
 	}
 
-	params := cloud.BaremetalServerGetParams{}
+	params := cloud.BaremetalRegionalServerGetParams{}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -300,7 +300,7 @@ func (r *CloudBaremetalServerResource) Read(ctx context.Context, req resource.Re
 	}
 
 	res := new(http.Response)
-	_, err := r.client.Cloud.Baremetal.Servers.Get(
+	_, err := r.client.Cloud.BaremetalRegional.Servers.Get(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -339,7 +339,7 @@ func (r *CloudBaremetalServerResource) Delete(ctx context.Context, req resource.
 		return
 	}
 
-	params := cloud.BaremetalServerDeleteParams{}
+	params := cloud.BaremetalRegionalServerDeleteParams{}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -349,7 +349,7 @@ func (r *CloudBaremetalServerResource) Delete(ctx context.Context, req resource.
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.Baremetal.Servers.DeleteAndPoll(
+	err := r.client.Cloud.BaremetalRegional.Servers.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -386,10 +386,10 @@ func (r *CloudBaremetalServerResource) ImportState(ctx context.Context, req reso
 	data.ID = types.StringValue(path_server_id)
 
 	res := new(http.Response)
-	_, err := r.client.Cloud.Baremetal.Servers.Get(
+	_, err := r.client.Cloud.BaremetalRegional.Servers.Get(
 		ctx,
 		path_server_id,
-		cloud.BaremetalServerGetParams{
+		cloud.BaremetalRegionalServerGetParams{
 			ProjectID: param.NewOpt(path_project_id),
 			RegionID:  param.NewOpt(path_region_id),
 		},

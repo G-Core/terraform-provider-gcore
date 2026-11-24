@@ -41,14 +41,14 @@ type CloudBaremetalServersDataSourceModel struct {
 	Items                   customfield.NestedObjectList[CloudBaremetalServersItemsDataSourceModel] `tfsdk:"items"`
 }
 
-func (m *CloudBaremetalServersDataSourceModel) toListParams(_ context.Context) (params cloud.BaremetalServerListParams, diags diag.Diagnostics) {
+func (m *CloudBaremetalServersDataSourceModel) toListParams(_ context.Context) (params cloud.BaremetalRegionalServerListParams, diags diag.Diagnostics) {
 	mTagValue := []string{}
 	if m.TagValue != nil {
 		for _, item := range *m.TagValue {
 			mTagValue = append(mTagValue, item.ValueString())
 		}
 	}
-	params = cloud.BaremetalServerListParams{
+	params = cloud.BaremetalRegionalServerListParams{
 		TagValue: mTagValue,
 	}
 
@@ -92,16 +92,16 @@ func (m *CloudBaremetalServersDataSourceModel) toListParams(_ context.Context) (
 		params.OnlyWithFixedExternalIP = param.NewOpt(m.OnlyWithFixedExternalIP.ValueBool())
 	}
 	if !m.OrderBy.IsNull() {
-		params.OrderBy = cloud.BaremetalServerListParamsOrderBy(m.OrderBy.ValueString())
+		params.OrderBy = cloud.BaremetalRegionalServerListParamsOrderBy(m.OrderBy.ValueString())
 	}
 	if !m.ProfileName.IsNull() {
 		params.ProfileName = param.NewOpt(m.ProfileName.ValueString())
 	}
 	if !m.ProtectionStatus.IsNull() {
-		params.ProtectionStatus = cloud.BaremetalServerListParamsProtectionStatus(m.ProtectionStatus.ValueString())
+		params.ProtectionStatus = cloud.BaremetalRegionalServerListParamsProtectionStatus(m.ProtectionStatus.ValueString())
 	}
 	if !m.Status.IsNull() {
-		params.Status = cloud.BaremetalServerListParamsStatus(m.Status.ValueString())
+		params.Status = cloud.BaremetalRegionalServerListParamsStatus(m.Status.ValueString())
 	}
 	if !m.TagKeyValue.IsNull() {
 		params.TagKeyValue = param.NewOpt(m.TagKeyValue.ValueString())

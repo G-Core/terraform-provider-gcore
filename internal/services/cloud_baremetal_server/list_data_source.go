@@ -67,7 +67,7 @@ func (d *CloudBaremetalServersDataSource) Read(ctx context.Context, req datasour
 	if maxItems <= 0 {
 		maxItems = 1000
 	}
-	page, err := d.client.Cloud.Baremetal.Servers.List(ctx, params)
+	page, err := d.client.Cloud.BaremetalRegional.Servers.List(ctx, params)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return

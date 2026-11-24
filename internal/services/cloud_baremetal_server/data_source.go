@@ -65,7 +65,7 @@ func (d *CloudBaremetalServerDataSource) Read(ctx context.Context, req datasourc
 		}
 
 		env := CloudBaremetalServersResultsListDataSourceEnvelope{}
-		page, err := d.client.Cloud.Baremetal.Servers.List(ctx, params)
+		page, err := d.client.Cloud.BaremetalRegional.Servers.List(ctx, params)
 		if err != nil {
 			resp.Diagnostics.AddError("failed to make http request", err.Error())
 			return
@@ -94,7 +94,7 @@ func (d *CloudBaremetalServerDataSource) Read(ctx context.Context, req datasourc
 	}
 
 	res := new(http.Response)
-	_, err := d.client.Cloud.Baremetal.Servers.Get(
+	_, err := d.client.Cloud.BaremetalRegional.Servers.Get(
 		ctx,
 		data.ServerID.ValueString(),
 		params,

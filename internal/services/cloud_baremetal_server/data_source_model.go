@@ -36,8 +36,8 @@ type CloudBaremetalServerDataSourceModel struct {
 	FindOneBy          *CloudBaremetalServerFindOneByDataSourceModel                                               `tfsdk:"find_one_by"`
 }
 
-func (m *CloudBaremetalServerDataSourceModel) toReadParams(_ context.Context) (params cloud.BaremetalServerGetParams, diags diag.Diagnostics) {
-	params = cloud.BaremetalServerGetParams{}
+func (m *CloudBaremetalServerDataSourceModel) toReadParams(_ context.Context) (params cloud.BaremetalRegionalServerGetParams, diags diag.Diagnostics) {
+	params = cloud.BaremetalRegionalServerGetParams{}
 
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
@@ -49,14 +49,14 @@ func (m *CloudBaremetalServerDataSourceModel) toReadParams(_ context.Context) (p
 	return
 }
 
-func (m *CloudBaremetalServerDataSourceModel) toListParams(_ context.Context) (params cloud.BaremetalServerListParams, diags diag.Diagnostics) {
+func (m *CloudBaremetalServerDataSourceModel) toListParams(_ context.Context) (params cloud.BaremetalRegionalServerListParams, diags diag.Diagnostics) {
 	mFindOneByTagValue := []string{}
 	if m.FindOneBy.TagValue != nil {
 		for _, item := range *m.FindOneBy.TagValue {
 			mFindOneByTagValue = append(mFindOneByTagValue, item.ValueString())
 		}
 	}
-	params = cloud.BaremetalServerListParams{
+	params = cloud.BaremetalRegionalServerListParams{
 		TagValue: mFindOneByTagValue,
 	}
 
@@ -100,16 +100,16 @@ func (m *CloudBaremetalServerDataSourceModel) toListParams(_ context.Context) (p
 		params.OnlyWithFixedExternalIP = param.NewOpt(m.FindOneBy.OnlyWithFixedExternalIP.ValueBool())
 	}
 	if !m.FindOneBy.OrderBy.IsNull() {
-		params.OrderBy = cloud.BaremetalServerListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
+		params.OrderBy = cloud.BaremetalRegionalServerListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
 	}
 	if !m.FindOneBy.ProfileName.IsNull() {
 		params.ProfileName = param.NewOpt(m.FindOneBy.ProfileName.ValueString())
 	}
 	if !m.FindOneBy.ProtectionStatus.IsNull() {
-		params.ProtectionStatus = cloud.BaremetalServerListParamsProtectionStatus(m.FindOneBy.ProtectionStatus.ValueString())
+		params.ProtectionStatus = cloud.BaremetalRegionalServerListParamsProtectionStatus(m.FindOneBy.ProtectionStatus.ValueString())
 	}
 	if !m.FindOneBy.Status.IsNull() {
-		params.Status = cloud.BaremetalServerListParamsStatus(m.FindOneBy.Status.ValueString())
+		params.Status = cloud.BaremetalRegionalServerListParamsStatus(m.FindOneBy.Status.ValueString())
 	}
 	if !m.FindOneBy.TagKeyValue.IsNull() {
 		params.TagKeyValue = param.NewOpt(m.FindOneBy.TagKeyValue.ValueString())

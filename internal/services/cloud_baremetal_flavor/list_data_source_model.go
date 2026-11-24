@@ -29,8 +29,8 @@ type CloudBaremetalFlavorsDataSourceModel struct {
 	Items                   customfield.NestedObjectList[CloudBaremetalFlavorsItemsDataSourceModel] `tfsdk:"items"`
 }
 
-func (m *CloudBaremetalFlavorsDataSourceModel) toListParams(_ context.Context) (params cloud.BaremetalFlavorListParams, diags diag.Diagnostics) {
-	params = cloud.BaremetalFlavorListParams{}
+func (m *CloudBaremetalFlavorsDataSourceModel) toListParams(_ context.Context) (params cloud.BaremetalRegionalFlavorListParams, diags diag.Diagnostics) {
+	params = cloud.BaremetalRegionalFlavorListParams{}
 
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
