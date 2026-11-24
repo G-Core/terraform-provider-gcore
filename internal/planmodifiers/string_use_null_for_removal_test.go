@@ -26,8 +26,10 @@ func TestUseNullForRemoval_UnknownConfig(t *testing.T) {
 	if resp.Diagnostics.HasError() {
 		t.Fatalf("unexpected error: %s", resp.Diagnostics.Errors())
 	}
-	if !resp.PlanValue.Equal(types.StringValue("existing")) {
-		t.Fatalf("expected state value 'existing', got %s", resp.PlanValue)
+	// The reference can resolve to a different value during apply, so the
+	// state value must not be promised in the plan.
+	if !resp.PlanValue.IsUnknown() {
+		t.Fatalf("expected unknown, got %s", resp.PlanValue)
 	}
 }
 

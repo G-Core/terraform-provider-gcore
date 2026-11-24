@@ -59,18 +59,12 @@ type CloudInstanceInterfacesModel struct {
 	SecurityGroups *[]*CloudInstanceInterfacesSecurityGroupsModel `tfsdk:"security_groups" json:"security_groups,optional"`
 	NetworkID      types.String                                   `tfsdk:"network_id" json:"network_id,optional"`
 	SubnetID       types.String                                   `tfsdk:"subnet_id" json:"subnet_id,optional"`
-	FloatingIP     *CloudInstanceInterfacesFloatingIPModel        `tfsdk:"floating_ip" json:"floating_ip,optional"`
 	IPAddress      types.String                                   `tfsdk:"ip_address" json:"ip_address,computed_optional"`
 	PortID         types.String                                   `tfsdk:"port_id" json:"port_id,computed_optional"`
 }
 
 type CloudInstanceInterfacesSecurityGroupsModel struct {
 	ID types.String `tfsdk:"id" json:"id,required"`
-}
-
-type CloudInstanceInterfacesFloatingIPModel struct {
-	Source             types.String `tfsdk:"source" json:"source,required"`
-	ExistingFloatingID types.String `tfsdk:"existing_floating_id" json:"existing_floating_id,optional"`
 }
 
 // CloudInstanceVolumesModel represents an existing volume to attach to an instance.

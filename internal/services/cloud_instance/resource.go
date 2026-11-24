@@ -142,7 +142,7 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 			option.WithMiddleware(logging.Middleware(ctx)),
 		)
 		if err == nil && interfaces != nil {
-			mergeInterfaceComputedFields(data.Interfaces, interfaces.Results, false)
+			mergeInterfaceComputedFields(data.Interfaces, interfaces.Results)
 		}
 	}
 
@@ -455,6 +455,23 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 
 		// Detach removed interfaces (from the end)
 		if stateCount > planCount {
+			// Detaching a reserved fixed IP port keeps the port but makes the
+			// API unassign its floating IPs, the same as an instance delete.
+			// See floating_ip_preserve.go.
+			floatingIPs, err := floatingIPsOnInstancePorts(ctx, r.client, data)
+			if err != nil {
+				resp.Diagnostics.AddError(
+					"failed to list instance interfaces before detach",
+					fmt.Sprintf(
+						"%s\n\nNo interface was detached. Detaching one unassigns the floating IPs on its port, "+
+							"and without this list they could not be re-attached to a port that outlives the detach. "+
+							"Retry the operation.",
+						err.Error(),
+					),
+				)
+				return
+			}
+
 			for i := stateCount - 1; i >= planCount; i-- {
 				stateIface := (*state.Interfaces)[i]
 				if stateIface.PortID.IsNull() || stateIface.IPAddress.IsNull() {
@@ -489,6 +506,12 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					)
 					return
 				}
+
+				resp.Diagnostics.Append(restoreFloatingIPs(
+					ctx, r.client, data,
+					floatingIPsOnPort(floatingIPs, stateIface.PortID.ValueString()),
+					"Detaching the interface",
+				)...)
 			}
 		}
 
@@ -571,250 +594,6 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					resp.Diagnostics.AddError(
 						"failed to attach interface",
 						fmt.Sprintf("Interface at index %d: %s", i, err.Error()),
-					)
-					return
-				}
-			}
-		}
-	}
-
-	// Build a set of ports that already have floating IPs attached
-	// This is needed to avoid creating duplicate FIPs when source="new" is used
-	// (GCLOUD2-21138: FIP ID is not stored for source="new", so we must check the API)
-	portsWithFIP := make(map[string]bool)
-	if data.Interfaces != nil {
-		listParams := cloud.InstanceInterfaceListParams{}
-		if !data.ProjectID.IsNull() {
-			listParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-		if !data.RegionID.IsNull() {
-			listParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-		interfacesResp, err := r.client.Cloud.Instances.Interfaces.List(
-			ctx,
-			instanceID,
-			listParams,
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err == nil && interfacesResp != nil {
-			for _, iface := range interfacesResp.Results {
-				if len(iface.FloatingipDetails) > 0 {
-					portsWithFIP[iface.PortID] = true
-				}
-			}
-		}
-	}
-
-	// Handle floating IP changes on existing interfaces using FloatingIPs.Assign/Unassign
-	if data.Interfaces != nil && state.Interfaces != nil {
-		minCount := len(*data.Interfaces)
-		if len(*state.Interfaces) < minCount {
-			minCount = len(*state.Interfaces)
-		}
-
-		for i := 0; i < minCount; i++ {
-			planIface := (*data.Interfaces)[i]
-			stateIface := (*state.Interfaces)[i]
-
-			// Get floating IP IDs from state and plan
-			var stateFloatingID, planFloatingID string
-			var planSource string
-			if stateIface.FloatingIP != nil && !stateIface.FloatingIP.ExistingFloatingID.IsNull() {
-				stateFloatingID = stateIface.FloatingIP.ExistingFloatingID.ValueString()
-			}
-			if planIface.FloatingIP != nil {
-				if !planIface.FloatingIP.ExistingFloatingID.IsNull() {
-					planFloatingID = planIface.FloatingIP.ExistingFloatingID.ValueString()
-				}
-				if !planIface.FloatingIP.Source.IsNull() {
-					planSource = planIface.FloatingIP.Source.ValueString()
-				}
-			}
-
-			// Get port_id from state (needed for Assign)
-			portID := ""
-			if !stateIface.PortID.IsNull() {
-				portID = stateIface.PortID.ValueString()
-			}
-
-			// Check if we need to create a NEW floating IP
-			// This happens when source="new", there's no existing FIP in state, AND the port
-			// doesn't already have a FIP attached (GCLOUD2-21138: prevents duplicate FIP creation on updates)
-			if planSource == "new" && stateFloatingID == "" && portID != "" {
-				// Skip if port already has a FIP (GCLOUD2-21138: prevents duplicate FIP on update)
-				if portsWithFIP[portID] {
-					tflog.Debug(ctx, "Skipping FIP creation - port already has FIP attached", map[string]interface{}{
-						"port_id":   portID,
-						"interface": i,
-					})
-					continue
-				}
-				// Create a new floating IP with port_id to assign during creation
-				fipParams := cloud.FloatingIPNewParams{
-					PortID: param.NewOpt(portID),
-				}
-				if !data.ProjectID.IsNull() {
-					fipParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-				}
-				if !data.RegionID.IsNull() {
-					fipParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-				}
-
-				newFIP, err := r.client.Cloud.FloatingIPs.NewAndPoll(
-					ctx,
-					fipParams,
-					option.WithMiddleware(logging.Middleware(ctx)),
-				)
-				if err != nil {
-					resp.Diagnostics.AddError(
-						"failed to create floating IP",
-						fmt.Sprintf("Interface at index %d: %s", i, err.Error()),
-					)
-					return
-				}
-
-				// FIP created and assigned to port successfully.
-				// Keep source="new" to match user config - don't change to "existing"
-				// Don't populate existing_floating_id - it's only for user-specified existing FIPs
-				// The FIP is assigned to the port and will be visible via the interface's IP address
-				tflog.Info(ctx, "Created and assigned new floating IP", map[string]interface{}{
-					"floating_ip_id": newFIP.ID,
-					"port_id":        portID,
-					"interface":      i,
-				})
-
-				continue
-			}
-
-			// Handle removal of FIP that was created with source="new"
-			// In this case, stateFloatingID is empty (we don't store FIP ID for source="new")
-			// but we need to look up the FIP from the port and unassign it
-			var stateSource string
-			if stateIface.FloatingIP != nil && !stateIface.FloatingIP.Source.IsNull() {
-				stateSource = stateIface.FloatingIP.Source.ValueString()
-			}
-			if stateSource == "new" && planIface.FloatingIP == nil && portID != "" {
-				// User had source="new" and now removed the floating_ip block
-				// We need to find the FIP attached to this port and unassign it
-				tflog.Info(ctx, "Removing floating IP that was created with source=new", map[string]interface{}{
-					"port_id":   portID,
-					"interface": i,
-				})
-
-				// List floating IPs to find the one attached to this port
-				listParams := cloud.FloatingIPListParams{}
-				if !data.ProjectID.IsNull() {
-					listParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-				}
-				if !data.RegionID.IsNull() {
-					listParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-				}
-
-				// Find the FIP attached to our port using auto-paging
-				var fipToUnassign string
-				pager := r.client.Cloud.FloatingIPs.ListAutoPaging(ctx, listParams, option.WithMiddleware(logging.Middleware(ctx)))
-				for pager.Next() {
-					fip := pager.Current()
-					if fip.PortID == portID {
-						fipToUnassign = fip.ID
-						break
-					}
-				}
-				if err := pager.Err(); err != nil {
-					resp.Diagnostics.AddError(
-						"failed to list floating IPs",
-						fmt.Sprintf("Interface at index %d: %s", i, err.Error()),
-					)
-					return
-				}
-
-				if fipToUnassign != "" {
-					updateParams := cloud.FloatingIPUpdateParams{
-						PortID: param.Null[string](),
-					}
-					if !data.ProjectID.IsNull() {
-						updateParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-					}
-					if !data.RegionID.IsNull() {
-						updateParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-					}
-
-					_, err := r.client.Cloud.FloatingIPs.UpdateAndPoll(
-						ctx,
-						fipToUnassign,
-						updateParams,
-						option.WithMiddleware(logging.Middleware(ctx)),
-					)
-					if err != nil {
-						resp.Diagnostics.AddError(
-							"failed to unassign floating IP",
-							fmt.Sprintf("Interface at index %d, floating IP %s: %s", i, fipToUnassign, err.Error()),
-						)
-						return
-					}
-					tflog.Info(ctx, "Unassigned floating IP created with source=new", map[string]interface{}{
-						"floating_ip_id": fipToUnassign,
-						"port_id":        portID,
-						"interface":      i,
-					})
-				}
-				continue
-			}
-
-			// Skip if no change in existing FIP assignment
-			if stateFloatingID == planFloatingID {
-				continue
-			}
-
-			// Unassign old floating IP if one was attached
-			if stateFloatingID != "" {
-				updateParams := cloud.FloatingIPUpdateParams{
-					PortID: param.Null[string](),
-				}
-				if !data.ProjectID.IsNull() {
-					updateParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-				}
-				if !data.RegionID.IsNull() {
-					updateParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-				}
-
-				_, err := r.client.Cloud.FloatingIPs.UpdateAndPoll(
-					ctx,
-					stateFloatingID,
-					updateParams,
-					option.WithMiddleware(logging.Middleware(ctx)),
-				)
-				if err != nil {
-					resp.Diagnostics.AddError(
-						"failed to unassign floating IP",
-						fmt.Sprintf("Interface at index %d, floating IP %s: %s", i, stateFloatingID, err.Error()),
-					)
-					return
-				}
-			}
-
-			// Assign new floating IP if one is specified
-			if planFloatingID != "" && portID != "" {
-				updateParams := cloud.FloatingIPUpdateParams{
-					PortID: param.Opt[string]{Value: portID},
-				}
-				if !data.ProjectID.IsNull() {
-					updateParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-				}
-				if !data.RegionID.IsNull() {
-					updateParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-				}
-
-				_, err := r.client.Cloud.FloatingIPs.UpdateAndPoll(
-					ctx,
-					planFloatingID,
-					updateParams,
-					option.WithMiddleware(logging.Middleware(ctx)),
-				)
-				if err != nil {
-					resp.Diagnostics.AddError(
-						"failed to assign floating IP",
-						fmt.Sprintf("Interface at index %d, floating IP %s: %s", i, planFloatingID, err.Error()),
 					)
 					return
 				}
@@ -1175,7 +954,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 			return
 		}
 		if interfaces != nil {
-			mergeInterfaceComputedFields(data.Interfaces, interfaces.Results, false)
+			mergeInterfaceComputedFields(data.Interfaces, interfaces.Results)
 		}
 	}
 
@@ -1212,7 +991,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 
 	// Preserve interfaces and volumes before UnmarshalComputed overwrites them.
 	// This pattern is unique to cloud_instance because:
-	// - GET /instances doesn't return full interface details (no floating_ip config, etc.)
+	// - GET /instances doesn't return full interface details (type, subnet, security groups)
 	// - GET /instances doesn't return volume boot_index
 	// - We'd lose user-specified config on every refresh without this
 	// Other resources don't need this because their APIs return complete data.
@@ -1261,7 +1040,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 		// Note: volumes are user-provided (existing volumes only), preserved from prior state above
 	}
 
-	// Extract interface port_id, ip_address, and floating_ip from the interfaces list
+	// Extract interface port_id and ip_address from the interfaces list
 	if data.Interfaces != nil && len(*data.Interfaces) > 0 {
 		listParams := cloud.InstanceInterfaceListParams{}
 		if !data.ProjectID.IsNull() {
@@ -1278,7 +1057,7 @@ func (r *CloudInstanceResource) Read(ctx context.Context, req resource.ReadReque
 			option.WithMiddleware(logging.Middleware(ctx)),
 		)
 		if err == nil && interfaces != nil {
-			mergeInterfaceComputedFields(data.Interfaces, interfaces.Results, true)
+			mergeInterfaceComputedFields(data.Interfaces, interfaces.Results)
 		}
 	}
 
@@ -1310,7 +1089,21 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.Instances.DeleteAndPoll(
+	floatingIPs, err := floatingIPsOnInstancePorts(ctx, r.client, data)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"failed to list instance interfaces before delete",
+			fmt.Sprintf(
+				"%s\n\nThe instance was not deleted. Deleting it unassigns the floating IPs on its ports, "+
+					"and without this list they could not be re-attached to a port that outlives the instance. "+
+					"Retry the operation.",
+				err.Error(),
+			),
+		)
+		return
+	}
+
+	err = r.client.Cloud.Instances.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -1320,6 +1113,8 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
+
+	resp.Diagnostics.Append(restoreFloatingIPs(ctx, r.client, data, floatingIPs, "Deleting the instance")...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -1533,16 +1328,6 @@ func (r *CloudInstanceResource) ImportState(ctx context.Context, req resource.Im
 				ifaceModel.InterfaceName = types.StringValue(iface.InterfaceName)
 			}
 
-			// Extract floating IP if attached
-			if len(iface.FloatingipDetails) > 0 {
-				// Use the first floating IP (most common case)
-				floatingIP := iface.FloatingipDetails[0]
-				ifaceModel.FloatingIP = &CloudInstanceInterfacesFloatingIPModel{
-					Source:             types.StringValue("existing"),
-					ExistingFloatingID: types.StringValue(floatingIP.ID),
-				}
-			}
-
 			interfaces = append(interfaces, ifaceModel)
 		}
 		data.Interfaces = &interfaces
@@ -1603,8 +1388,9 @@ func (r *CloudInstanceResource) ModifyPlan(ctx context.Context, req resource.Mod
 
 // mergeInterfaceComputedFields matches Terraform interfaces to API interfaces and copies
 // computed fields (port_id, ip_address). Uses port_id for stable matching when available,
-// falls back to index for new interfaces. Set updateFloatingIP=true to also sync floating IP state.
-func mergeInterfaceComputedFields(tfInterfaces *[]*CloudInstanceInterfacesModel, apiInterfaces []cloud.NetworkInterfaceUnion, updateFloatingIP bool) {
+// falls back to index for new interfaces. A floating IP on the port is deliberately not
+// read: gcore_cloud_floating_ip owns that attachment.
+func mergeInterfaceComputedFields(tfInterfaces *[]*CloudInstanceInterfacesModel, apiInterfaces []cloud.NetworkInterfaceUnion) {
 	if tfInterfaces == nil || len(*tfInterfaces) == 0 || len(apiInterfaces) == 0 {
 		return
 	}
@@ -1664,29 +1450,6 @@ func mergeInterfaceComputedFields(tfInterfaces *[]*CloudInstanceInterfacesModel,
 
 		if len(apiIface.IPAssignments) > 0 {
 			(*tfInterfaces)[i].IPAddress = types.StringValue(apiIface.IPAssignments[0].IPAddress)
-		}
-
-		if updateFloatingIP {
-			if len(apiIface.FloatingipDetails) > 0 {
-				floatingIP := apiIface.FloatingipDetails[0]
-				currentSource := "existing"
-				if (*tfInterfaces)[i].FloatingIP != nil && !(*tfInterfaces)[i].FloatingIP.Source.IsNull() {
-					currentSource = (*tfInterfaces)[i].FloatingIP.Source.ValueString()
-				}
-				if currentSource == "new" {
-					(*tfInterfaces)[i].FloatingIP = &CloudInstanceInterfacesFloatingIPModel{
-						Source:             types.StringValue("new"),
-						ExistingFloatingID: types.StringNull(),
-					}
-				} else {
-					(*tfInterfaces)[i].FloatingIP = &CloudInstanceInterfacesFloatingIPModel{
-						Source:             types.StringValue("existing"),
-						ExistingFloatingID: types.StringValue(floatingIP.ID),
-					}
-				}
-			} else {
-				(*tfInterfaces)[i].FloatingIP = nil
-			}
 		}
 	}
 }

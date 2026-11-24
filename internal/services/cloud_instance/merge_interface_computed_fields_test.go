@@ -28,7 +28,7 @@ func TestMergeInterfaceComputedFieldsNilElement(t *testing.T) {
 		},
 	}
 
-	mergeInterfaceComputedFields(ifaces, apiIfaces, false)
+	mergeInterfaceComputedFields(ifaces, apiIfaces)
 
 	if (*ifaces)[0] != nil {
 		t.Errorf("expected nil element to stay nil, got %#v", (*ifaces)[0])

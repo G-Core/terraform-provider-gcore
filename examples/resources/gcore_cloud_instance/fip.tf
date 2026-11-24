@@ -42,7 +42,7 @@ resource "gcore_cloud_reserved_fixed_ip" "fixed_ip" {
   subnet_id  = gcore_cloud_network_subnet.subnet.id
 }
 
-# Create a floating IP and associate it with the fixed IP
+# Create a floating IP and attach it to the reserved port. This resource owns the attachment.
 resource "gcore_cloud_floating_ip" "floating_ip" {
   project_id       = 1
   region_id        = 1
@@ -50,7 +50,7 @@ resource "gcore_cloud_floating_ip" "floating_ip" {
   port_id          = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
 }
 
-# Create an instance with floating IP for external access
+# Create the instance on the reserved port. It is reachable through the floating IP.
 resource "gcore_cloud_instance" "instance_with_floating_ip" {
   project_id   = 1
   region_id    = 1
@@ -63,10 +63,8 @@ resource "gcore_cloud_instance" "instance_with_floating_ip" {
   interfaces = [{
     type    = "reserved_fixed_ip"
     port_id = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
-
-    floating_ip = {
-      source               = "existing"
-      existing_floating_id = gcore_cloud_floating_ip.floating_ip.id
-    }
   }]
+
+  # The floating IP is not referenced above, so order the instance after it explicitly.
+  depends_on = [gcore_cloud_floating_ip.floating_ip]
 }

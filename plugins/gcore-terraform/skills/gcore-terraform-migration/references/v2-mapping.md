@@ -142,6 +142,7 @@ Terraform and then imported into v0.
 | `keypair_name` | `ssh_key_name`. Import resolves the key UUID to its name, so it matches without adoption |
 | `volume { volume_id, boot_index }` | `volumes = [{ volume_id, boot_index }]` |
 | `interface { name, type, network_id, subnet_id, security_groups = [id] }` | `interfaces = [{ interface_name, type, network_id, subnet_id, security_groups = [{ id }] }]` |
+| `interface { existing_fip_id }` | Not on the instance. Set `port_id` on a `gcore_cloud_floating_ip` (see below) |
 | `metadata_map` | `tags`. The API's system tags (`os_*`, `image_*`, `task_id`) are filtered out, so a user map imports clean |
 | `name_template = "…{metadata_key}…"` | Not supported. Render `name` in HCL (see below) |
 
@@ -153,6 +154,11 @@ but **state then pairs each port with the wrong interface**. A later removal of 
 Read the order per VM from `GET /cloud/v1/instances/<p>/<r>/<id>/interfaces` and order `interfaces` to match.
 With `for_each`, a per-entry flag works, for example `fe_first = true` choosing `concat(fe, be)` over
 `concat(be, fe)`. Don't assume one rule for every VM.
+
+**Floating IP.** The v2 instance does not attach, detach or read floating IPs. For each v0 `existing_fip_id`, set
+`port_id` and `fixed_ip_address` on the matching `gcore_cloud_floating_ip` to the interface's port, for example
+`gcore_cloud_instance.x.interfaces[0].port_id` and `.ip_address`. Take the index from the interface order above.
+Without `port_id` the plan detaches the IP (see the floating IP section).
 
 **Interface type.** Import reports a private port as `type = "subnet"` with its `subnet_id`, even if v0 used
 `any_subnet`. Keeping `any_subnet` gives a state-only `type`/`subnet_id` diff. Using `type = "subnet"` with the

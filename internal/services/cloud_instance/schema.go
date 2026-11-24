@@ -100,23 +100,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							Description: "The instance will get an IP address from this subnet.",
 							Optional:    true,
 						},
-						"floating_ip": schema.SingleNestedAttribute{
-							Description: "Allows the instance to have a public IP that can be reached from the internet.",
-							Optional:    true,
-							Attributes: map[string]schema.Attribute{
-								"source": schema.StringAttribute{
-									Description: "A new floating IP will be created and attached to the instance. A floating IP is a public IP that makes the instance accessible from the internet, even if it only has a private IP. It works like SNAT, allowing outgoing and incoming traffic.\nAvailable values: \"new\", \"existing\".",
-									Required:    true,
-									Validators: []validator.String{
-										stringvalidator.OneOfCaseInsensitive("new", "existing"),
-									},
-								},
-								"existing_floating_id": schema.StringAttribute{
-									Description: "An existing available floating IP id must be specified if the source is set to `existing`",
-									Optional:    true,
-								},
-							},
-						},
 						"ip_address": schema.StringAttribute{
 							Description:   "IP address assigned to this interface. Can be specified for subnet type, computed for other types.",
 							Optional:      true,

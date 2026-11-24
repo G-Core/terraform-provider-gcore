@@ -9,10 +9,8 @@ import (
 )
 
 // UseNullForRemoval returns a plan modifier that:
-//   - Uses the state value when the config value is unknown and state has a value
-//     (computed behavior during updates)
-//   - Keeps the plan value unknown when the config value is unknown and state is
-//     null (resource creation referencing another resource's computed attribute)
+//   - Keeps the plan value unknown when the config value is unknown (it
+//     references an attribute of another resource that is not known yet)
 //   - Uses null when the config value is explicitly null (removal behavior)
 //   - Uses the config value when explicitly set
 //
@@ -25,24 +23,22 @@ func UseNullForRemoval() planmodifier.String {
 type useNullForRemovalModifier struct{}
 
 func (m useNullForRemovalModifier) Description(_ context.Context) string {
-	return "Uses null when the config value is explicitly removed, preserving state only when unknown."
+	return "Uses null when the config value is explicitly removed and stays unknown while the config value is unknown."
 }
 
 func (m useNullForRemovalModifier) MarkdownDescription(_ context.Context) string {
-	return "Uses null when the config value is explicitly removed, preserving state only when unknown."
+	return "Uses null when the config value is explicitly removed and stays unknown while the config value is unknown."
 }
 
 func (m useNullForRemovalModifier) PlanModifyString(_ context.Context, req planmodifier.StringRequest, resp *planmodifier.StringResponse) {
-	// If the config value is unknown (e.g. references a computed attribute on
-	// another resource), preserve state during updates. On Create there is no
-	// prior state, so keep the plan unknown - otherwise Terraform rejects a
-	// null plan that does not match the unknown config value.
+	// An unknown config value references an attribute that another resource
+	// will only settle during apply, for example the port of an instance that
+	// is being replaced. Planning the state value here would promise the old
+	// value, and Terraform rejects the apply with "Provider produced
+	// inconsistent final plan" once the reference resolves to a new one. A
+	// null plan is rejected too, so the plan stays unknown.
 	if req.ConfigValue.IsUnknown() {
-		if req.StateValue.IsNull() {
-			resp.PlanValue = types.StringUnknown()
-			return
-		}
-		resp.PlanValue = req.StateValue
+		resp.PlanValue = types.StringUnknown()
 		return
 	}
 

@@ -192,7 +192,9 @@ output "addresses" {
 
 ### Instance with floating IP
 
-Create an instance and attach a floating IP address for external access.
+Reserve a fixed IP port, attach a floating IP to it with `gcore_cloud_floating_ip`, then create the instance on
+that port. The instance does not manage the floating IP: creating, updating, importing or deleting the instance
+leaves it attached to the port.
 
 ```terraform
 # Create a private network and subnet
@@ -239,7 +241,7 @@ resource "gcore_cloud_reserved_fixed_ip" "fixed_ip" {
   subnet_id  = gcore_cloud_network_subnet.subnet.id
 }
 
-# Create a floating IP and associate it with the fixed IP
+# Create a floating IP and attach it to the reserved port. This resource owns the attachment.
 resource "gcore_cloud_floating_ip" "floating_ip" {
   project_id       = 1
   region_id        = 1
@@ -247,7 +249,7 @@ resource "gcore_cloud_floating_ip" "floating_ip" {
   port_id          = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
 }
 
-# Create an instance with floating IP for external access
+# Create the instance on the reserved port. It is reachable through the floating IP.
 resource "gcore_cloud_instance" "instance_with_floating_ip" {
   project_id   = 1
   region_id    = 1
@@ -260,14 +262,17 @@ resource "gcore_cloud_instance" "instance_with_floating_ip" {
   interfaces = [{
     type    = "reserved_fixed_ip"
     port_id = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
-
-    floating_ip = {
-      source               = "existing"
-      existing_floating_id = gcore_cloud_floating_ip.floating_ip.id
-    }
   }]
+
+  # The floating IP is not referenced above, so order the instance after it explicitly.
+  depends_on = [gcore_cloud_floating_ip.floating_ip]
 }
 ```
+
+~> **Upgrading from a 2.0.0 release candidate:** `interfaces[].floating_ip` is removed, and Terraform ignores it
+without an error if it is still in your configuration. A floating IP that `floating_ip = { source = "new" }` created
+was never recorded in state. It stays attached to the port and is still billed. To manage it, declare a
+`gcore_cloud_floating_ip` with the port's `port_id` and import the address into it.
 
 ### Instance with reserved public IP
 
@@ -540,7 +545,6 @@ Available values: "external", "subnet", "any_subnet", "reserved_fixed_ip".
 
 Optional:
 
-- `floating_ip` (Attributes) Allows the instance to have a public IP that can be reached from the internet. (see [below for nested schema](#nestedatt--interfaces--floating_ip))
 - `interface_name` (String) Interface name. Defaults to `null` and is returned as `null` in the API response if not set.
 - `ip_address` (String) IP address assigned to this interface. Can be specified for subnet type, computed for other types.
 - `ip_family` (String) Specify `ipv4`, `ipv6`, or `dual` to enable both.
@@ -549,19 +553,6 @@ Available values: "dual", "ipv4", "ipv6".
 - `port_id` (String) Port ID for the interface. Required for reserved_fixed_ip type, computed for other types.
 - `security_groups` (Attributes List) Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied. (see [below for nested schema](#nestedatt--interfaces--security_groups))
 - `subnet_id` (String) The instance will get an IP address from this subnet.
-
-<a id="nestedatt--interfaces--floating_ip"></a>
-### Nested Schema for `interfaces.floating_ip`
-
-Required:
-
-- `source` (String) A new floating IP will be created and attached to the instance. A floating IP is a public IP that makes the instance accessible from the internet, even if it only has a private IP. It works like SNAT, allowing outgoing and incoming traffic.
-Available values: "new", "existing".
-
-Optional:
-
-- `existing_floating_id` (String) An existing available floating IP id must be specified if the source is set to `existing`
-
 
 <a id="nestedatt--interfaces--security_groups"></a>
 ### Nested Schema for `interfaces.security_groups`
