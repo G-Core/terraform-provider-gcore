@@ -59,6 +59,14 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Flavor architecture type",
 							Computed:    true,
 						},
+						"capacity": schema.Int64Attribute{
+							Description: "Number of available instances of given configuration. The value is null if it is not loaded.",
+							Computed:    true,
+						},
+						"currency_code": schema.StringAttribute{
+							Description: "Currency code. The value is null if the price is not available.",
+							Computed:    true,
+						},
 						"disabled": schema.BoolAttribute{
 							Description: "Disabled flavor flag",
 							Computed:    true,
@@ -71,46 +79,26 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Flavor name",
 							Computed:    true,
 						},
-						"os_type": schema.StringAttribute{
-							Description: "Flavor operating system",
-							Computed:    true,
-						},
-						"ram": schema.Int64Attribute{
-							Description: "RAM size in MiB",
-							Computed:    true,
-						},
-						"resource_class": schema.StringAttribute{
-							Description: "Flavor resource class for mapping to hardware capacity",
-							Computed:    true,
-						},
-						"vcpus": schema.Int64Attribute{
-							Description: "Virtual CPU count. For bare metal flavors, it's a physical CPU count",
-							Computed:    true,
-						},
-						"capacity": schema.Int64Attribute{
-							Description: "Number of available instances of given configuration",
-							Computed:    true,
-						},
-						"currency_code": schema.StringAttribute{
-							Description: "Currency code. Shown if the `include_prices` query parameter if set to true",
-							Computed:    true,
-						},
 						"hardware_description": schema.MapAttribute{
 							Description: "Additional hardware description",
 							Computed:    true,
 							CustomType:  customfield.NewMapType[types.String](ctx),
 							ElementType: types.StringType,
 						},
+						"os_type": schema.StringAttribute{
+							Description: "Flavor operating system",
+							Computed:    true,
+						},
 						"price_per_hour": schema.Float64Attribute{
-							Description: "Price per hour. Shown if the `include_prices` query parameter if set to true",
+							Description: "Price per hour. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"price_per_month": schema.Float64Attribute{
-							Description: "Price per month. Shown if the `include_prices` query parameter if set to true",
+							Description: "Price per month. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"price_status": schema.StringAttribute{
-							Description: "Price status for the UI\nAvailable values: \"error\", \"hide\", \"show\".",
+							Description: "Price status for the UI. The value is null if the price is not available.\nAvailable values: \"error\", \"hide\", \"show\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(
@@ -120,8 +108,20 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 								),
 							},
 						},
+						"ram": schema.Int64Attribute{
+							Description: "RAM size in MiB",
+							Computed:    true,
+						},
 						"reserved_capacity": schema.Int64Attribute{
-							Description: "Number of available instances of given flavor from reservations",
+							Description: "Number of available instances of given flavor from reservations. The value is null if it is not loaded.",
+							Computed:    true,
+						},
+						"resource_class": schema.StringAttribute{
+							Description: "Flavor resource class for mapping to hardware capacity. The value is null if the flavor is not a bare metal flavor.",
+							Computed:    true,
+						},
+						"vcpus": schema.Int64Attribute{
+							Description: "Virtual CPU count. For bare metal flavors, it's a physical CPU count",
 							Computed:    true,
 						},
 					},

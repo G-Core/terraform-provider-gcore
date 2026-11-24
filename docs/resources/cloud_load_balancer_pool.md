@@ -158,7 +158,7 @@ Available values: "APP_COOKIE", "HTTP_COOKIE", "SOURCE_IP".
 
 Optional:
 
-- `cookie_name` (String) Should be set if app cookie or http cookie is used
+- `cookie_name` (String) Cookie name. Required for the `APP_COOKIE` type. Not allowed for other types.
 - `persistence_granularity` (String) Subnet mask if `source_ip` is used. For UDP ports only
 - `persistence_timeout` (Number) Session persistence timeout. For UDP ports only
 

@@ -47,7 +47,7 @@ Read-Only:
 
 - `created_at` (String) Datetime when the snapshot was created
 - `creator_task_id` (String) Task that created this entity
-- `description` (String) Snapshot description
+- `description` (String) Snapshot description. The value is null if the snapshot has no description.
 - `id` (String) Snapshot ID
 - `name` (String) Snapshot name
 - `project_id` (Number) Project ID
@@ -58,7 +58,7 @@ Read-Only:
 Available values: "available", "backing-up", "creating", "deleted", "deleting", "error", "error_deleting", "restoring", "unmanaging".
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--tags))
 - `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
-- `updated_at` (String) Datetime when the snapshot was last updated
+- `updated_at` (String) Datetime when the snapshot was last updated. The value is null if the snapshot was never updated.
 - `volume_id` (String) ID of the volume this snapshot was made from
 
 <a id="nestedatt--items--tags"></a>

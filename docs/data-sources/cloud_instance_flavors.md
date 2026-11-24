@@ -42,15 +42,15 @@ data "gcore_cloud_instance_flavors" "example_cloud_instance_flavors" {
 Read-Only:
 
 - `architecture` (String) Flavor architecture type
-- `currency_code` (String) Currency code
+- `currency_code` (String) Currency code. The value is null if the price is not available.
 - `disabled` (Boolean) Disabled flavor flag
 - `flavor_id` (String) Flavor ID is the same as name
 - `flavor_name` (String) Flavor name
 - `hardware_description` (Map of String) Additional hardware description
 - `os_type` (String) Flavor operating system
-- `price_per_hour` (Number) Price per hour
-- `price_per_month` (Number) Price per month
-- `price_status` (String) Price status for the UI
+- `price_per_hour` (Number) Price per hour. The value is null if the price is not available.
+- `price_per_month` (Number) Price per month. The value is null if the price is not available.
+- `price_status` (String) Price status for the UI. The value is null if the price is not available.
 Available values: "error", "hide", "show".
 - `ram` (Number) RAM size in MiB
 - `vcpus` (Number) Virtual CPU count

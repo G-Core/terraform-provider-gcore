@@ -109,7 +109,7 @@ Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELET
 
 Read-Only:
 
-- `cookie_name` (String) Should be set if app cookie or http cookie is used. Null otherwise.
+- `cookie_name` (String) Cookie name. Set for the `APP_COOKIE` type. Null otherwise.
 - `persistence_granularity` (String) Subnet mask if `source_ip` is used. For UDP ports only, null otherwise.
 - `persistence_timeout` (Number) Session persistence timeout. For UDP ports only, null otherwise.
 - `type` (String) Session persistence type

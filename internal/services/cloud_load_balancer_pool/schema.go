@@ -132,7 +132,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"cookie_name": schema.StringAttribute{
-						Description: "Should be set if app cookie or http cookie is used",
+						Description: "Cookie name. Required for the `APP_COOKIE` type. Not allowed for other types.",
 						Optional:    true,
 					},
 					"persistence_granularity": schema.StringAttribute{

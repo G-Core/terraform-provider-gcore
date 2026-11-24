@@ -46,13 +46,13 @@ func (m CloudVolumeModel) MarshalJSONForUpdate(state CloudVolumeModel) (data []b
 }
 
 type CloudVolumeAttachmentsModel struct {
-	AttachmentID types.String      `tfsdk:"attachment_id" json:"attachment_id,computed"`
-	VolumeID     types.String      `tfsdk:"volume_id" json:"volume_id,computed"`
 	AttachedAt   timetypes.RFC3339 `tfsdk:"attached_at" json:"attached_at,computed" format:"date-time"`
+	AttachmentID types.String      `tfsdk:"attachment_id" json:"attachment_id,computed"`
 	Device       types.String      `tfsdk:"device" json:"device,computed"`
 	FlavorID     types.String      `tfsdk:"flavor_id" json:"flavor_id,computed"`
 	InstanceName types.String      `tfsdk:"instance_name" json:"instance_name,computed"`
 	ServerID     types.String      `tfsdk:"server_id" json:"server_id,computed"`
+	VolumeID     types.String      `tfsdk:"volume_id" json:"volume_id,computed"`
 }
 
 type CloudVolumeLimiterStatsModel struct {

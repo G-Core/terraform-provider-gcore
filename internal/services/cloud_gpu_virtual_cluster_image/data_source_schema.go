@@ -36,7 +36,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"architecture": schema.StringAttribute{
-				Description: "Image architecture type",
+				Description: "Image architecture type. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"created_at": schema.StringAttribute{
@@ -45,7 +45,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"cuda_toolkit_version": schema.StringAttribute{
-				Description: "Version of the installed CUDA toolkit",
+				Description: "Version of the installed CUDA toolkit. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"disk_format": schema.StringAttribute{
@@ -53,19 +53,19 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"gpu_driver": schema.StringAttribute{
-				Description: "Name of the GPU driver vendor",
+				Description: "Name of the GPU driver vendor. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"gpu_driver_type": schema.StringAttribute{
-				Description: "Type of the GPU driver",
+				Description: "Type of the GPU driver. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"gpu_driver_version": schema.StringAttribute{
-				Description: "Version of the installed GPU driver",
+				Description: "Version of the installed GPU driver. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"hw_firmware_type": schema.StringAttribute{
-				Description: "Specifies the type of firmware with which to boot the guest.\nAvailable values: \"bios\", \"uefi\".",
+				Description: "Specifies the type of firmware with which to boot the guest. The value is null if the image does not set this property.\nAvailable values: \"bios\", \"uefi\".",
 				Computed:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive("bios", "uefi"),
@@ -84,15 +84,15 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"os_distro": schema.StringAttribute{
-				Description: "OS Distribution",
+				Description: "OS Distribution. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"os_type": schema.StringAttribute{
-				Description: "The operating system installed on the image",
+				Description: "The operating system installed on the image. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"os_version": schema.StringAttribute{
-				Description: "OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian",
+				Description: "OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"size": schema.Int64Attribute{
@@ -100,7 +100,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"ssh_key": schema.StringAttribute{
-				Description: "Whether the image supports SSH key or not",
+				Description: "Whether the image supports SSH key or not. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"status": schema.StringAttribute{

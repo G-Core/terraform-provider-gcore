@@ -45,18 +45,41 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Image ID",
 							Computed:    true,
 						},
+						"architecture": schema.StringAttribute{
+							Description: "Image architecture type. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
 						"created_at": schema.StringAttribute{
 							Description: "Datetime when the image was created",
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
 						"cuda_toolkit_version": schema.StringAttribute{
-							Description: "Version of the installed CUDA toolkit",
+							Description: "Version of the installed CUDA toolkit. The value is null if the image does not set this property.",
 							Computed:    true,
 						},
 						"disk_format": schema.StringAttribute{
 							Description: "Disk format of the stored image (e.g. `raw`, `qcow2`). `cow_format=true` -> `raw`, `cow_format=false` -> `qcow2`.",
 							Computed:    true,
+						},
+						"gpu_driver": schema.StringAttribute{
+							Description: "Name of the GPU driver vendor. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
+						"gpu_driver_type": schema.StringAttribute{
+							Description: "Type of the GPU driver. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
+						"gpu_driver_version": schema.StringAttribute{
+							Description: "Version of the installed GPU driver. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
+						"hw_firmware_type": schema.StringAttribute{
+							Description: "Specifies the type of firmware with which to boot the guest. The value is null if the image does not set this property.\nAvailable values: \"bios\", \"uefi\".",
+							Computed:    true,
+							Validators: []validator.String{
+								stringvalidator.OneOfCaseInsensitive("bios", "uefi"),
+							},
 						},
 						"min_disk": schema.Int64Attribute{
 							Description: "Minimal boot volume required",
@@ -68,6 +91,26 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 						},
 						"name": schema.StringAttribute{
 							Description: "Image name",
+							Computed:    true,
+						},
+						"os_distro": schema.StringAttribute{
+							Description: "OS Distribution. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
+						"os_type": schema.StringAttribute{
+							Description: "The operating system installed on the image. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
+						"os_version": schema.StringAttribute{
+							Description: "OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian. The value is null if the image does not set this property.",
+							Computed:    true,
+						},
+						"size": schema.Int64Attribute{
+							Description: "Image size in bytes.",
+							Computed:    true,
+						},
+						"ssh_key": schema.StringAttribute{
+							Description: "Whether the image supports SSH key or not. The value is null if the image does not set this property.",
 							Computed:    true,
 						},
 						"status": schema.StringAttribute{
@@ -102,49 +145,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 						},
 						"visibility": schema.StringAttribute{
 							Description: "Image visibility. Globally visible images are public",
-							Computed:    true,
-						},
-						"architecture": schema.StringAttribute{
-							Description: "Image architecture type",
-							Computed:    true,
-						},
-						"gpu_driver": schema.StringAttribute{
-							Description: "Name of the GPU driver vendor",
-							Computed:    true,
-						},
-						"gpu_driver_type": schema.StringAttribute{
-							Description: "Type of the GPU driver",
-							Computed:    true,
-						},
-						"gpu_driver_version": schema.StringAttribute{
-							Description: "Version of the installed GPU driver",
-							Computed:    true,
-						},
-						"hw_firmware_type": schema.StringAttribute{
-							Description: "Specifies the type of firmware with which to boot the guest.\nAvailable values: \"bios\", \"uefi\".",
-							Computed:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive("bios", "uefi"),
-							},
-						},
-						"os_distro": schema.StringAttribute{
-							Description: "OS Distribution",
-							Computed:    true,
-						},
-						"os_type": schema.StringAttribute{
-							Description: "The operating system installed on the image",
-							Computed:    true,
-						},
-						"os_version": schema.StringAttribute{
-							Description: "OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian",
-							Computed:    true,
-						},
-						"size": schema.Int64Attribute{
-							Description: "Image size in bytes.",
-							Computed:    true,
-						},
-						"ssh_key": schema.StringAttribute{
-							Description: "Whether the image supports SSH key or not",
 							Computed:    true,
 						},
 					},

@@ -46,11 +46,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "Task that created this entity",
+				Description: "Task that created this entity. The value is null if no task created the entity.",
 				Computed:    true,
 			},
 			"instance_description": schema.StringAttribute{
-				Description: "Instance description",
+				Description: "Instance description. The value is null if the instance has no description.",
 				Computed:    true,
 			},
 			"name": schema.StringAttribute{
@@ -62,7 +62,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"ssh_key_name": schema.StringAttribute{
-				Description: "SSH key assigned to instance",
+				Description: "SSH key assigned to instance. The value is null if no SSH key is assigned.",
 				Computed:    true,
 			},
 			"status": schema.StringAttribute{
@@ -94,7 +94,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"task_state": schema.StringAttribute{
-				Description: "Task state",
+				Description: "Task state. The value is null if no operation is in progress on the instance.",
 				Computed:    true,
 			},
 			"vm_state": schema.StringAttribute{
@@ -360,7 +360,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"fixed_ip_assignments": schema.ListNestedAttribute{
-				Description: "Fixed IP assigned to instance",
+				Description: "Fixed IP assigned to instance. The value is null if the instance has no fixed IP assignments.",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectListType[CloudInstanceFixedIPAssignmentsDataSourceModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
@@ -451,12 +451,12 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"instance_isolation": schema.SingleNestedAttribute{
-				Description: "Instance isolation information",
+				Description: "Instance isolation information. The value is null if the instance has no isolation settings.",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectType[CloudInstanceInstanceIsolationDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"reason": schema.StringAttribute{
-						Description: "The reason of instance isolation if it is isolated from external internet.",
+						Description: "The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.",
 						Computed:    true,
 					},
 				},

@@ -128,7 +128,7 @@ Available values: "k8s", "user".
 - `servers_ids` (List of String) List of cluster nodes
 - `status` (String) Cluster status
 Available values: "active", "creating", "degraded", "deleting", "error", "rebooting", "rebuilding", "resizing", "shutoff".
-- `updated_at` (String) Cluster update date time
+- `updated_at` (String) Cluster update date time. The value is null if the cluster was never updated.
 
 <a id="nestedatt--servers_settings"></a>
 ### Nested Schema for `servers_settings`
@@ -159,7 +159,7 @@ Optional:
 Only applies when `type` is "external" or "any_subnet". Must not be set when `type` is "subnet", where the IP family is determined by the referenced subnet.
 Available values: "dual", "ipv4", "ipv6".
 - `network_id` (String) Network ID the subnet belongs to. Port will be plugged in this network. Required when `type` is "subnet" or "any_subnet"; must not be set when `type` is "external".
-- `port_security_enabled` (Boolean) Controls port security for this interface. When omitted, the default applies (port security enabled, default security group attached). When false, the port is created with port security off and no security group attached; `security_groups` must not be set in that case. Not allowed for interfaces on a public network, nor for bare metal servers without a DPU (their ports cannot enforce port security).
+- `port_security_enabled` (Boolean) Controls port security for this interface. When omitted, the default applies (port security enabled, default security group attached). When false, the port is created with port security off and no security group attached; `security_groups` must not be set in that case. Not allowed for interfaces on a public network, nor for bare metal servers without a DPU (their ports cannot enforce port security). `false` is also not allowed on a network of another project that other clients share.
 - `security_groups` (Attributes List) Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied. (see [below for nested schema](#nestedatt--servers_settings--interfaces--security_groups))
 - `subnet_id` (String) Port is assigned an IP address from this subnet. Required when `type` is "subnet"; must not be set for any other interface type.
 

@@ -160,7 +160,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 								"instance_description": schema.StringAttribute{
-									Description: "Instance description",
+									Description: "Instance description. The value is null if the instance has no description.",
 									Computed:    true,
 								},
 								"name": schema.StringAttribute{
@@ -193,7 +193,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 								"ssh_key_name": schema.StringAttribute{
-									Description: "SSH key name assigned to instance",
+									Description: "SSH key name assigned to instance. The value is null if no key pair is set.",
 									Computed:    true,
 								},
 								"status": schema.StringAttribute{
@@ -246,7 +246,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 								"task_state": schema.StringAttribute{
-									Description: "Task state",
+									Description: "Task state. The value is null if no operation is in progress.",
 									Computed:    true,
 								},
 								"vm_state": schema.StringAttribute{

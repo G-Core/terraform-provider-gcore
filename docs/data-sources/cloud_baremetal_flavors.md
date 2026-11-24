@@ -44,18 +44,18 @@ data "gcore_cloud_baremetal_flavors" "example_cloud_baremetal_flavors" {
 Read-Only:
 
 - `architecture` (String) Flavor architecture type
-- `capacity` (Number) Number of available instances of given configuration
-- `currency_code` (String) Currency code. Shown if the `include_prices` query parameter if set to true
+- `capacity` (Number) Number of available instances of given configuration. The value is null if it is not loaded.
+- `currency_code` (String) Currency code. The value is null if the price is not available.
 - `disabled` (Boolean) Disabled flavor flag
 - `flavor_id` (String) Flavor ID is the same as name
 - `flavor_name` (String) Flavor name
 - `hardware_description` (Map of String) Additional hardware description
 - `os_type` (String) Flavor operating system
-- `price_per_hour` (Number) Price per hour. Shown if the `include_prices` query parameter if set to true
-- `price_per_month` (Number) Price per month. Shown if the `include_prices` query parameter if set to true
-- `price_status` (String) Price status for the UI
+- `price_per_hour` (Number) Price per hour. The value is null if the price is not available.
+- `price_per_month` (Number) Price per month. The value is null if the price is not available.
+- `price_status` (String) Price status for the UI. The value is null if the price is not available.
 Available values: "error", "hide", "show".
 - `ram` (Number) RAM size in MiB
-- `reserved_capacity` (Number) Number of available instances of given flavor from reservations
-- `resource_class` (String) Flavor resource class for mapping to hardware capacity
+- `reserved_capacity` (Number) Number of available instances of given flavor from reservations. The value is null if it is not loaded.
+- `resource_class` (String) Flavor resource class for mapping to hardware capacity. The value is null if the flavor has no resource class.
 - `vcpus` (Number) Virtual CPU count. For bare metal flavors, it's a physical CPU count

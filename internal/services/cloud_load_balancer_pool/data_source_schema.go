@@ -243,7 +243,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewNestedObjectType[CloudLoadBalancerPoolSessionPersistenceDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"cookie_name": schema.StringAttribute{
-						Description: "Should be set if app cookie or http cookie is used. Null otherwise.",
+						Description: "Cookie name. Set for the `APP_COOKIE` type. Null otherwise.",
 						Computed:    true,
 					},
 					"persistence_granularity": schema.StringAttribute{

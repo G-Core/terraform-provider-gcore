@@ -46,7 +46,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"description": schema.StringAttribute{
-				Description: "Snapshot description",
+				Description: "Snapshot description. The value is null if the snapshot has no description.",
 				Computed:    true,
 			},
 			"name": schema.StringAttribute{
@@ -83,7 +83,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"updated_at": schema.StringAttribute{
-				Description: "Datetime when the snapshot was last updated",
+				Description: "Datetime when the snapshot was last updated. The value is null if the snapshot was never updated.",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
 			},

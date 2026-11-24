@@ -62,18 +62,18 @@ func (m *CloudBaremetalFlavorsDataSourceModel) toListParams(_ context.Context) (
 
 type CloudBaremetalFlavorsItemsDataSourceModel struct {
 	Architecture        types.String                  `tfsdk:"architecture" json:"architecture,computed"`
+	Capacity            types.Int64                   `tfsdk:"capacity" json:"capacity,computed"`
+	CurrencyCode        types.String                  `tfsdk:"currency_code" json:"currency_code,computed"`
 	Disabled            types.Bool                    `tfsdk:"disabled" json:"disabled,computed"`
 	FlavorID            types.String                  `tfsdk:"flavor_id" json:"flavor_id,computed"`
 	FlavorName          types.String                  `tfsdk:"flavor_name" json:"flavor_name,computed"`
-	OsType              types.String                  `tfsdk:"os_type" json:"os_type,computed"`
-	Ram                 types.Int64                   `tfsdk:"ram" json:"ram,computed"`
-	ResourceClass       types.String                  `tfsdk:"resource_class" json:"resource_class,computed"`
-	Vcpus               types.Int64                   `tfsdk:"vcpus" json:"vcpus,computed"`
-	Capacity            types.Int64                   `tfsdk:"capacity" json:"capacity,computed"`
-	CurrencyCode        types.String                  `tfsdk:"currency_code" json:"currency_code,computed"`
 	HardwareDescription customfield.Map[types.String] `tfsdk:"hardware_description" json:"hardware_description,computed"`
+	OsType              types.String                  `tfsdk:"os_type" json:"os_type,computed"`
 	PricePerHour        types.Float64                 `tfsdk:"price_per_hour" json:"price_per_hour,computed"`
 	PricePerMonth       types.Float64                 `tfsdk:"price_per_month" json:"price_per_month,computed"`
 	PriceStatus         types.String                  `tfsdk:"price_status" json:"price_status,computed"`
+	Ram                 types.Int64                   `tfsdk:"ram" json:"ram,computed"`
 	ReservedCapacity    types.Int64                   `tfsdk:"reserved_capacity" json:"reserved_capacity,computed"`
+	ResourceClass       types.String                  `tfsdk:"resource_class" json:"resource_class,computed"`
+	Vcpus               types.Int64                   `tfsdk:"vcpus" json:"vcpus,computed"`
 }

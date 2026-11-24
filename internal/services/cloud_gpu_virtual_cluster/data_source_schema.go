@@ -86,7 +86,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"updated_at": schema.StringAttribute{
-				Description: "Cluster update date time",
+				Description: "Cluster update date time. The value is null if the cluster was never updated.",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
 			},
@@ -217,11 +217,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"ssh_key_name": schema.StringAttribute{
-						Description: "SSH key name",
+						Description: "SSH key name. The value is null if no key pair is set.",
 						Computed:    true,
 					},
 					"user_data": schema.StringAttribute{
-						Description: "Optional custom user data",
+						Description: "Optional custom user data. The value is null if no user data was set.",
 						Sensitive:   true,
 						Computed:    true,
 					},

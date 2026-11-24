@@ -60,17 +60,17 @@ Read-Only:
 - `architecture` (String) An image architecture type: aarch64, `x86_64`.
 Available values: "aarch64", "x86_64".
 - `created_at` (String) Datetime when the image was created
-- `creator_task_id` (String) Task that created this entity
-- `currency_code` (String) Currency code. Shown if the `include_prices` query parameter if set to true
-- `description` (String) Image description
+- `creator_task_id` (String) Task that created this entity. The value is null if no task created the image.
+- `currency_code` (String) Currency code. The value is null if the price is not available.
+- `description` (String) Image description. The value is null if the image has no description.
 - `disk_format` (String) Disk format
-- `display_order` (Number)
-- `gpu_driver` (String) Name of the GPU driver vendor
-- `gpu_driver_type` (String) Type of the GPU driver
-- `gpu_driver_version` (String) Version of the installed GPU driver
-- `hw_firmware_type` (String) Specifies the type of firmware with which to boot the guest.
+- `display_order` (Number) The display order of the image. The value is null if the image has no display order.
+- `gpu_driver` (String) Name of the GPU driver vendor. The value is null if the image has no GPU driver.
+- `gpu_driver_type` (String) Type of the GPU driver. The value is null if the image has no GPU driver.
+- `gpu_driver_version` (String) Version of the installed GPU driver. The value is null if the image has no GPU driver.
+- `hw_firmware_type` (String) Specifies the type of firmware with which to boot the guest. The value is null if the image sets no firmware type.
 Available values: "bios", "uefi".
-- `hw_machine_type` (String) A virtual chipset type.
+- `hw_machine_type` (String) A virtual chipset type. The value is null if the image sets no machine type.
 Available values: "i440", "q35".
 - `id` (String) Image ID
 - `is_baremetal` (Boolean) Set to true if the image will be used by bare metal servers.
@@ -81,15 +81,15 @@ Available values: "i440", "q35".
 - `os_type` (String) The operating system installed on the image.
 Available values: "linux", "windows".
 - `os_version` (String) OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian
-- `price_per_hour` (Number) Price per hour. Shown if the `include_prices` query parameter if set to true
-- `price_per_month` (Number) Price per month. Shown if the `include_prices` query parameter if set to true
-- `price_status` (String) Price status for the UI
+- `price_per_hour` (Number) Price per hour. The value is null if the price is not available.
+- `price_per_month` (Number) Price per month. The value is null if the price is not available.
+- `price_status` (String) Price status for the UI. The value is null if the price is not available.
 Available values: "error", "hide", "show".
 - `project_id` (Number) Project ID
 - `region` (String) Region name
 - `region_id` (Number) Region ID
-- `size` (Number) Image size in bytes
-- `ssh_key` (String) Whether the image supports SSH key or not
+- `size` (Number) Image size in bytes. The value is null if the size is not known.
+- `ssh_key` (String) Whether the image supports SSH key or not. The value is null if the image has no SSH key setting.
 Available values: "allow", "deny", "required".
 - `status` (String) Image status, i.e. active
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--tags))

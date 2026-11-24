@@ -332,12 +332,12 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"instance_isolation": schema.SingleNestedAttribute{
-				Description: "Instance isolation information",
+				Description: "Instance isolation information. The value is null if the server is not isolated.",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectType[CloudBaremetalServerInstanceIsolationModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"reason": schema.StringAttribute{
-						Description: "The reason of instance isolation if it is isolated from external internet.",
+						Description: "The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.",
 						Computed:    true,
 					},
 				},

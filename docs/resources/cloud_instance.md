@@ -519,16 +519,16 @@ Available values: "active", "stopped".
 - `addresses` (Map of List of Object) Map of `network_name` to list of addresses in that network
 - `blackhole_ports` (Attributes List) IP addresses of the instances that are blackholed by DDoS mitigation system (see [below for nested schema](#nestedatt--blackhole_ports))
 - `created_at` (String) Datetime when instance was created
-- `creator_task_id` (String) Task that created this entity
+- `creator_task_id` (String) Task that created this entity. The value is null if no task created the entity.
 - `ddos_profile` (Attributes) Advanced DDoS protection profile. It is always `null` if query parameter `with_ddos=true` is not set. (see [below for nested schema](#nestedatt--ddos_profile))
-- `fixed_ip_assignments` (Attributes List) Fixed IP assigned to instance (see [below for nested schema](#nestedatt--fixed_ip_assignments))
+- `fixed_ip_assignments` (Attributes List) Fixed IP assigned to instance. The value is null if the instance has no fixed IP assignments. (see [below for nested schema](#nestedatt--fixed_ip_assignments))
 - `id` (String) The ID of this resource.
-- `instance_description` (String) Instance description
-- `instance_isolation` (Attributes) Instance isolation information (see [below for nested schema](#nestedatt--instance_isolation))
+- `instance_description` (String) Instance description. The value is null if the instance has no description.
+- `instance_isolation` (Attributes) Instance isolation information. The value is null if the instance has no isolation settings. (see [below for nested schema](#nestedatt--instance_isolation))
 - `region` (String) Region name
 - `status` (String) Instance status
 Available values: "ACTIVE", "BUILD", "DELETED", "ERROR", "HARD_REBOOT", "MIGRATING", "PASSWORD", "PAUSED", "REBOOT", "REBUILD", "RESCUE", "RESIZE", "REVERT_RESIZE", "SHELVED", "SHELVED_OFFLOADED", "SHUTOFF", "SOFT_DELETED", "SUSPENDED", "UNKNOWN", "VERIFY_RESIZE".
-- `task_state` (String) Task state
+- `task_state` (String) Task state. The value is null if no operation is in progress on the instance.
 
 <a id="nestedatt--interfaces"></a>
 ### Nested Schema for `interfaces`
@@ -705,7 +705,7 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) The reason of instance isolation if it is isolated from external internet.
+- `reason` (String) The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.
 
 
 ## Import

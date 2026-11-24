@@ -73,21 +73,21 @@ Read-Only:
 - `addresses` (Map of List of Object) Map of `network_name` to list of addresses in that network
 - `blackhole_ports` (Attributes List) IP addresses of the instances that are blackholed by DDoS mitigation system (see [below for nested schema](#nestedatt--items--blackhole_ports))
 - `created_at` (String) Datetime when bare metal server was created
-- `creator_task_id` (String) Task that created this entity
+- `creator_task_id` (String) Task that created this entity. The value is null if the server has no creator task ID.
 - `fixed_ip_assignments` (Attributes List) Fixed IP assigned to instance (see [below for nested schema](#nestedatt--items--fixed_ip_assignments))
 - `flavor` (Attributes) Flavor details (see [below for nested schema](#nestedatt--items--flavor))
 - `id` (String) Bare metal server ID
-- `instance_isolation` (Attributes) Instance isolation information (see [below for nested schema](#nestedatt--items--instance_isolation))
+- `instance_isolation` (Attributes) Instance isolation information. The value is null if the server is not isolated. (see [below for nested schema](#nestedatt--items--instance_isolation))
 - `name` (String) Bare metal server name
 - `project_id` (Number) Project ID
 - `region` (String) Region name
 - `region_id` (Number) Region ID
-- `ssh_key_name` (String) SSH key assigned to bare metal server
+- `ssh_key_name` (String) SSH key assigned to bare metal server. The value is null if no key pair is set.
 - `status` (String) Bare metal server status
 Available values: "ACTIVE", "BUILD", "DELETED", "ERROR", "HARD_REBOOT", "MIGRATING", "PASSWORD", "PAUSED", "REBOOT", "REBUILD", "RESCUE", "RESIZE", "REVERT_RESIZE", "SHELVED", "SHELVED_OFFLOADED", "SHUTOFF", "SOFT_DELETED", "SUSPENDED", "UNKNOWN", "VERIFY_RESIZE".
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--tags))
 - `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
-- `task_state` (String) Task state
+- `task_state` (String) Task state. The value is null if no operation is in progress.
 - `vm_state` (String) Bare metal server state
 Available values: "active", "building", "deleted", "error", "paused", "rescued", "resized", "shelved", "shelved_offloaded", "soft-deleted", "stopped", "suspended".
 
@@ -147,7 +147,7 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) The reason of instance isolation if it is isolated from external internet.
+- `reason` (String) The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.
 
 
 <a id="nestedatt--items--tags"></a>

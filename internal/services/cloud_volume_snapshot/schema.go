@@ -92,7 +92,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"updated_at": schema.StringAttribute{
-				Description: "Datetime when the snapshot was last updated",
+				Description: "Datetime when the snapshot was last updated. The value is null if the snapshot was never updated.",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
 			},

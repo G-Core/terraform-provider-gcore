@@ -73,17 +73,17 @@ Read-Only:
 - `creator_task_id` (String) Task that created this entity
 - `flavor` (Attributes) Flavor (see [below for nested schema](#nestedatt--items--instance--flavor))
 - `id` (String) Instance ID
-- `instance_description` (String) Instance description
+- `instance_description` (String) Instance description. The value is null if the instance has no description.
 - `name` (String) Instance name
 - `project_id` (Number) Project ID
 - `region` (String) Region name
 - `region_id` (Number) Region ID
 - `security_groups` (Attributes List) Security groups (see [below for nested schema](#nestedatt--items--instance--security_groups))
-- `ssh_key_name` (String) SSH key name assigned to instance
+- `ssh_key_name` (String) SSH key name assigned to instance. The value is null if no key pair is set.
 - `status` (String) Instance status
 Available values: "ACTIVE", "BUILD", "DELETED", "ERROR", "HARD_REBOOT", "MIGRATING", "PASSWORD", "PAUSED", "REBOOT", "REBUILD", "RESCUE", "RESIZE", "REVERT_RESIZE", "SHELVED", "SHELVED_OFFLOADED", "SHUTOFF", "SOFT_DELETED", "SUSPENDED", "UNKNOWN", "VERIFY_RESIZE".
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--instance--tags))
-- `task_state` (String) Task state
+- `task_state` (String) Task state. The value is null if no operation is in progress.
 - `vm_state` (String) Virtual machine state (active)
 Available values: "active", "building", "deleted", "error", "paused", "rescued", "resized", "shelved", "shelved_offloaded", "soft-deleted", "stopped", "suspended".
 - `volumes` (Attributes List) List of volumes (see [below for nested schema](#nestedatt--items--instance--volumes))

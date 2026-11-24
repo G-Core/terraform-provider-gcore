@@ -39,26 +39,26 @@ func (m *CloudGPUBaremetalClusterImagesDataSourceModel) toListParams(_ context.C
 
 type CloudGPUBaremetalClusterImagesItemsDataSourceModel struct {
 	ID                 types.String                                                                    `tfsdk:"id" json:"id,computed"`
+	Architecture       types.String                                                                    `tfsdk:"architecture" json:"architecture,computed"`
 	CreatedAt          timetypes.RFC3339                                                               `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	CudaToolkitVersion types.String                                                                    `tfsdk:"cuda_toolkit_version" json:"cuda_toolkit_version,computed"`
 	DiskFormat         types.String                                                                    `tfsdk:"disk_format" json:"disk_format,computed"`
-	MinDisk            types.Int64                                                                     `tfsdk:"min_disk" json:"min_disk,computed"`
-	MinRam             types.Int64                                                                     `tfsdk:"min_ram" json:"min_ram,computed"`
-	Name               types.String                                                                    `tfsdk:"name" json:"name,computed"`
-	Status             types.String                                                                    `tfsdk:"status" json:"status,computed"`
-	Tags               customfield.NestedObjectList[CloudGPUBaremetalClusterImagesTagsDataSourceModel] `tfsdk:"tags" json:"tags,computed"`
-	UpdatedAt          timetypes.RFC3339                                                               `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
-	Visibility         types.String                                                                    `tfsdk:"visibility" json:"visibility,computed"`
-	Architecture       types.String                                                                    `tfsdk:"architecture" json:"architecture,computed"`
 	GPUDriver          types.String                                                                    `tfsdk:"gpu_driver" json:"gpu_driver,computed"`
 	GPUDriverType      types.String                                                                    `tfsdk:"gpu_driver_type" json:"gpu_driver_type,computed"`
 	GPUDriverVersion   types.String                                                                    `tfsdk:"gpu_driver_version" json:"gpu_driver_version,computed"`
 	HwFirmwareType     types.String                                                                    `tfsdk:"hw_firmware_type" json:"hw_firmware_type,computed"`
+	MinDisk            types.Int64                                                                     `tfsdk:"min_disk" json:"min_disk,computed"`
+	MinRam             types.Int64                                                                     `tfsdk:"min_ram" json:"min_ram,computed"`
+	Name               types.String                                                                    `tfsdk:"name" json:"name,computed"`
 	OsDistro           types.String                                                                    `tfsdk:"os_distro" json:"os_distro,computed"`
 	OsType             types.String                                                                    `tfsdk:"os_type" json:"os_type,computed"`
 	OsVersion          types.String                                                                    `tfsdk:"os_version" json:"os_version,computed"`
 	Size               types.Int64                                                                     `tfsdk:"size" json:"size,computed"`
 	SSHKey             types.String                                                                    `tfsdk:"ssh_key" json:"ssh_key,computed"`
+	Status             types.String                                                                    `tfsdk:"status" json:"status,computed"`
+	Tags               customfield.NestedObjectList[CloudGPUBaremetalClusterImagesTagsDataSourceModel] `tfsdk:"tags" json:"tags,computed"`
+	UpdatedAt          timetypes.RFC3339                                                               `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	Visibility         types.String                                                                    `tfsdk:"visibility" json:"visibility,computed"`
 }
 
 type CloudGPUBaremetalClusterImagesTagsDataSourceModel struct {

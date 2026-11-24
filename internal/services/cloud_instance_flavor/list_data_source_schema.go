@@ -66,6 +66,10 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Flavor architecture type",
 							Computed:    true,
 						},
+						"currency_code": schema.StringAttribute{
+							Description: "Currency code. The value is null if the price is not available.",
+							Computed:    true,
+						},
 						"disabled": schema.BoolAttribute{
 							Description: "Disabled flavor flag",
 							Computed:    true,
@@ -88,28 +92,16 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Flavor operating system",
 							Computed:    true,
 						},
-						"ram": schema.Int64Attribute{
-							Description: "RAM size in MiB",
-							Computed:    true,
-						},
-						"vcpus": schema.Int64Attribute{
-							Description: "Virtual CPU count",
-							Computed:    true,
-						},
-						"currency_code": schema.StringAttribute{
-							Description: "Currency code",
-							Computed:    true,
-						},
 						"price_per_hour": schema.Float64Attribute{
-							Description: "Price per hour",
+							Description: "Price per hour. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"price_per_month": schema.Float64Attribute{
-							Description: "Price per month",
+							Description: "Price per month. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"price_status": schema.StringAttribute{
-							Description: "Price status for the UI\nAvailable values: \"error\", \"hide\", \"show\".",
+							Description: "Price status for the UI. The value is null if the price is not available.\nAvailable values: \"error\", \"hide\", \"show\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(
@@ -118,6 +110,14 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									"show",
 								),
 							},
+						},
+						"ram": schema.Int64Attribute{
+							Description: "RAM size in MiB",
+							Computed:    true,
+						},
+						"vcpus": schema.Int64Attribute{
+							Description: "Virtual CPU count",
+							Computed:    true,
 						},
 					},
 				},

@@ -60,23 +60,23 @@ Available values: "allow", "deny", "required".
 ### Read-Only
 
 - `created_at` (String) Datetime when the image was created
-- `creator_task_id` (String) Task that created this entity
-- `currency_code` (String) Currency code. Shown if the `include_prices` query parameter if set to true
-- `description` (String) Image description
+- `creator_task_id` (String) Task that created this entity. The value is null if no task created the image.
+- `currency_code` (String) Currency code. The value is null if the price is not available.
+- `description` (String) Image description. The value is null if the image has no description.
 - `disk_format` (String) Disk format
-- `display_order` (Number)
-- `gpu_driver` (String) Name of the GPU driver vendor
-- `gpu_driver_type` (String) Type of the GPU driver
-- `gpu_driver_version` (String) Version of the installed GPU driver
+- `display_order` (Number) The display order of the image. The value is null if the image has no display order.
+- `gpu_driver` (String) Name of the GPU driver vendor. The value is null if the image has no GPU driver.
+- `gpu_driver_type` (String) Type of the GPU driver. The value is null if the image has no GPU driver.
+- `gpu_driver_version` (String) Version of the installed GPU driver. The value is null if the image has no GPU driver.
 - `id` (String) The ID of this resource.
 - `min_disk` (Number) Minimal boot volume required
 - `min_ram` (Number) Minimal VM RAM required
-- `price_per_hour` (Number) Price per hour. Shown if the `include_prices` query parameter if set to true
-- `price_per_month` (Number) Price per month. Shown if the `include_prices` query parameter if set to true
-- `price_status` (String) Price status for the UI
+- `price_per_hour` (Number) Price per hour. The value is null if the price is not available.
+- `price_per_month` (Number) Price per month. The value is null if the price is not available.
+- `price_status` (String) Price status for the UI. The value is null if the price is not available.
 Available values: "error", "hide", "show".
 - `region` (String) Region name
-- `size` (Number) Image size in bytes
+- `size` (Number) Image size in bytes. The value is null if the size is not known.
 - `status` (String) Image status, i.e. active
 - `updated_at` (String) Datetime when the image was updated
 - `visibility` (String) Image visibility. Globally visible images are public

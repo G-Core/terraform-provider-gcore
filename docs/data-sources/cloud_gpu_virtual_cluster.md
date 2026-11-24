@@ -45,7 +45,7 @@ Available values: "k8s", "user".
 - `status` (String) Cluster status
 Available values: "active", "creating", "degraded", "deleting", "error", "rebooting", "rebuilding", "resizing", "shutoff".
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--tags))
-- `updated_at` (String) Cluster update date time
+- `updated_at` (String) Cluster update date time. The value is null if the cluster was never updated.
 
 <a id="nestedatt--find_one_by"></a>
 ### Nested Schema for `find_one_by`
@@ -149,8 +149,8 @@ Read-Only:
 - `file_shares` (Attributes List) List of file shares mounted across the cluster. (see [below for nested schema](#nestedatt--servers_settings--file_shares))
 - `interfaces` (Attributes List) (see [below for nested schema](#nestedatt--servers_settings--interfaces))
 - `security_groups` (Attributes List, Deprecated) Deprecated. Deduplicated union of security groups across all interfaces; the actual assignment may differ per interface. Use `interfaces[].security_groups` for the authoritative per-interface list. (see [below for nested schema](#nestedatt--servers_settings--security_groups))
-- `ssh_key_name` (String) SSH key name
-- `user_data` (String, Sensitive) Optional custom user data
+- `ssh_key_name` (String) SSH key name. The value is null if no key pair is set.
+- `user_data` (String, Sensitive) Optional custom user data. The value is null if no user data was set.
 - `username` (String) Shows the username that `credentials.username` set at creation. The value is `null` when the cluster uses only `credentials.ssh_key_name`, or has no credentials.
 - `volumes` (Attributes List) List of volumes (see [below for nested schema](#nestedatt--servers_settings--volumes))
 

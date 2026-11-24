@@ -228,7 +228,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  timetypes.RFC3339Type{},
 						},
 						"creator_task_id": schema.StringAttribute{
-							Description: "Task that created this entity",
+							Description: "Task that created this entity. The value is null if the server has no creator task ID.",
 							Computed:    true,
 						},
 						"fixed_ip_assignments": schema.ListNestedAttribute{
@@ -315,12 +315,12 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							},
 						},
 						"instance_isolation": schema.SingleNestedAttribute{
-							Description: "Instance isolation information",
+							Description: "Instance isolation information. The value is null if the server is not isolated.",
 							Computed:    true,
 							CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersInstanceIsolationDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
 								"reason": schema.StringAttribute{
-									Description: "The reason of instance isolation if it is isolated from external internet.",
+									Description: "The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.",
 									Computed:    true,
 								},
 							},
@@ -342,7 +342,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"ssh_key_name": schema.StringAttribute{
-							Description: "SSH key assigned to bare metal server",
+							Description: "SSH key assigned to bare metal server. The value is null if no key pair is set.",
 							Computed:    true,
 						},
 						"status": schema.StringAttribute{
@@ -399,7 +399,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"task_state": schema.StringAttribute{
-							Description: "Task state",
+							Description: "Task state. The value is null if no operation is in progress.",
 							Computed:    true,
 						},
 						"vm_state": schema.StringAttribute{

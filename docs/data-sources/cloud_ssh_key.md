@@ -30,7 +30,7 @@ data "gcore_cloud_ssh_key" "example_cloud_ssh_key" {
 
 ### Read-Only
 
-- `created_at` (String) SSH key creation time
+- `created_at` (String) SSH key creation time. The value is null if the creation time is not known.
 - `fingerprint` (String) Fingerprint
 - `id` (String) SSH key ID
 - `name` (String) SSH key name

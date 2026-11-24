@@ -179,26 +179,26 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 					"gid": schema.Int64Attribute{
-						Description: "Group ID being owner of the share",
+						Description: "Group ID being owner of the share. The value is null if the share has no group owner.",
 						Computed:    true,
 					},
 					"projid": schema.Int64Attribute{
-						Description: "Exascaler project ID",
+						Description: "Exascaler project ID. The value is null if the share has no project ID.",
 						Computed:    true,
 					},
 					"uid": schema.Int64Attribute{
-						Description: "User ID being owner of the share",
+						Description: "User ID being owner of the share. The value is null if the share has no user owner.",
 						Computed:    true,
 					},
 					"allowed_characters": schema.StringAttribute{
-						Description: `Available values: "LCD", "NPL".`,
+						Description: "Allowed characters of the file share. The value is null if the share does not set them.\nAvailable values: \"LCD\", \"NPL\".",
 						Computed:    true,
 						Validators: []validator.String{
 							stringvalidator.OneOfCaseInsensitive("LCD", "NPL"),
 						},
 					},
 					"path_length": schema.StringAttribute{
-						Description: `Available values: "LCD", "NPL".`,
+						Description: "Path length rule of the file share. The value is null if the share does not set a path length rule.\nAvailable values: \"LCD\", \"NPL\".",
 						Computed:    true,
 						Validators: []validator.String{
 							stringvalidator.OneOfCaseInsensitive("LCD", "NPL"),

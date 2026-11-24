@@ -77,39 +77,33 @@ func (m *CloudVolumesDataSourceModel) toListParams(_ context.Context) (params cl
 
 type CloudVolumesItemsDataSourceModel struct {
 	ID                  types.String                                                         `tfsdk:"id" json:"id,computed"`
+	Attachments         customfield.NestedObjectList[CloudVolumesAttachmentsDataSourceModel] `tfsdk:"attachments" json:"attachments,computed"`
 	Bootable            types.Bool                                                           `tfsdk:"bootable" json:"bootable,computed"`
 	CreatedAt           timetypes.RFC3339                                                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
+	CreatorTaskID       types.String                                                         `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	IsRootVolume        types.Bool                                                           `tfsdk:"is_root_volume" json:"is_root_volume,computed"`
+	LimiterStats        customfield.NestedObject[CloudVolumesLimiterStatsDataSourceModel]    `tfsdk:"limiter_stats" json:"limiter_stats,computed"`
 	Name                types.String                                                         `tfsdk:"name" json:"name,computed"`
 	ProjectID           types.Int64                                                          `tfsdk:"project_id" json:"project_id,computed"`
 	Region              types.String                                                         `tfsdk:"region" json:"region,computed"`
 	RegionID            types.Int64                                                          `tfsdk:"region_id" json:"region_id,computed"`
 	Size                types.Int64                                                          `tfsdk:"size" json:"size,computed"`
+	SnapshotIDs         customfield.List[types.String]                                       `tfsdk:"snapshot_ids" json:"snapshot_ids,computed"`
 	Status              types.String                                                         `tfsdk:"status" json:"status,computed"`
 	Tags                customfield.NestedObjectList[CloudVolumesTagsDataSourceModel]        `tfsdk:"tags" json:"tags,computed"`
-	VolumeType          types.String                                                         `tfsdk:"volume_type" json:"volume_type,computed"`
-	Attachments         customfield.NestedObjectList[CloudVolumesAttachmentsDataSourceModel] `tfsdk:"attachments" json:"attachments,computed"`
-	CreatorTaskID       types.String                                                         `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
-	LimiterStats        customfield.NestedObject[CloudVolumesLimiterStatsDataSourceModel]    `tfsdk:"limiter_stats" json:"limiter_stats,computed"`
-	SnapshotIDs         customfield.List[types.String]                                       `tfsdk:"snapshot_ids" json:"snapshot_ids,computed"`
 	UpdatedAt           timetypes.RFC3339                                                    `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
 	VolumeImageMetadata customfield.Map[types.String]                                        `tfsdk:"volume_image_metadata" json:"volume_image_metadata,computed"`
-}
-
-type CloudVolumesTagsDataSourceModel struct {
-	Key      types.String `tfsdk:"key" json:"key,computed"`
-	ReadOnly types.Bool   `tfsdk:"read_only" json:"read_only,computed"`
-	Value    types.String `tfsdk:"value" json:"value,computed"`
+	VolumeType          types.String                                                         `tfsdk:"volume_type" json:"volume_type,computed"`
 }
 
 type CloudVolumesAttachmentsDataSourceModel struct {
-	AttachmentID types.String      `tfsdk:"attachment_id" json:"attachment_id,computed"`
-	VolumeID     types.String      `tfsdk:"volume_id" json:"volume_id,computed"`
 	AttachedAt   timetypes.RFC3339 `tfsdk:"attached_at" json:"attached_at,computed" format:"date-time"`
+	AttachmentID types.String      `tfsdk:"attachment_id" json:"attachment_id,computed"`
 	Device       types.String      `tfsdk:"device" json:"device,computed"`
 	FlavorID     types.String      `tfsdk:"flavor_id" json:"flavor_id,computed"`
 	InstanceName types.String      `tfsdk:"instance_name" json:"instance_name,computed"`
 	ServerID     types.String      `tfsdk:"server_id" json:"server_id,computed"`
+	VolumeID     types.String      `tfsdk:"volume_id" json:"volume_id,computed"`
 }
 
 type CloudVolumesLimiterStatsDataSourceModel struct {
@@ -117,4 +111,10 @@ type CloudVolumesLimiterStatsDataSourceModel struct {
 	IopsBurstLimit types.Int64 `tfsdk:"iops_burst_limit" json:"iops_burst_limit,computed"`
 	MbpsBaseLimit  types.Int64 `tfsdk:"mbps_base_limit" json:"MBps_base_limit,computed"`
 	MbpsBurstLimit types.Int64 `tfsdk:"mbps_burst_limit" json:"MBps_burst_limit,computed"`
+}
+
+type CloudVolumesTagsDataSourceModel struct {
+	Key      types.String `tfsdk:"key" json:"key,computed"`
+	ReadOnly types.Bool   `tfsdk:"read_only" json:"read_only,computed"`
+	Value    types.String `tfsdk:"value" json:"value,computed"`
 }

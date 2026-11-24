@@ -39,11 +39,11 @@ Available values: "created_at.asc", "created_at.desc", "name.asc", "name.desc".
 
 Read-Only:
 
-- `created_at` (String) SSH key creation time
+- `created_at` (String) SSH key creation time. The value is null if the creation time is not known.
 - `fingerprint` (String) Fingerprint
 - `id` (String) SSH key ID
 - `name` (String) SSH key name
-- `project_id` (Number) Project ID
+- `project_id` (Number) Project ID. The value is null if the SSH key has no project.
 - `public_key` (String) The public part of an SSH key is the shareable portion of an SSH key pair. It can be safely sent to servers or services to grant access. It does not contain sensitive information.
 - `shared_in_project` (Boolean) SSH key will be visible to all users in the project
 - `state` (String) SSH key state

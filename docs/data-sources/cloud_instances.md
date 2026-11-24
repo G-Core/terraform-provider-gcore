@@ -85,23 +85,23 @@ Read-Only:
 - `addresses` (Map of List of Object) Map of `network_name` to list of addresses in that network
 - `blackhole_ports` (Attributes List) IP addresses of the instances that are blackholed by DDoS mitigation system (see [below for nested schema](#nestedatt--items--blackhole_ports))
 - `created_at` (String) Datetime when instance was created
-- `creator_task_id` (String) Task that created this entity
+- `creator_task_id` (String) Task that created this entity. The value is null if no task created the entity.
 - `ddos_profile` (Attributes) Advanced DDoS protection profile. It is always `null` if query parameter `with_ddos=true` is not set. (see [below for nested schema](#nestedatt--items--ddos_profile))
-- `fixed_ip_assignments` (Attributes List) Fixed IP assigned to instance (see [below for nested schema](#nestedatt--items--fixed_ip_assignments))
+- `fixed_ip_assignments` (Attributes List) Fixed IP assigned to instance. The value is null if the instance has no fixed IP assignments. (see [below for nested schema](#nestedatt--items--fixed_ip_assignments))
 - `flavor` (Attributes) Flavor (see [below for nested schema](#nestedatt--items--flavor))
 - `id` (String) Instance ID
-- `instance_description` (String) Instance description
-- `instance_isolation` (Attributes) Instance isolation information (see [below for nested schema](#nestedatt--items--instance_isolation))
+- `instance_description` (String) Instance description. The value is null if the instance has no description.
+- `instance_isolation` (Attributes) Instance isolation information. The value is null if the instance has no isolation settings. (see [below for nested schema](#nestedatt--items--instance_isolation))
 - `name` (String) Instance name
 - `project_id` (Number) Project ID
 - `region` (String) Region name
 - `region_id` (Number) Region ID
 - `security_groups` (Attributes List) Security groups (see [below for nested schema](#nestedatt--items--security_groups))
-- `ssh_key_name` (String) SSH key assigned to instance
+- `ssh_key_name` (String) SSH key assigned to instance. The value is null if no SSH key is assigned.
 - `status` (String) Instance status
 Available values: "ACTIVE", "BUILD", "DELETED", "ERROR", "HARD_REBOOT", "MIGRATING", "PASSWORD", "PAUSED", "REBOOT", "REBUILD", "RESCUE", "RESIZE", "REVERT_RESIZE", "SHELVED", "SHELVED_OFFLOADED", "SHUTOFF", "SOFT_DELETED", "SUSPENDED", "UNKNOWN", "VERIFY_RESIZE".
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--tags))
-- `task_state` (String) Task state
+- `task_state` (String) Task state. The value is null if no operation is in progress on the instance.
 - `vm_state` (String) Virtual machine state (active)
 Available values: "active", "building", "deleted", "error", "paused", "rescued", "resized", "shelved", "shelved_offloaded", "soft-deleted", "stopped", "suspended".
 - `volumes` (Attributes List) List of volumes (see [below for nested schema](#nestedatt--items--volumes))
@@ -247,7 +247,7 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) The reason of instance isolation if it is isolated from external internet.
+- `reason` (String) The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.
 
 
 <a id="nestedatt--items--security_groups"></a>

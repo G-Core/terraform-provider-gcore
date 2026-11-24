@@ -36,6 +36,8 @@ type CloudQuotaRegionalQuotasDataSourceModel struct {
 	BaremetalBasicCountUsage          types.Int64 `tfsdk:"baremetal_basic_count_usage" json:"baremetal_basic_count_usage,computed"`
 	BaremetalGPUA100CountLimit        types.Int64 `tfsdk:"baremetal_gpu_a100_count_limit" json:"baremetal_gpu_a100_count_limit,computed"`
 	BaremetalGPUA100CountUsage        types.Int64 `tfsdk:"baremetal_gpu_a100_count_usage" json:"baremetal_gpu_a100_count_usage,computed"`
+	BaremetalGPUB200CountLimit        types.Int64 `tfsdk:"baremetal_gpu_b200_count_limit" json:"baremetal_gpu_b200_count_limit,computed"`
+	BaremetalGPUB200CountUsage        types.Int64 `tfsdk:"baremetal_gpu_b200_count_usage" json:"baremetal_gpu_b200_count_usage,computed"`
 	BaremetalGPUCountLimit            types.Int64 `tfsdk:"baremetal_gpu_count_limit" json:"baremetal_gpu_count_limit,computed"`
 	BaremetalGPUCountUsage            types.Int64 `tfsdk:"baremetal_gpu_count_usage" json:"baremetal_gpu_count_usage,computed"`
 	BaremetalGPUH100CountLimit        types.Int64 `tfsdk:"baremetal_gpu_h100_count_limit" json:"baremetal_gpu_h100_count_limit,computed"`

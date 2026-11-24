@@ -43,7 +43,7 @@ resource "gcore_cloud_ssh_key" "deployer" {
 
 ### Read-Only
 
-- `created_at` (String) SSH key creation time
+- `created_at` (String) SSH key creation time. The value is null if the creation time is not known.
 - `fingerprint` (String) Fingerprint
 - `id` (String) SSH key ID
 - `state` (String) SSH key state

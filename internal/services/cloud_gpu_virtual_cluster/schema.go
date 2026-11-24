@@ -106,7 +106,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 								},
 								"port_security_enabled": schema.BoolAttribute{
-									Description: "Controls port security for this interface. When omitted, the default applies (port security enabled, default security group attached). When false, the port is created with port security off and no security group attached; `security_groups` must not be set in that case. Not allowed for interfaces on a public network, nor for bare metal servers without a DPU (their ports cannot enforce port security).",
+									Description: "Controls port security for this interface. When omitted, the default applies (port security enabled, default security group attached). When false, the port is created with port security off and no security group attached; `security_groups` must not be set in that case. Not allowed for interfaces on a public network, nor for bare metal servers without a DPU (their ports cannot enforce port security). `false` is also not allowed on a network of another project that other clients share.",
 									Optional:    true,
 								},
 								"security_groups": schema.ListNestedAttribute{
@@ -330,7 +330,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateUnlessAttributesChange("name", "tags", "servers_count")},
 			},
 			"updated_at": schema.StringAttribute{
-				Description:   "Cluster update date time",
+				Description:   "Cluster update date time. The value is null if the cluster was never updated.",
 				Computed:      true,
 				CustomType:    timetypes.RFC3339Type{},
 				PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateUnlessAttributesChange("name", "tags", "servers_count")},

@@ -37,24 +37,24 @@ data "gcore_cloud_gpu_baremetal_cluster_images" "example_cloud_gpu_baremetal_clu
 
 Read-Only:
 
-- `architecture` (String) Image architecture type
+- `architecture` (String) Image architecture type. The value is null if the image does not set this property.
 - `created_at` (String) Datetime when the image was created
-- `cuda_toolkit_version` (String) Version of the installed CUDA toolkit
+- `cuda_toolkit_version` (String) Version of the installed CUDA toolkit. The value is null if the image does not set this property.
 - `disk_format` (String) Disk format of the stored image (e.g. `raw`, `qcow2`). `cow_format=true` -> `raw`, `cow_format=false` -> `qcow2`.
-- `gpu_driver` (String) Name of the GPU driver vendor
-- `gpu_driver_type` (String) Type of the GPU driver
-- `gpu_driver_version` (String) Version of the installed GPU driver
-- `hw_firmware_type` (String) Specifies the type of firmware with which to boot the guest.
+- `gpu_driver` (String) Name of the GPU driver vendor. The value is null if the image does not set this property.
+- `gpu_driver_type` (String) Type of the GPU driver. The value is null if the image does not set this property.
+- `gpu_driver_version` (String) Version of the installed GPU driver. The value is null if the image does not set this property.
+- `hw_firmware_type` (String) Specifies the type of firmware with which to boot the guest. The value is null if the image does not set this property.
 Available values: "bios", "uefi".
 - `id` (String) Image ID
 - `min_disk` (Number) Minimal boot volume required
 - `min_ram` (Number) Minimal VM RAM required
 - `name` (String) Image name
-- `os_distro` (String) OS Distribution
-- `os_type` (String) The operating system installed on the image
-- `os_version` (String) OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian
+- `os_distro` (String) OS Distribution. The value is null if the image does not set this property.
+- `os_type` (String) The operating system installed on the image. The value is null if the image does not set this property.
+- `os_version` (String) OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian. The value is null if the image does not set this property.
 - `size` (Number) Image size in bytes.
-- `ssh_key` (String) Whether the image supports SSH key or not
+- `ssh_key` (String) Whether the image supports SSH key or not. The value is null if the image does not set this property.
 - `status` (String) Image status
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--tags))
 - `updated_at` (String) Datetime when the image was updated

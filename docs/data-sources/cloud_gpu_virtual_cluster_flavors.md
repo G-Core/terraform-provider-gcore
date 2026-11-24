@@ -53,8 +53,8 @@ Read-Only:
 
 Read-Only:
 
-- `gpu` (String) Human-readable GPU description
-- `local_storage` (Number) Local storage capacity in GiB
+- `gpu` (String) Human-readable GPU description. The value is null if the flavor has no GPU.
+- `local_storage` (Number) Local storage capacity in GiB. The value is null if the flavor has no ephemeral storage.
 - `ram` (Number) RAM size in MiB
 - `vcpus` (Number) Virtual CPU count
 

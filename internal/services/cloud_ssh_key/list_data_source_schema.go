@@ -59,7 +59,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"created_at": schema.StringAttribute{
-							Description: "SSH key creation time",
+							Description: "SSH key creation time. The value is null if the creation time is not known.",
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
@@ -72,7 +72,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"project_id": schema.Int64Attribute{
-							Description: "Project ID",
+							Description: "Project ID. The value is null if the SSH key has no project.",
 							Computed:    true,
 						},
 						"public_key": schema.StringAttribute{

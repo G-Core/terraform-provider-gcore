@@ -288,7 +288,7 @@ resource "gcore_cloud_baremetal_server" "windows_with_userdata" {
 - `created_at` (String) Datetime when bare metal server was created
 - `fixed_ip_assignments` (Attributes List) Fixed IP assigned to instance (see [below for nested schema](#nestedatt--fixed_ip_assignments))
 - `id` (String) The ID of this resource.
-- `instance_isolation` (Attributes) Instance isolation information (see [below for nested schema](#nestedatt--instance_isolation))
+- `instance_isolation` (Attributes) Instance isolation information. The value is null if the server is not isolated. (see [below for nested schema](#nestedatt--instance_isolation))
 - `region` (String) Region name
 - `status` (String) Bare metal server status
 Available values: "ACTIVE", "BUILD", "DELETED", "ERROR", "HARD_REBOOT", "MIGRATING", "PASSWORD", "PAUSED", "REBOOT", "REBUILD", "RESCUE", "RESIZE", "REVERT_RESIZE", "SHELVED", "SHELVED_OFFLOADED", "SHUTOFF", "SOFT_DELETED", "SUSPENDED", "UNKNOWN", "VERIFY_RESIZE".
@@ -358,7 +358,7 @@ Read-Only:
 
 Read-Only:
 
-- `reason` (String) The reason of instance isolation if it is isolated from external internet.
+- `reason` (String) The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.
 
 
 ## Import

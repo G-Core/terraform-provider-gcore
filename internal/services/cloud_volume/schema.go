@@ -130,7 +130,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "The ID of the task that created this volume.",
+				Description: "The ID of the task that created this volume. The value is null if the volume was not created by a task.",
 				Computed:    true,
 			},
 			"is_root_volume": schema.BoolAttribute{
@@ -171,7 +171,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"updated_at": schema.StringAttribute{
-				Description: "The date and time when the volume was last updated.",
+				Description: "The date and time when the volume was last updated. The value is null if the volume never changed.",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
 			},
@@ -180,13 +180,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"snapshot_ids": schema.ListAttribute{
-				Description: "List of snapshot IDs associated with this volume.",
+				Description: "List of snapshot IDs associated with this volume. The value is null if the list did not load the snapshots.",
 				Computed:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
 			},
 			"volume_image_metadata": schema.MapAttribute{
-				Description: "Image metadata for volumes created from an image.",
+				Description: "Image metadata for volumes created from an image. The value is null if the volume did not come from an image.",
 				Computed:    true,
 				CustomType:  customfield.NewMapType[types.String](ctx),
 				ElementType: types.StringType,
@@ -197,33 +197,33 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewNestedObjectListType[CloudVolumeAttachmentsModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
+						"attached_at": schema.StringAttribute{
+							Description: "The date and time when the attachment was created. The value is null if the volume service does not report it.",
+							Computed:    true,
+							CustomType:  timetypes.RFC3339Type{},
+						},
 						"attachment_id": schema.StringAttribute{
 							Description: "The unique identifier of the attachment object.",
 							Computed:    true,
 						},
-						"volume_id": schema.StringAttribute{
-							Description: "The unique identifier of the attached volume.",
-							Computed:    true,
-						},
-						"attached_at": schema.StringAttribute{
-							Description: "The date and time when the attachment was created.",
-							Computed:    true,
-							CustomType:  timetypes.RFC3339Type{},
-						},
 						"device": schema.StringAttribute{
-							Description: "The block device name inside the guest instance.",
+							Description: "The block device name inside the guest instance. The value is null if the volume service does not report it.",
 							Computed:    true,
 						},
 						"flavor_id": schema.StringAttribute{
-							Description: "The flavor ID of the instance.",
+							Description: "The flavor ID of the instance. The value is null if the attachment has no instance.",
 							Computed:    true,
 						},
 						"instance_name": schema.StringAttribute{
-							Description: "The name of the instance if attached and the server name is known.",
+							Description: "The name of the instance. The value is null if the server name is not known.",
 							Computed:    true,
 						},
 						"server_id": schema.StringAttribute{
-							Description: "The unique identifier of the instance.",
+							Description: "The unique identifier of the instance. The value is null if the attachment has no instance.",
+							Computed:    true,
+						},
+						"volume_id": schema.StringAttribute{
+							Description: "The unique identifier of the attached volume.",
 							Computed:    true,
 						},
 					},

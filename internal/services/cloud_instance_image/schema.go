@@ -134,16 +134,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description:   "Task that created this entity",
+				Description:   "Task that created this entity. The value is null if no task created the image.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"currency_code": schema.StringAttribute{
-				Description: "Currency code. Shown if the `include_prices` query parameter if set to true",
+				Description: "Currency code. The value is null if the price is not available.",
 				Computed:    true,
 			},
 			"description": schema.StringAttribute{
-				Description:   "Image description",
+				Description:   "Image description. The value is null if the image has no description.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
@@ -153,21 +153,22 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"display_order": schema.Int64Attribute{
+				Description:   "The display order of the image. The value is null if the image has no display order.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"gpu_driver": schema.StringAttribute{
-				Description:   "Name of the GPU driver vendor",
+				Description:   "Name of the GPU driver vendor. The value is null if the image has no GPU driver.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"gpu_driver_type": schema.StringAttribute{
-				Description:   "Type of the GPU driver",
+				Description:   "Type of the GPU driver. The value is null if the image has no GPU driver.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"gpu_driver_version": schema.StringAttribute{
-				Description:   "Version of the installed GPU driver",
+				Description:   "Version of the installed GPU driver. The value is null if the image has no GPU driver.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
@@ -182,15 +183,15 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"price_per_hour": schema.Float64Attribute{
-				Description: "Price per hour. Shown if the `include_prices` query parameter if set to true",
+				Description: "Price per hour. The value is null if the price is not available.",
 				Computed:    true,
 			},
 			"price_per_month": schema.Float64Attribute{
-				Description: "Price per month. Shown if the `include_prices` query parameter if set to true",
+				Description: "Price per month. The value is null if the price is not available.",
 				Computed:    true,
 			},
 			"price_status": schema.StringAttribute{
-				Description: "Price status for the UI\nAvailable values: \"error\", \"hide\", \"show\".",
+				Description: "Price status for the UI. The value is null if the price is not available.\nAvailable values: \"error\", \"hide\", \"show\".",
 				Computed:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(
@@ -206,7 +207,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"size": schema.Int64Attribute{
-				Description:   "Image size in bytes",
+				Description:   "Image size in bytes. The value is null if the size is not known.",
 				Computed:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},

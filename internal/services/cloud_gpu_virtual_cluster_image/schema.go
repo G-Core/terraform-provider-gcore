@@ -123,7 +123,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"cuda_toolkit_version": schema.StringAttribute{
-				Description: "Version of the installed CUDA toolkit",
+				Description: "Version of the installed CUDA toolkit. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"disk_format": schema.StringAttribute{
@@ -131,15 +131,15 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"gpu_driver": schema.StringAttribute{
-				Description: "Name of the GPU driver vendor",
+				Description: "Name of the GPU driver vendor. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"gpu_driver_type": schema.StringAttribute{
-				Description: "Type of the GPU driver",
+				Description: "Type of the GPU driver. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"gpu_driver_version": schema.StringAttribute{
-				Description: "Version of the installed GPU driver",
+				Description: "Version of the installed GPU driver. The value is null if the image does not set this property.",
 				Computed:    true,
 			},
 			"min_disk": schema.Int64Attribute{

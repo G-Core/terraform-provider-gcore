@@ -49,7 +49,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Default:     booldefault.StaticBool(true),
 			},
 			"created_at": schema.StringAttribute{
-				Description: "SSH key creation time",
+				Description: "SSH key creation time. The value is null if the creation time is not known.",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
 			},

@@ -37,7 +37,7 @@ data "gcore_cloud_load_balancer_pool_health_monitor" "example_cloud_load_balance
 - `admin_state_up` (Boolean) Administrative state of the resource. When set to true, the resource is enabled and operational. When set to false, the resource is disabled and will not process traffic. Defaults to true.
 - `delay` (Number) The time, in seconds, between sending probes to members
 - `domain_name` (String) Domain name for HTTP host header. Can only be used together with `HTTP` or `HTTPS` health monitor type.
-- `expected_codes` (String) Expected HTTP response codes. Can be a single code, a comma-separated list of codes, or a single range of codes. Can only be used together with `HTTP` or `HTTPS` health monitor type. For example, 200, 200,202,401,403,404, or 200-204. If not specified, the default is 200. Null for non-HTTP(S) health monitor types.
+- `expected_codes` (String) Expected HTTP response codes. Can be a single code, a comma-separated list of codes, or a single range of codes. Can only be used together with `HTTP` or `HTTPS` health monitor type. For example, 200, 200,202,401,403,404, or 200-204. A value has 1 to 64 characters. If not specified, the default is 200. Null for non-HTTP(S) health monitor types.
 - `http_method` (String) HTTP method. Null for non-HTTP(S) health monitor types.
 Available values: "CONNECT", "DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST", "PUT", "TRACE".
 - `http_version` (String) HTTP version. Can only be used together with `HTTP` or `HTTPS` health monitor type.

@@ -79,6 +79,44 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "The unique identifier of the volume.",
 							Computed:    true,
 						},
+						"attachments": schema.ListNestedAttribute{
+							Description: "List of attachments associated with the volume.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectListType[CloudVolumesAttachmentsDataSourceModel](ctx),
+							NestedObject: schema.NestedAttributeObject{
+								Attributes: map[string]schema.Attribute{
+									"attached_at": schema.StringAttribute{
+										Description: "The date and time when the attachment was created. The value is null if the volume service does not report it.",
+										Computed:    true,
+										CustomType:  timetypes.RFC3339Type{},
+									},
+									"attachment_id": schema.StringAttribute{
+										Description: "The unique identifier of the attachment object.",
+										Computed:    true,
+									},
+									"device": schema.StringAttribute{
+										Description: "The block device name inside the guest instance. The value is null if the volume service does not report it.",
+										Computed:    true,
+									},
+									"flavor_id": schema.StringAttribute{
+										Description: "The flavor ID of the instance. The value is null if the attachment has no instance.",
+										Computed:    true,
+									},
+									"instance_name": schema.StringAttribute{
+										Description: "The name of the instance. The value is null if the server name is not known.",
+										Computed:    true,
+									},
+									"server_id": schema.StringAttribute{
+										Description: "The unique identifier of the instance. The value is null if the attachment has no instance.",
+										Computed:    true,
+									},
+									"volume_id": schema.StringAttribute{
+										Description: "The unique identifier of the attached volume.",
+										Computed:    true,
+									},
+								},
+							},
+						},
 						"bootable": schema.BoolAttribute{
 							Description: "Indicates whether the volume is bootable.",
 							Computed:    true,
@@ -88,9 +126,36 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
+						"creator_task_id": schema.StringAttribute{
+							Description: "The ID of the task that created this volume. The value is null if the volume was not created by a task.",
+							Computed:    true,
+						},
 						"is_root_volume": schema.BoolAttribute{
 							Description: "Indicates whether this is a root volume.",
 							Computed:    true,
+						},
+						"limiter_stats": schema.SingleNestedAttribute{
+							Description: "Schema representing the Quality of Service (QoS) parameters for a volume.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectType[CloudVolumesLimiterStatsDataSourceModel](ctx),
+							Attributes: map[string]schema.Attribute{
+								"iops_base_limit": schema.Int64Attribute{
+									Description: "The sustained IOPS (Input/Output Operations Per Second) limit.",
+									Computed:    true,
+								},
+								"iops_burst_limit": schema.Int64Attribute{
+									Description: "The burst IOPS limit.",
+									Computed:    true,
+								},
+								"mbps_base_limit": schema.Int64Attribute{
+									Description: "The sustained bandwidth limit in megabytes per second (MBps).",
+									Computed:    true,
+								},
+								"mbps_burst_limit": schema.Int64Attribute{
+									Description: "The burst bandwidth limit in megabytes per second (MBps).",
+									Computed:    true,
+								},
+							},
 						},
 						"name": schema.StringAttribute{
 							Description: "The name of the volume.",
@@ -111,6 +176,12 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 						"size": schema.Int64Attribute{
 							Description: "The size of the volume in gibibytes (GiB).",
 							Computed:    true,
+						},
+						"snapshot_ids": schema.ListAttribute{
+							Description: "List of snapshot IDs associated with this volume. The value is null if the list did not load the snapshots.",
+							Computed:    true,
+							CustomType:  customfield.NewListType[types.String](ctx),
+							ElementType: types.StringType,
 						},
 						"status": schema.StringAttribute{
 							Description: "The current status of the volume.\nAvailable values: \"attaching\", \"available\", \"awaiting-transfer\", \"backing-up\", \"creating\", \"deleting\", \"detaching\", \"downloading\", \"error\", \"error_backing-up\", \"error_deleting\", \"error_extending\", \"error_restoring\", \"extending\", \"in-use\", \"maintenance\", \"reserved\", \"restoring-backup\", \"retyping\", \"reverting\", \"uploading\".",
@@ -162,91 +233,20 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 						},
-						"volume_type": schema.StringAttribute{
-							Description: "The type of volume storage.",
-							Computed:    true,
-						},
-						"attachments": schema.ListNestedAttribute{
-							Description: "List of attachments associated with the volume.",
-							Computed:    true,
-							CustomType:  customfield.NewNestedObjectListType[CloudVolumesAttachmentsDataSourceModel](ctx),
-							NestedObject: schema.NestedAttributeObject{
-								Attributes: map[string]schema.Attribute{
-									"attachment_id": schema.StringAttribute{
-										Description: "The unique identifier of the attachment object.",
-										Computed:    true,
-									},
-									"volume_id": schema.StringAttribute{
-										Description: "The unique identifier of the attached volume.",
-										Computed:    true,
-									},
-									"attached_at": schema.StringAttribute{
-										Description: "The date and time when the attachment was created.",
-										Computed:    true,
-										CustomType:  timetypes.RFC3339Type{},
-									},
-									"device": schema.StringAttribute{
-										Description: "The block device name inside the guest instance.",
-										Computed:    true,
-									},
-									"flavor_id": schema.StringAttribute{
-										Description: "The flavor ID of the instance.",
-										Computed:    true,
-									},
-									"instance_name": schema.StringAttribute{
-										Description: "The name of the instance if attached and the server name is known.",
-										Computed:    true,
-									},
-									"server_id": schema.StringAttribute{
-										Description: "The unique identifier of the instance.",
-										Computed:    true,
-									},
-								},
-							},
-						},
-						"creator_task_id": schema.StringAttribute{
-							Description: "The ID of the task that created this volume.",
-							Computed:    true,
-						},
-						"limiter_stats": schema.SingleNestedAttribute{
-							Description: "Schema representing the Quality of Service (QoS) parameters for a volume.",
-							Computed:    true,
-							CustomType:  customfield.NewNestedObjectType[CloudVolumesLimiterStatsDataSourceModel](ctx),
-							Attributes: map[string]schema.Attribute{
-								"iops_base_limit": schema.Int64Attribute{
-									Description: "The sustained IOPS (Input/Output Operations Per Second) limit.",
-									Computed:    true,
-								},
-								"iops_burst_limit": schema.Int64Attribute{
-									Description: "The burst IOPS limit.",
-									Computed:    true,
-								},
-								"mbps_base_limit": schema.Int64Attribute{
-									Description: "The sustained bandwidth limit in megabytes per second (MBps).",
-									Computed:    true,
-								},
-								"mbps_burst_limit": schema.Int64Attribute{
-									Description: "The burst bandwidth limit in megabytes per second (MBps).",
-									Computed:    true,
-								},
-							},
-						},
-						"snapshot_ids": schema.ListAttribute{
-							Description: "List of snapshot IDs associated with this volume.",
-							Computed:    true,
-							CustomType:  customfield.NewListType[types.String](ctx),
-							ElementType: types.StringType,
-						},
 						"updated_at": schema.StringAttribute{
-							Description: "The date and time when the volume was last updated.",
+							Description: "The date and time when the volume was last updated. The value is null if the volume never changed.",
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
 						"volume_image_metadata": schema.MapAttribute{
-							Description: "Image metadata for volumes created from an image.",
+							Description: "Image metadata for volumes created from an image. The value is null if the volume did not come from an image.",
 							Computed:    true,
 							CustomType:  customfield.NewMapType[types.String](ctx),
 							ElementType: types.StringType,
+						},
+						"volume_type": schema.StringAttribute{
+							Description: "The type of volume storage.",
+							Computed:    true,
 						},
 					},
 				},

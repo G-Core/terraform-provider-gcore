@@ -106,15 +106,15 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  timetypes.RFC3339Type{},
 						},
 						"creator_task_id": schema.StringAttribute{
-							Description: "Task that created this entity",
+							Description: "Task that created this entity. The value is null if no task created the image.",
 							Computed:    true,
 						},
 						"currency_code": schema.StringAttribute{
-							Description: "Currency code. Shown if the `include_prices` query parameter if set to true",
+							Description: "Currency code. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"description": schema.StringAttribute{
-							Description: "Image description",
+							Description: "Image description. The value is null if the image has no description.",
 							Computed:    true,
 						},
 						"disk_format": schema.StringAttribute{
@@ -122,29 +122,30 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"display_order": schema.Int64Attribute{
-							Computed: true,
+							Description: "The display order of the image. The value is null if the image has no display order.",
+							Computed:    true,
 						},
 						"gpu_driver": schema.StringAttribute{
-							Description: "Name of the GPU driver vendor",
+							Description: "Name of the GPU driver vendor. The value is null if the image has no GPU driver.",
 							Computed:    true,
 						},
 						"gpu_driver_type": schema.StringAttribute{
-							Description: "Type of the GPU driver",
+							Description: "Type of the GPU driver. The value is null if the image has no GPU driver.",
 							Computed:    true,
 						},
 						"gpu_driver_version": schema.StringAttribute{
-							Description: "Version of the installed GPU driver",
+							Description: "Version of the installed GPU driver. The value is null if the image has no GPU driver.",
 							Computed:    true,
 						},
 						"hw_firmware_type": schema.StringAttribute{
-							Description: "Specifies the type of firmware with which to boot the guest.\nAvailable values: \"bios\", \"uefi\".",
+							Description: "Specifies the type of firmware with which to boot the guest. The value is null if the image sets no firmware type.\nAvailable values: \"bios\", \"uefi\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive("bios", "uefi"),
 							},
 						},
 						"hw_machine_type": schema.StringAttribute{
-							Description: "A virtual chipset type.\nAvailable values: \"i440\", \"q35\".",
+							Description: "A virtual chipset type. The value is null if the image sets no machine type.\nAvailable values: \"i440\", \"q35\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive("i440", "q35"),
@@ -182,15 +183,15 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"price_per_hour": schema.Float64Attribute{
-							Description: "Price per hour. Shown if the `include_prices` query parameter if set to true",
+							Description: "Price per hour. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"price_per_month": schema.Float64Attribute{
-							Description: "Price per month. Shown if the `include_prices` query parameter if set to true",
+							Description: "Price per month. The value is null if the price is not available.",
 							Computed:    true,
 						},
 						"price_status": schema.StringAttribute{
-							Description: "Price status for the UI\nAvailable values: \"error\", \"hide\", \"show\".",
+							Description: "Price status for the UI. The value is null if the price is not available.\nAvailable values: \"error\", \"hide\", \"show\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(
@@ -213,11 +214,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"size": schema.Int64Attribute{
-							Description: "Image size in bytes",
+							Description: "Image size in bytes. The value is null if the size is not known.",
 							Computed:    true,
 						},
 						"ssh_key": schema.StringAttribute{
-							Description: "Whether the image supports SSH key or not\nAvailable values: \"allow\", \"deny\", \"required\".",
+							Description: "Whether the image supports SSH key or not. The value is null if the image has no SSH key setting.\nAvailable values: \"allow\", \"deny\", \"required\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(

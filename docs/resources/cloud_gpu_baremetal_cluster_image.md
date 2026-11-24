@@ -56,11 +56,11 @@ Available values: "allow", "deny", "required".
 ### Read-Only
 
 - `created_at` (String) Datetime when the image was created
-- `cuda_toolkit_version` (String) Version of the installed CUDA toolkit
+- `cuda_toolkit_version` (String) Version of the installed CUDA toolkit. The value is null if the image does not set this property.
 - `disk_format` (String) Disk format of the stored image (e.g. `raw`, `qcow2`). `cow_format=true` -> `raw`, `cow_format=false` -> `qcow2`.
-- `gpu_driver` (String) Name of the GPU driver vendor
-- `gpu_driver_type` (String) Type of the GPU driver
-- `gpu_driver_version` (String) Version of the installed GPU driver
+- `gpu_driver` (String) Name of the GPU driver vendor. The value is null if the image does not set this property.
+- `gpu_driver_type` (String) Type of the GPU driver. The value is null if the image does not set this property.
+- `gpu_driver_version` (String) Version of the installed GPU driver. The value is null if the image does not set this property.
 - `id` (String) The ID of this resource.
 - `min_disk` (Number) Minimal boot volume required
 - `min_ram` (Number) Minimal VM RAM required

@@ -35,19 +35,19 @@ data "gcore_cloud_volume" "example_cloud_volume" {
 - `attachments` (Attributes List) List of attachments associated with the volume. (see [below for nested schema](#nestedatt--attachments))
 - `bootable` (Boolean) Indicates whether the volume is bootable.
 - `created_at` (String) The date and time when the volume was created.
-- `creator_task_id` (String) The ID of the task that created this volume.
+- `creator_task_id` (String) The ID of the task that created this volume. The value is null if the volume was not created by a task.
 - `id` (String) Volume ID
 - `is_root_volume` (Boolean) Indicates whether this is a root volume.
 - `limiter_stats` (Attributes) Schema representing the Quality of Service (QoS) parameters for a volume. (see [below for nested schema](#nestedatt--limiter_stats))
 - `name` (String) The name of the volume.
 - `region` (String) The region where the volume is located.
 - `size` (Number) The size of the volume in gibibytes (GiB).
-- `snapshot_ids` (List of String) List of snapshot IDs associated with this volume.
+- `snapshot_ids` (List of String) List of snapshot IDs associated with this volume. The value is null if the list did not load the snapshots.
 - `status` (String) The current status of the volume.
 Available values: "attaching", "available", "awaiting-transfer", "backing-up", "creating", "deleting", "detaching", "downloading", "error", "error_backing-up", "error_deleting", "error_extending", "error_restoring", "extending", "in-use", "maintenance", "reserved", "restoring-backup", "retyping", "reverting", "uploading".
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--tags))
-- `updated_at` (String) The date and time when the volume was last updated.
-- `volume_image_metadata` (Map of String) Image metadata for volumes created from an image.
+- `updated_at` (String) The date and time when the volume was last updated. The value is null if the volume never changed.
+- `volume_image_metadata` (Map of String) Image metadata for volumes created from an image. The value is null if the volume did not come from an image.
 - `volume_type` (String) The type of volume storage.
 
 <a id="nestedatt--find_one_by"></a>
@@ -70,12 +70,12 @@ Optional:
 
 Read-Only:
 
-- `attached_at` (String) The date and time when the attachment was created.
+- `attached_at` (String) The date and time when the attachment was created. The value is null if the volume service does not report it.
 - `attachment_id` (String) The unique identifier of the attachment object.
-- `device` (String) The block device name inside the guest instance.
-- `flavor_id` (String) The flavor ID of the instance.
-- `instance_name` (String) The name of the instance if attached and the server name is known.
-- `server_id` (String) The unique identifier of the instance.
+- `device` (String) The block device name inside the guest instance. The value is null if the volume service does not report it.
+- `flavor_id` (String) The flavor ID of the instance. The value is null if the attachment has no instance.
+- `instance_name` (String) The name of the instance. The value is null if the server name is not known.
+- `server_id` (String) The unique identifier of the instance. The value is null if the attachment has no instance.
 - `volume_id` (String) The unique identifier of the attached volume.
 
 

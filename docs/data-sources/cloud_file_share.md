@@ -79,10 +79,12 @@ Read-Only:
 
 Read-Only:
 
-- `allowed_characters` (String) Available values: "LCD", "NPL".
-- `gid` (Number) Group ID being owner of the share
-- `path_length` (String) Available values: "LCD", "NPL".
-- `projid` (Number) Exascaler project ID
+- `allowed_characters` (String) Allowed characters of the file share. The value is null if the share does not set them.
+Available values: "LCD", "NPL".
+- `gid` (Number) Group ID being owner of the share. The value is null if the share has no group owner.
+- `path_length` (String) Path length rule of the file share. The value is null if the share does not set a path length rule.
+Available values: "LCD", "NPL".
+- `projid` (Number) Exascaler project ID. The value is null if the share has no project ID.
 - `quota` (Attributes) User and group quotas of the file share. The value is `null` if quotas are disabled or if the quotas are not available. (see [below for nested schema](#nestedatt--share_settings--quota))
 - `root_squash` (Boolean) Enables or disables root squash for NFS clients.
   - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.
@@ -90,7 +92,7 @@ Read-Only:
 - `trash_access` (Boolean) Shows whether clients within the share's access range can move files and folders to the hidden `.vast_trash` folder for asynchronous deletion.
 - `type_name` (String) Standard file share type
 Available values: "standard", "ddn", "vast".
-- `uid` (Number) User ID being owner of the share
+- `uid` (Number) User ID being owner of the share. The value is null if the share has no user owner.
 
 <a id="nestedatt--share_settings--quota"></a>
 ### Nested Schema for `share_settings.quota`

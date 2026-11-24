@@ -67,11 +67,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							CustomType:  customfield.NewNestedObjectType[CloudGPUVirtualClusterFlavorsHardwareDescriptionDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
 								"gpu": schema.StringAttribute{
-									Description: "Human-readable GPU description",
+									Description: "Human-readable GPU description. The value is null if the flavor has no GPU.",
 									Computed:    true,
 								},
 								"local_storage": schema.Int64Attribute{
-									Description: "Local storage capacity in GiB",
+									Description: "Local storage capacity in GiB. The value is null if the flavor has no ephemeral storage.",
 									Computed:    true,
 								},
 								"ram": schema.Int64Attribute{
