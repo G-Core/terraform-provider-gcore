@@ -197,7 +197,7 @@ output "private_lb_fip" {
 
 - `flavor` (String) Load balancer flavor name
 - `logging` (Attributes) Logging configuration (see [below for nested schema](#nestedatt--logging))
-- `preferred_connectivity` (String) Preferred option to establish connectivity between load balancer and its pools members. L2 provides best performance, L3 provides less IPs usage. It is taking effect only if `instance_id` + `ip_address` is provided, not `subnet_id` + `ip_address`, because we're considering this as intentional `subnet_id` specification.
+- `preferred_connectivity` (String) Preferred option to establish connectivity between load balancer and its pools members. L2 provides best performance, L3 provides less IPs usage. The API applies it only to members added by instance ID. Terraform adds pool members by `address` and `subnet_id`, so this setting has no effect on them.
 Available values: "L2", "L3".
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID

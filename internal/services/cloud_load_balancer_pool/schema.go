@@ -198,7 +198,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							},
 						},
 						"subnet_id": schema.StringAttribute{
-							Description: "`subnet_id` in which `address` is present. Either `subnet_id` or `instance_id` should be provided",
+							Description: "ID of the subnet in which `address` is present. Set it when `address` is a private IP.",
 							Optional:    true,
 						},
 						"weight": schema.Int64Attribute{

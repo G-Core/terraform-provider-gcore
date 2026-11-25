@@ -71,7 +71,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"preferred_connectivity": schema.StringAttribute{
-				Description: "Preferred option to establish connectivity between load balancer and its pools members. L2 provides best performance, L3 provides less IPs usage. It is taking effect only if `instance_id` + `ip_address` is provided, not `subnet_id` + `ip_address`, because we're considering this as intentional `subnet_id` specification.\nAvailable values: \"L2\", \"L3\".",
+				Description: "Preferred option to establish connectivity between load balancer and its pools members. L2 provides best performance, L3 provides less IPs usage. The API applies it only to members added by instance ID. Terraform adds pool members by `address` and `subnet_id`, so this setting has no effect on them.\nAvailable values: \"L2\", \"L3\".",
 				Computed:    true,
 				Optional:    true,
 				Validators: []validator.String{
