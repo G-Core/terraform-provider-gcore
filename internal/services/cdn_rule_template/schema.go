@@ -1239,7 +1239,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"deleted": schema.BoolAttribute{
 				Description:   "Defines whether the template has been deleted.\n\nPossible values:\n- **true** - Template has been deleted.\n- **false** - Template has not been deleted.",
 				Computed:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseNonNullStateForUnknown()},
 			},
 			"template": schema.BoolAttribute{
 				Description:   "Determines whether the rule is a template.",

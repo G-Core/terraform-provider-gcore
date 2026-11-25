@@ -18,7 +18,7 @@ type CDNRuleTemplateModel struct {
 	Options                customfield.NestedObject[CDNRuleTemplateOptionsModel] `tfsdk:"options" json:"options,computed_optional"`
 	Client                 types.Int64                                           `tfsdk:"client" json:"client,computed"`
 	Default                types.Bool                                            `tfsdk:"default" json:"default,computed"`
-	Deleted                types.Bool                                            `tfsdk:"deleted" json:"deleted,computed,no_refresh"`
+	Deleted                types.Bool                                            `tfsdk:"deleted" json:"deleted,computed"`
 	Template               types.Bool                                            `tfsdk:"template" json:"template,computed"`
 }
 

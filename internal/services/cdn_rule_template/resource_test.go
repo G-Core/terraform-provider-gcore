@@ -62,6 +62,144 @@ func TestAccCDNRuleTemplate_basic(t *testing.T) {
 	})
 }
 
+// TestAccCDNRuleTemplate_updateAfterImport updates a template right after an
+// import. The import must read every computed attribute, or the update fails
+// with an inconsistent result.
+func TestAccCDNRuleTemplate_updateAfterImport(t *testing.T) {
+	rName := acctest.RandomName()
+	var id string
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNRuleTemplateDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCDNRuleTemplateConfig(rName),
+				// The import step runs on an empty state, so it needs the ID.
+				Check: func(s *terraform.State) error {
+					id = s.RootModule().Resources[testAccCDNRuleTemplateAddress].Primary.ID
+					return nil
+				},
+			},
+			{
+				// Forget the template, so the next step can import it.
+				Config: `
+removed {
+  from = gcore_cdn_rule_template.test
+  lifecycle {
+    destroy = false
+  }
+}`,
+			},
+			{
+				// An import block cannot keep its state for the next step,
+				// so this step uses the import command.
+				Config:             testAccCDNRuleTemplateConfig(rName),
+				ResourceName:       testAccCDNRuleTemplateAddress,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc:  func(*terraform.State) (string, error) { return id, nil },
+			},
+			{
+				Config: testAccCDNRuleTemplateConfig(rName + "-b"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(testAccCDNRuleTemplateAddress, plancheck.ResourceActionUpdate),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress,
+						tfjsonpath.New("deleted"), knownvalue.Bool(false)),
+				},
+			},
+		},
+	})
+}
+
+// testAccCDNRuleTemplateLegacyVersion is a release that left deleted empty
+// after an import.
+const testAccCDNRuleTemplateLegacyVersion = "2.0.0-rc.3"
+
+const testAccCDNRuleTemplateRequireGcoreProvider = `
+terraform {
+  required_providers {
+    gcore = {
+      source = "G-Core/gcore"
+    }
+  }
+}
+`
+
+// TestAccCDNRuleTemplate_updateLegacyImportWithoutRefresh updates a template
+// that an older release imported, and plans without a refresh. The state still
+// has an empty deleted, so the plan must leave it unknown.
+func TestAccCDNRuleTemplate_updateLegacyImportWithoutRefresh(t *testing.T) {
+	rName := acctest.RandomName()
+	var id string
+
+	// Serve the provider under test as G-Core/gcore so it replaces the legacy
+	// release in the same state. t.Setenv rules out a parallel test.
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "G-Core")
+
+	legacy := map[string]resource.ExternalProvider{
+		"gcore": {Source: "G-Core/gcore", VersionConstraint: testAccCDNRuleTemplateLegacyVersion},
+	}
+
+	resource.Test(t, resource.TestCase{
+		PreCheck:     func() { acctest.PreCheck(t) },
+		CheckDestroy: acctest.RetryDestroy(testAccCheckCDNRuleTemplateDestroy),
+		// A refresh would fill deleted before the plan.
+		AdditionalCLIOptions: &resource.AdditionalCLIOptions{
+			Plan: resource.PlanOptions{NoRefresh: true},
+		},
+		Steps: []resource.TestStep{
+			{
+				ExternalProviders: legacy,
+				Config:            testAccCDNRuleTemplateConfig(rName),
+				// The import step runs on an empty state, so it needs the ID.
+				Check: func(s *terraform.State) error {
+					id = s.RootModule().Resources[testAccCDNRuleTemplateAddress].Primary.ID
+					return nil
+				},
+			},
+			{
+				// Forget the template, so the next step can import it.
+				ExternalProviders: legacy,
+				Config: `
+removed {
+  from = gcore_cdn_rule_template.test
+  lifecycle {
+    destroy = false
+  }
+}`,
+			},
+			{
+				ExternalProviders:  legacy,
+				Config:             testAccCDNRuleTemplateRequireGcoreProvider + testAccCDNRuleTemplateConfig(rName),
+				ResourceName:       testAccCDNRuleTemplateAddress,
+				ImportState:        true,
+				ImportStatePersist: true,
+				ImportStateIdFunc:  func(*terraform.State) (string, error) { return id, nil },
+			},
+			{
+				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+				Config:                   testAccCDNRuleTemplateRequireGcoreProvider + testAccCDNRuleTemplateConfig(rName+"-b"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(testAccCDNRuleTemplateAddress, plancheck.ResourceActionUpdate),
+					},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue(testAccCDNRuleTemplateAddress,
+						tfjsonpath.New("deleted"), knownvalue.Bool(false)),
+				},
+			},
+		},
+	})
+}
+
 func TestAccCDNRuleTemplate_update(t *testing.T) {
 	rName := acctest.RandomName()
 	rNameUpdated := acctest.RandomName()
