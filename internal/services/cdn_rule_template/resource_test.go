@@ -3,6 +3,8 @@ package cdn_rule_template_test
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"regexp"
 	"strconv"
 	"testing"
@@ -132,6 +134,18 @@ terraform {
 }
 `
 
+// keep the prerelease constraint during import so it matches the dependency lock file
+const testAccCDNRuleTemplateRequireLegacyProvider = `
+terraform {
+  required_providers {
+    gcore = {
+      source  = "G-Core/gcore"
+      version = "` + testAccCDNRuleTemplateLegacyVersion + `"
+    }
+  }
+}
+`
+
 // TestAccCDNRuleTemplate_updateLegacyImportWithoutRefresh updates a template
 // that an older release imported, and plans without a refresh. The state still
 // has an empty deleted, so the plan must leave it unknown.
@@ -142,6 +156,13 @@ func TestAccCDNRuleTemplate_updateLegacyImportWithoutRefresh(t *testing.T) {
 	// Serve the provider under test as G-Core/gcore so it replaces the legacy
 	// release in the same state. t.Setenv rules out a parallel test.
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "G-Core")
+
+	// ignore development overrides so the legacy steps use the published release
+	cliConfig := filepath.Join(t.TempDir(), "terraform.tfrc")
+	if err := os.WriteFile(cliConfig, []byte("provider_installation {\n  direct {}\n}\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("TF_CLI_CONFIG_FILE", cliConfig)
 
 	legacy := map[string]resource.ExternalProvider{
 		"gcore": {Source: "G-Core/gcore", VersionConstraint: testAccCDNRuleTemplateLegacyVersion},
@@ -177,7 +198,7 @@ removed {
 			},
 			{
 				ExternalProviders:  legacy,
-				Config:             testAccCDNRuleTemplateRequireGcoreProvider + testAccCDNRuleTemplateConfig(rName),
+				Config:             testAccCDNRuleTemplateRequireLegacyProvider + testAccCDNRuleTemplateConfig(rName),
 				ResourceName:       testAccCDNRuleTemplateAddress,
 				ImportState:        true,
 				ImportStatePersist: true,
