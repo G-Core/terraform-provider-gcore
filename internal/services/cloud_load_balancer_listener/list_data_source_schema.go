@@ -75,11 +75,19 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Task that created this entity",
 							Computed:    true,
 						},
+						"default_pool_id": schema.StringAttribute{
+							Description: "ID of the default pool of the listener. The value is null if the listener has no default pool.",
+							Computed:    true,
+						},
 						"insert_headers": schema.MapAttribute{
 							Description: "Dictionary of additional header insertion into HTTP headers. Only used with HTTP and `TERMINATED_HTTPS` protocols.",
 							Computed:    true,
 							CustomType:  customfield.NewMapType[jsontypes.Normalized](ctx),
 							ElementType: jsontypes.NormalizedType{},
+						},
+						"insert_x_forwarded": schema.BoolAttribute{
+							Description: "The value is true if the listener adds all three headers: X-Forwarded-For, X-Forwarded-Port and X-Forwarded-Proto. Only HTTP and `TERMINATED_HTTPS` listeners can add these headers.",
+							Computed:    true,
 						},
 						"load_balancer_id": schema.StringAttribute{
 							Description: "Load balancer ID",

@@ -228,9 +228,8 @@ nothing. Any other value plans a replacement.
 **VIP network.** `2.0.0-rc.3` removed `vip_network_id` and `vip_subnet_id`. Drop them. Import fills `vip_port_id`,
 so leave it unset or set it to the imported value. Another value plans a replacement.
 
-**Listener create-only attributes.** Import doesn't read `insert_x_forwarded` or `default_pool_id`. They adopt like
-the instance's create-only attributes: written to state with the adoption warning, not sent. Set them to the
-listener's real values; nothing checks them.
+**Listener create-only attributes.** Import reads `insert_x_forwarded` and `default_pool_id`. Set them to the
+listener's live values or omit them. Another value plans a replacement.
 
 **Optional-only fields that import fills.** Listener `admin_state_up` and `user_list`, and pool
 `timeout_member_connect` and `timeout_member_data`, have no default and aren't Computed. Import reads the live

@@ -21,6 +21,8 @@ type CloudLoadBalancerListenerDataSourceModel struct {
 	AdminStateUp       types.Bool                                                                     `tfsdk:"admin_state_up" json:"admin_state_up,computed"`
 	ConnectionLimit    types.Int64                                                                    `tfsdk:"connection_limit" json:"connection_limit,computed"`
 	CreatorTaskID      types.String                                                                   `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
+	DefaultPoolID      types.String                                                                   `tfsdk:"default_pool_id" json:"default_pool_id,computed"`
+	InsertXForwarded   types.Bool                                                                     `tfsdk:"insert_x_forwarded" json:"insert_x_forwarded,computed"`
 	LoadBalancerID     types.String                                                                   `tfsdk:"load_balancer_id" json:"load_balancer_id,computed"`
 	Name               types.String                                                                   `tfsdk:"name" json:"name,computed"`
 	OperatingStatus    types.String                                                                   `tfsdk:"operating_status" json:"operating_status,computed"`

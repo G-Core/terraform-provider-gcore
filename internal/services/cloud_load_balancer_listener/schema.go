@@ -6,12 +6,12 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
@@ -69,15 +69,30 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
+			// default_pool_id and insert_x_forwarded are create-only. An omitted
+			// value follows the API, because a pool created with this listener's
+			// ID becomes its default pool. A changed configured value replaces
+			// the listener, because PATCH cannot change it
 			"default_pool_id": schema.StringAttribute{
-				Description:   "ID of already existent Load Balancer Pool to attach listener to.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
+				Description: "ID of already existent Load Balancer Pool to attach listener to.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplaceIfConfigured(),
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
+			// no static default: false would plan true -> false for a listener
+			// that has true in the API and no configured value, and PATCH cannot
+			// apply that change
 			"insert_x_forwarded": schema.BoolAttribute{
-				Description:   "Add headers X-Forwarded-For, X-Forwarded-Port, X-Forwarded-Proto to requests. Only used with HTTP or `TERMINATED_HTTPS` protocols.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.Bool{planmodifiers.BoolRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
+				Description: "Add headers X-Forwarded-For, X-Forwarded-Port, X-Forwarded-Proto to requests. Only used with HTTP or `TERMINATED_HTTPS` protocols.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.RequiresReplaceIfConfigured(),
+					boolplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
 			"name": schema.StringAttribute{
 				Description: "Load balancer listener name",
@@ -152,7 +167,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Task that created this entity",
 				Computed:    true,
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 			"operating_status": schema.StringAttribute{
@@ -169,7 +184,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 			"provisioning_status": schema.StringAttribute{
@@ -186,7 +201,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 			"insert_headers": schema.StringAttribute{
@@ -194,7 +209,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 				CustomType:  jsontypes.NormalizedType{},
 				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 		},

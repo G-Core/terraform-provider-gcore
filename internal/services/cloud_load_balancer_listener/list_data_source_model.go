@@ -51,7 +51,9 @@ type CloudLoadBalancerListenersItemsDataSourceModel struct {
 	AllowedCidrs         customfield.List[types.String]                                                  `tfsdk:"allowed_cidrs" json:"allowed_cidrs,computed"`
 	ConnectionLimit      types.Int64                                                                     `tfsdk:"connection_limit" json:"connection_limit,computed"`
 	CreatorTaskID        types.String                                                                    `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
+	DefaultPoolID        types.String                                                                    `tfsdk:"default_pool_id" json:"default_pool_id,computed"`
 	InsertHeaders        customfield.Map[jsontypes.Normalized]                                           `tfsdk:"insert_headers" json:"insert_headers,computed"`
+	InsertXForwarded     types.Bool                                                                      `tfsdk:"insert_x_forwarded" json:"insert_x_forwarded,computed"`
 	LoadBalancerID       types.String                                                                    `tfsdk:"load_balancer_id" json:"load_balancer_id,computed"`
 	Name                 types.String                                                                    `tfsdk:"name" json:"name,computed"`
 	OperatingStatus      types.String                                                                    `tfsdk:"operating_status" json:"operating_status,computed"`
