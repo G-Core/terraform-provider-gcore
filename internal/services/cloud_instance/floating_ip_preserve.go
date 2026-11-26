@@ -44,6 +44,17 @@ type portFloatingIP struct {
 // record. Any other failure is returned: deleting without the snapshot could
 // leave a floating IP detached with nothing to say so.
 func floatingIPsOnInstancePorts(ctx context.Context, client *gcore.Client, data *CloudInstanceModel) ([]portFloatingIP, error) {
+	interfaces, err := listInstanceInterfaces(ctx, client, data)
+	if err != nil {
+		return nil, err
+	}
+
+	return floatingIPsOnInterfaces(interfaces), nil
+}
+
+// listInstanceInterfaces lists the instance's interfaces. A 404 means the
+// instance is gone and returns no interfaces and no error.
+func listInstanceInterfaces(ctx context.Context, client *gcore.Client, data *CloudInstanceModel) ([]cloud.NetworkInterfaceUnion, error) {
 	params := cloud.InstancesRegionalInterfaceListParams{}
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -68,8 +79,14 @@ func floatingIPsOnInstancePorts(ctx context.Context, client *gcore.Client, data 
 		return nil, nil
 	}
 
+	return interfaces.Results, nil
+}
+
+// floatingIPsOnInterfaces collects the floating IPs attached to the given
+// interfaces.
+func floatingIPsOnInterfaces(interfaces []cloud.NetworkInterfaceUnion) []portFloatingIP {
 	var attachments []portFloatingIP
-	for _, iface := range interfaces.Results {
+	for _, iface := range interfaces {
 		for _, fip := range iface.FloatingipDetails {
 			attachments = append(attachments, portFloatingIP{
 				ID:             fip.ID,
@@ -79,7 +96,7 @@ func floatingIPsOnInstancePorts(ctx context.Context, client *gcore.Client, data 
 		}
 	}
 
-	return attachments, nil
+	return attachments
 }
 
 // floatingIPsOnPort narrows a snapshot to one port.

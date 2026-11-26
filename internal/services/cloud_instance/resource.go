@@ -448,157 +448,10 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		}
 	}
 
-	// Handle interface changes using attach/detach endpoints
-	if data.Interfaces != nil && state.Interfaces != nil {
-		planCount := len(*data.Interfaces)
-		stateCount := len(*state.Interfaces)
-
-		// Detach removed interfaces (from the end)
-		if stateCount > planCount {
-			// Detaching a reserved fixed IP port keeps the port but makes the
-			// API unassign its floating IPs, the same as an instance delete.
-			// See floating_ip_preserve.go.
-			floatingIPs, err := floatingIPsOnInstancePorts(ctx, r.client, data)
-			if err != nil {
-				resp.Diagnostics.AddError(
-					"failed to list instance interfaces before detach",
-					fmt.Sprintf(
-						"%s\n\nNo interface was detached. Detaching one unassigns the floating IPs on its port, "+
-							"and without this list they could not be re-attached to a port that outlives the detach. "+
-							"Retry the operation.",
-						err.Error(),
-					),
-				)
-				return
-			}
-
-			for i := stateCount - 1; i >= planCount; i-- {
-				stateIface := (*state.Interfaces)[i]
-				if stateIface.PortID.IsNull() || stateIface.IPAddress.IsNull() {
-					resp.Diagnostics.AddError(
-						"cannot detach interface",
-						fmt.Sprintf("Interface at index %d is missing port_id or ip_address required for detach", i),
-					)
-					return
-				}
-
-				detachParams := cloud.InstancesRegionalInterfaceDetachParams{
-					IPAddress: stateIface.IPAddress.ValueString(),
-					PortID:    stateIface.PortID.ValueString(),
-				}
-				if !data.ProjectID.IsNull() {
-					detachParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-				}
-				if !data.RegionID.IsNull() {
-					detachParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-				}
-
-				err := r.client.Cloud.InstancesRegional.Interfaces.DetachAndPoll(
-					ctx,
-					instanceID,
-					detachParams,
-					option.WithMiddleware(logging.Middleware(ctx)),
-				)
-				if err != nil {
-					resp.Diagnostics.AddError(
-						"failed to detach interface",
-						fmt.Sprintf("Interface at index %d: %s", i, err.Error()),
-					)
-					return
-				}
-
-				resp.Diagnostics.Append(restoreFloatingIPs(
-					ctx, r.client, data,
-					floatingIPsOnPort(floatingIPs, stateIface.PortID.ValueString()),
-					"Detaching the interface",
-				)...)
-			}
-		}
-
-		// Attach new interfaces
-		if planCount > stateCount {
-			for i := stateCount; i < planCount; i++ {
-				planIface := (*data.Interfaces)[i]
-				ifaceType := planIface.Type.ValueString()
-
-				attachParams := cloud.InstancesRegionalInterfaceAttachParams{}
-				if !data.ProjectID.IsNull() {
-					attachParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-				}
-				if !data.RegionID.IsNull() {
-					attachParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-				}
-
-				switch ifaceType {
-				case "external":
-					attachParams.OfExternal = &cloud.InstancesRegionalInterfaceAttachParamsBodyExternal{
-						Type: "external",
-					}
-					if !planIface.IPFamily.IsNull() {
-						attachParams.OfExternal.IPFamily = cloud.InterfaceIPFamily(planIface.IPFamily.ValueString())
-					}
-				case "subnet":
-					if planIface.SubnetID.IsNull() {
-						resp.Diagnostics.AddError(
-							"missing subnet_id",
-							fmt.Sprintf("Interface at index %d with type 'subnet' requires subnet_id", i),
-						)
-						return
-					}
-					attachParams.OfSubnet = &cloud.InstancesRegionalInterfaceAttachParamsBodySubnet{
-						Type:     "subnet",
-						SubnetID: planIface.SubnetID.ValueString(),
-					}
-				case "any_subnet":
-					if planIface.NetworkID.IsNull() {
-						resp.Diagnostics.AddError(
-							"missing network_id",
-							fmt.Sprintf("Interface at index %d with type 'any_subnet' requires network_id", i),
-						)
-						return
-					}
-					attachParams.OfAnySubnet = &cloud.InstancesRegionalInterfaceAttachParamsBodyAnySubnet{
-						Type:      "any_subnet",
-						NetworkID: planIface.NetworkID.ValueString(),
-					}
-					if !planIface.IPFamily.IsNull() {
-						attachParams.OfAnySubnet.IPFamily = cloud.InterfaceIPFamily(planIface.IPFamily.ValueString())
-					}
-				case "reserved_fixed_ip":
-					if planIface.PortID.IsNull() {
-						resp.Diagnostics.AddError(
-							"missing port_id",
-							fmt.Sprintf("Interface at index %d with type 'reserved_fixed_ip' requires port_id", i),
-						)
-						return
-					}
-					attachParams.OfReservedFixedIP = &cloud.InstancesRegionalInterfaceAttachParamsBodyReservedFixedIP{
-						Type:   "reserved_fixed_ip",
-						PortID: planIface.PortID.ValueString(),
-					}
-				default:
-					resp.Diagnostics.AddError(
-						"invalid interface type",
-						fmt.Sprintf("Interface at index %d has invalid type: %s", i, ifaceType),
-					)
-					return
-				}
-
-				err := r.client.Cloud.InstancesRegional.Interfaces.AttachAndPoll(
-					ctx,
-					instanceID,
-					attachParams,
-					option.WithMiddleware(logging.Middleware(ctx)),
-				)
-				if err != nil {
-					resp.Diagnostics.AddError(
-						"failed to attach interface",
-						fmt.Sprintf("Interface at index %d: %s", i, err.Error()),
-					)
-					return
-				}
-			}
-		}
+	// Handle interface changes using attach/detach endpoints. See interface_diff.go.
+	resp.Diagnostics.Append(r.applyInterfaceChanges(ctx, instanceID, data, state)...)
+	if resp.Diagnostics.HasError() {
+		return
 	}
 
 	// Handle security group changes using assign/unassign endpoints
@@ -1360,6 +1213,11 @@ func (r *CloudInstanceResource) ModifyPlan(ctx context.Context, req resource.Mod
 	// refresh can correct them, so this is the only moment a user can catch a
 	// wrong value before it becomes permanent.
 	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
+
+	planInterfaceComputedFields(ctx, req, resp)
+	if resp.Diagnostics.HasError() {
 		return
 	}
 
