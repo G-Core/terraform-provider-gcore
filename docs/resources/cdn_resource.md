@@ -1395,9 +1395,6 @@ Possible values:
 
 Required:
 
-- `custom_hostname` (String) Custom SNI hostname.
-
-It is required if `sni_type` is set to custom.
 - `enabled` (Boolean) Controls the option state.
 
 Possible values:
@@ -1406,6 +1403,9 @@ Possible values:
 
 Optional:
 
+- `custom_hostname` (String) Custom SNI hostname.
+
+It is required if `sni_type` is set to custom.
 - `sni_type` (String) SNI (Server Name Indication) type.
 
 Possible values:

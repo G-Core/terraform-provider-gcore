@@ -456,6 +456,81 @@ func TestAccCDNCDNResourceRule_importEmptyCacheValue(t *testing.T) {
 	})
 }
 
+// TestAccCDNCDNResourceRule_sni sets the sni option. custom_hostname only has
+// meaning for the custom type, but the API rejects the option without the
+// field. So leaving it out must send an empty string, and a hostname with
+// the dynamic type must fail at plan time, because the API drops it and
+// reports no error.
+func TestAccCDNCDNResourceRule_sni(t *testing.T) {
+	rName := acctest.RandomName()
+	fixture := setupCDNResource(t)
+	config := func(sni string) string {
+		return testAccCDNCDNResourceRuleConfigOptions(fixture.ResourceID, rName, true, fmt.Sprintf(`
+    sni = {
+      enabled = true
+      %s
+    }`, sni), "")
+	}
+
+	hostname := func(want string) []statecheck.StateCheck {
+		return []statecheck.StateCheck{
+			statecheck.ExpectKnownValue("gcore_cdn_resource_rule.test",
+				tfjsonpath.New("options").AtMapKey("sni").AtMapKey("custom_hostname"), knownvalue.StringExact(want)),
+		}
+	}
+	update := resource.ConfigPlanChecks{
+		PreApply: []plancheck.PlanCheck{
+			plancheck.ExpectResourceAction("gcore_cdn_resource_rule.test", plancheck.ResourceActionUpdate),
+		},
+		PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+	}
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCDNCDNResourceRuleDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: config(`sni_type = "dynamic"`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				ConfigStateChecks: hostname(""),
+			},
+			{
+				// An explicit empty hostname is the same configuration.
+				Config: config(`sni_type = "dynamic"
+      custom_hostname = ""`),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				Config: config(`sni_type = "dynamic"
+      custom_hostname = "origin.example.com"`),
+				PlanOnly:    true,
+				ExpectError: regexp.MustCompile(`can\s+only\s+be\s+set`),
+			},
+			{
+				Config: config(`sni_type = "custom"
+      custom_hostname = "origin.example.com"`),
+				ConfigPlanChecks:  update,
+				ConfigStateChecks: hostname("origin.example.com"),
+			},
+			{
+				// The API reports this one itself.
+				Config:      config(`sni_type = "custom"`),
+				ExpectError: regexp.MustCompile(`may\s+not\s+be\s+empty`),
+			},
+			{
+				Config:            config(`sni_type = "dynamic"`),
+				ConfigPlanChecks:  update,
+				ConfigStateChecks: hostname(""),
+			},
+		},
+	})
+}
+
 func testAccCDNCDNResourceRuleConfig(resourceID int64, name string) string {
 	return fmt.Sprintf(`
 resource "gcore_cdn_resource_rule" "test" {

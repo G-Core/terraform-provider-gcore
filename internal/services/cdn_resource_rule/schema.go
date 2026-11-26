@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/customvalidator"
 	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
@@ -1070,7 +1071,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Attributes: map[string]schema.Attribute{
 							"custom_hostname": schema.StringAttribute{
 								Description: "Custom SNI hostname.\n\nIt is required if `sni_type` is set to custom.",
-								Required:    true,
+								Computed:    true,
+								Optional:    true,
+								Validators: []validator.String{
+									// The API drops the hostname for any other type
+									// and reports no error.
+									customvalidator.StringEmptyUnlessSibling("sni_type", "custom"),
+								},
+								// The API rejects the option without this field,
+								// and stores "" when the type is dynamic.
+								Default: stringdefault.StaticString(""),
 							},
 							"enabled": schema.BoolAttribute{
 								Description: "Controls the option state.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",

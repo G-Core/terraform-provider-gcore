@@ -321,7 +321,7 @@ type CDNRuleTemplateOptionsSliceModel struct {
 }
 
 type CDNRuleTemplateOptionsSniModel struct {
-	CustomHostname types.String `tfsdk:"custom_hostname" json:"custom_hostname,required"`
+	CustomHostname types.String `tfsdk:"custom_hostname" json:"custom_hostname,computed_optional"`
 	Enabled        types.Bool   `tfsdk:"enabled" json:"enabled,required"`
 	SniType        types.String `tfsdk:"sni_type" json:"sni_type,computed_optional"`
 }
