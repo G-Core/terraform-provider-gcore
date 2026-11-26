@@ -180,6 +180,7 @@ resource "gcore_cloud_load_balancer_pool_member" "public_member" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+- `instance_id` (String) ID of the instance that was last given for this member when it was created or when the pool members were replaced. It does not change if the instance changes later. Null for a member that was added by address without `instance_id`, or that was created before this field was added.
 - `operating_status` (String) Member operating status of the entity
 Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
 - `provisioning_status` (String) Pool member lifecycle status
