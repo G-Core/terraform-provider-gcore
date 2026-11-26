@@ -20,6 +20,7 @@ type CloudLoadBalancerPoolMemberModel struct {
 	Weight             types.Int64  `tfsdk:"weight" json:"weight,computed_optional"`
 	AdminStateUp       types.Bool   `tfsdk:"admin_state_up" json:"admin_state_up,computed_optional"`
 	Backup             types.Bool   `tfsdk:"backup" json:"backup,computed_optional"`
+	InstanceID         types.String `tfsdk:"instance_id" json:"instance_id,computed"`
 	OperatingStatus    types.String `tfsdk:"operating_status" json:"operating_status,computed"`
 	ProvisioningStatus types.String `tfsdk:"provisioning_status" json:"provisioning_status,computed"`
 }

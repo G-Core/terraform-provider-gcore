@@ -15,7 +15,7 @@ import (
 
 type CloudK8SClusterDataSourceModel struct {
 	ID               types.String                                                           `tfsdk:"id" path:"cluster_name,computed"`
-	ClusterName      types.String                                                           `tfsdk:"cluster_name" path:"cluster_name,required"`
+	ClusterName      types.String                                                           `tfsdk:"cluster_name" path:"cluster_name,optional"`
 	ProjectID        types.Int64                                                            `tfsdk:"project_id" path:"project_id,optional"`
 	RegionID         types.Int64                                                            `tfsdk:"region_id" path:"region_id,optional"`
 	CreatedAt        types.String                                                           `tfsdk:"created_at" json:"created_at,computed"`
@@ -39,6 +39,7 @@ type CloudK8SClusterDataSourceModel struct {
 	Csi              customfield.NestedObject[CloudK8SClusterCsiDataSourceModel]            `tfsdk:"csi" json:"csi,computed"`
 	Logging          customfield.NestedObject[CloudK8SClusterLoggingDataSourceModel]        `tfsdk:"logging" json:"logging,computed"`
 	Pools            customfield.NestedObjectList[CloudK8SClusterPoolsDataSourceModel]      `tfsdk:"pools" json:"pools,computed"`
+	FindOneBy        *CloudK8SClusterFindOneByDataSourceModel                               `tfsdk:"find_one_by"`
 }
 
 func (m *CloudK8SClusterDataSourceModel) toReadParams(_ context.Context) (params cloud.K8SClusterGetParams, diags diag.Diagnostics) {
@@ -49,6 +50,22 @@ func (m *CloudK8SClusterDataSourceModel) toReadParams(_ context.Context) (params
 	}
 	if !m.RegionID.IsNull() {
 		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
+	}
+
+	return
+}
+
+func (m *CloudK8SClusterDataSourceModel) toListParams(_ context.Context) (params cloud.K8SClusterListParams, diags diag.Diagnostics) {
+	params = cloud.K8SClusterListParams{}
+
+	if !m.ProjectID.IsNull() {
+		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
+	}
+	if !m.RegionID.IsNull() {
+		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
+	}
+	if !m.FindOneBy.Name.IsNull() {
+		params.Name = param.NewOpt(m.FindOneBy.Name.ValueString())
 	}
 
 	return
@@ -141,4 +158,8 @@ type CloudK8SClusterPoolsDataSourceModel struct {
 	ServergroupPolicy  types.String                   `tfsdk:"servergroup_policy" json:"servergroup_policy,computed"`
 	Status             types.String                   `tfsdk:"status" json:"status,computed"`
 	Taints             customfield.Map[types.String]  `tfsdk:"taints" json:"taints,computed"`
+}
+
+type CloudK8SClusterFindOneByDataSourceModel struct {
+	Name types.String `tfsdk:"name" query:"name,optional"`
 }

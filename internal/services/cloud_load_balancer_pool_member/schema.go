@@ -92,6 +92,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 				Default:     booldefault.StaticBool(false),
 			},
+			"instance_id": schema.StringAttribute{
+				Description: "ID of the instance that was last given for this member when it was created or when the pool members were replaced. It does not change if the instance changes later. Null for a member that was added by address without `instance_id`, or that was created before this field was added.",
+				Computed:    true,
+			},
 			"operating_status": schema.StringAttribute{
 				Description: "Member operating status of the entity\nAvailable values: \"DEGRADED\", \"DRAINING\", \"ERROR\", \"NO_MONITOR\", \"OFFLINE\", \"ONLINE\".",
 				Computed:    true,

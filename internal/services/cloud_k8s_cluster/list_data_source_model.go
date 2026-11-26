@@ -21,6 +21,7 @@ type CloudK8SClustersResultsListDataSourceEnvelope struct {
 type CloudK8SClustersDataSourceModel struct {
 	ProjectID types.Int64                                                        `tfsdk:"project_id" path:"project_id,optional"`
 	RegionID  types.Int64                                                        `tfsdk:"region_id" path:"region_id,optional"`
+	Name      types.String                                                       `tfsdk:"name" query:"name,optional"`
 	MaxItems  types.Int64                                                        `tfsdk:"max_items"`
 	Items     customfield.NestedObjectList[CloudK8SClustersItemsDataSourceModel] `tfsdk:"items"`
 }
@@ -33,6 +34,9 @@ func (m *CloudK8SClustersDataSourceModel) toListParams(_ context.Context) (param
 	}
 	if !m.RegionID.IsNull() {
 		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
+	}
+	if !m.Name.IsNull() {
+		params.Name = param.NewOpt(m.Name.ValueString())
 	}
 
 	return

@@ -177,6 +177,10 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Set to true if the member is a backup member, to which traffic will be sent exclusively when all non-backup members will be unreachable. It allows to realize ACTIVE-BACKUP load balancing without thinking about VRRP and VIP configuration. Default is false",
 							Computed:    true,
 						},
+						"instance_id": schema.StringAttribute{
+							Description: "ID of the instance that was last given for this member when it was created or when the pool members were replaced. It does not change if the instance changes later. Null for a member that was added by address without `instance_id`, or that was created before this field was added.",
+							Computed:    true,
+						},
 						"monitor_address": schema.StringAttribute{
 							Description: "An alternate IP address used for health monitoring of a backend member. Default is null which monitors the member address.",
 							Computed:    true,

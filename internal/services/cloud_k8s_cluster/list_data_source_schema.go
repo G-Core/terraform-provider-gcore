@@ -31,6 +31,10 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				Description: "Region ID",
 				Optional:    true,
 			},
+			"name": schema.StringAttribute{
+				Description: "Cluster name to filter the results by. Exact, case-sensitive match.",
+				Optional:    true,
+			},
 			"max_items": schema.Int64Attribute{
 				Description: "Max items to fetch, default: 1000",
 				Optional:    true,
