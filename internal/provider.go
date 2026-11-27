@@ -73,6 +73,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_volume_snapshot"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/dns_network_mapping"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/dns_zone"
+	"github.com/G-Core/terraform-provider-gcore/internal/services/dns_zone_dnssec"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/dns_zone_rrset"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/fastedge_app"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/fastedge_binary"
@@ -293,6 +294,7 @@ func (p *GcoreProvider) Resources(ctx context.Context) []func() resource.Resourc
 		fastedge_binary.NewResource,
 		fastedge_app.NewResource,
 		dns_zone.NewResource,
+		dns_zone_dnssec.NewResource,
 		dns_zone_rrset.NewResource,
 		dns_network_mapping.NewResource,
 		storage_object_storage.NewResource,
@@ -414,6 +416,7 @@ func (p *GcoreProvider) DataSources(ctx context.Context) []func() datasource.Dat
 		fastedge_app.NewFastedgeAppsDataSource,
 		dns_zone.NewDNSZoneDataSource,
 		dns_zone.NewDNSZonesDataSource,
+		dns_zone_dnssec.NewDNSZoneDnssecDataSource,
 		dns_zone_rrset.NewDNSZoneRrsetDataSource,
 		dns_zone_rrset.NewDNSZoneRrsetsDataSource,
 		dns_network_mapping.NewDNSNetworkMappingDataSource,

@@ -52,7 +52,6 @@ resource "gcore_dns_zone" "advanced" {
 ### Optional
 
 - `contact` (String) email address of the administrator responsible for this zone
-- `dnssec_enabled` (Boolean) Whether DNSSEC is enabled for the zone. Set to true to enable DNSSEC, false to disable. Managed via a separate API endpoint.
 - `enabled` (Boolean) If a zone is disabled, then its records will not be resolved on dns servers
 - `expiry` (Number) number of seconds after which secondary name servers should stop answering request for this zone
 - `meta` (Map of String) arbitrarily data of zone in json format
@@ -67,6 +66,7 @@ webhook must be an absolute http or https URL of a public address; redirects are
 
 ### Read-Only
 
+- `dnssec_enabled` (Boolean) Whether DNSSEC is turned on for the zone. Use the `gcore_dns_zone_dnssec` resource to turn it on or off.
 - `dnssec_status` (String) `dnssec_status` is the four-state lifecycle status of DNSSEC for the zone, driven by the
 parent-DS scan against the registrar. One of: pending, active, pending-disabled, disabled.
 Empty when DNSSEC has never been enabled for the zone.

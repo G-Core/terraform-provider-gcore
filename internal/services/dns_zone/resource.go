@@ -4,7 +4,6 @@ package dns_zone
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
@@ -13,7 +12,6 @@ import (
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/dns"
 	"github.com/G-Core/gcore-go/option"
-	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
@@ -97,20 +95,6 @@ func (r *DNSZoneResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 	data.Meta = plannedMeta
 
-	// Toggle DNSSEC if the user explicitly enabled it
-	if !data.DnssecEnabled.IsNull() && !data.DnssecEnabled.IsUnknown() && data.DnssecEnabled.ValueBool() {
-		_, err = r.client.DNS.Zones.Dnssec.Update(
-			ctx,
-			data.Name.ValueString(),
-			dns.ZoneDnssecUpdateParams{Enabled: param.NewOpt(true)},
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to enable DNSSEC", err.Error())
-			return
-		}
-	}
-
 	// The POST response returns only {id, warnings}. Do a follow-up GET to
 	// populate all computed fields (serial, status, records, rrsets_amount, etc.).
 	readRes := new(http.Response)
@@ -155,13 +139,9 @@ func (r *DNSZoneResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	// Save planned DNSSEC value — it's managed via a separate PATCH /dnssec
-	// endpoint, not the zone PUT, so we strip it from the PUT body below.
-	plannedDnssec := data.DnssecEnabled
 	var err error
 
-	// Only send the PUT if zone-level fields actually changed (skip when only
-	// dnssec_enabled changed, since that uses a separate PATCH endpoint).
+	// only send the PUT if zone fields changed
 	zoneFieldsChanged := !data.Contact.Equal(state.Contact) ||
 		!data.Expiry.Equal(state.Expiry) ||
 		!data.NxTtl.Equal(state.NxTtl) ||
@@ -176,15 +156,6 @@ func (r *DNSZoneResource) Update(ctx context.Context, req resource.UpdateRequest
 		if err != nil {
 			resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 			return
-		}
-
-		// Strip dnssec_enabled from the PUT body. MarshalForUpdate includes all
-		// computed_optional fields for the PUT replace, but DNSSEC must only be
-		// toggled via the dedicated PATCH /dnssec endpoint.
-		var bodyMap map[string]json.RawMessage
-		if err := json.Unmarshal(dataBytes, &bodyMap); err == nil {
-			delete(bodyMap, "dnssec_enabled")
-			dataBytes, _ = json.Marshal(bodyMap)
 		}
 
 		res := new(http.Response)
@@ -208,23 +179,6 @@ func (r *DNSZoneResource) Update(ctx context.Context, req resource.UpdateRequest
 			return
 		}
 		data.Meta = plannedMeta
-
-		// Restore planned value after UnmarshalComputed (PUT response may not include it).
-		data.DnssecEnabled = plannedDnssec
-	}
-
-	// Toggle DNSSEC if it changed
-	if !plannedDnssec.Equal(state.DnssecEnabled) && !plannedDnssec.IsNull() && !plannedDnssec.IsUnknown() {
-		_, err = r.client.DNS.Zones.Dnssec.Update(
-			ctx,
-			data.Name.ValueString(),
-			dns.ZoneDnssecUpdateParams{Enabled: param.NewOpt(data.DnssecEnabled.ValueBool())},
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to toggle DNSSEC", err.Error())
-			return
-		}
 	}
 
 	// The Replace API returns a partial response missing computed-only fields
@@ -249,10 +203,11 @@ func (r *DNSZoneResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	// Copy computed-only fields from the GET response that the Replace didn't return
-	if data.DnssecEnabled.IsNull() || data.DnssecEnabled.IsUnknown() {
-		data.DnssecEnabled = readData.DnssecEnabled
-	}
+	// Copy computed-only fields from the GET response that the Replace didn't return.
+	// gcore_dns_zone_dnssec can change the DNSSEC fields in the same apply, so take them as read
+	data.DnssecEnabled = readData.DnssecEnabled
+	data.DnssecStatus = readData.DnssecStatus
+	data.DnssecStatusModifiedOn = readData.DnssecStatusModifiedOn
 	if data.Status.IsNull() || data.Status.IsUnknown() {
 		data.Status = readData.Status
 	}

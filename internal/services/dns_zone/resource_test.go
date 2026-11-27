@@ -168,43 +168,6 @@ func TestAccDNSZone_import(t *testing.T) {
 	})
 }
 
-func TestAccDNSZone_dnssec(t *testing.T) {
-	rName := acctest.RandomName() + ".com"
-
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheck(t) },
-		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             acctest.RetryDestroy(testAccCheckDNSZoneDestroy),
-		Steps: []resource.TestStep{
-			// Step 1: Create with DNSSEC enabled
-			{
-				Config: testAccDNSZoneConfigDnssec(rName, true),
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("gcore_dns_zone.test",
-						tfjsonpath.New("dnssec_enabled"), knownvalue.Bool(true)),
-				},
-			},
-			// Step 2: no drift
-			{
-				Config: testAccDNSZoneConfigDnssec(rName, true),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectEmptyPlan(),
-					},
-				},
-			},
-			// Step 3: Disable DNSSEC
-			{
-				Config: testAccDNSZoneConfigDnssec(rName, false),
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("gcore_dns_zone.test",
-						tfjsonpath.New("dnssec_enabled"), knownvalue.Bool(false)),
-				},
-			},
-		},
-	})
-}
-
 func testAccCheckDNSZoneDestroy(s *terraform.State) error {
 	return acctest.CheckResourceDestroyed(s, "gcore_dns_zone", func(client *gcore.Client, id string) error {
 		_, err := client.DNS.Zones.Get(context.Background(), id)
@@ -242,12 +205,4 @@ resource "gcore_dns_zone" "test" {
     webhook_method = %[3]q
   }
 }`, name, webhook, method)
-}
-
-func testAccDNSZoneConfigDnssec(name string, enabled bool) string {
-	return fmt.Sprintf(`
-resource "gcore_dns_zone" "test" {
-  name           = %[1]q
-  dnssec_enabled = %[2]t
-}`, name, enabled)
 }

@@ -9,7 +9,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -81,20 +80,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Default:     booldefault.StaticBool(true),
 			},
 			"dnssec_enabled": schema.BoolAttribute{
-				Description:   "Whether DNSSEC is enabled for the zone. Set to true to enable DNSSEC, false to disable. Managed via a separate API endpoint.",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+				Description: "Whether DNSSEC is turned on for the zone. Use the `gcore_dns_zone_dnssec` resource to turn it on or off.",
+				Computed:    true,
 			},
 			"dnssec_status": schema.StringAttribute{
-				Description:   "`dnssec_status` is the four-state lifecycle status of DNSSEC for the zone, driven by the\nparent-DS scan against the registrar. One of: pending, active, pending-disabled, disabled.\nEmpty when DNSSEC has never been enabled for the zone.",
-				Computed:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description: "`dnssec_status` is the four-state lifecycle status of DNSSEC for the zone, driven by the\nparent-DS scan against the registrar. One of: pending, active, pending-disabled, disabled.\nEmpty when DNSSEC has never been enabled for the zone.",
+				Computed:    true,
 			},
 			"dnssec_status_modified_on": schema.StringAttribute{
-				Description:   "`dnssec_status_modified_on` is the RFC3339 timestamp of the last `dnssec_status` change.",
-				Computed:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description: "`dnssec_status_modified_on` is the RFC3339 timestamp of the last `dnssec_status` change.",
+				Computed:    true,
 			},
 			"serial": schema.Int64Attribute{
 				Description: "Serial number for this zone or Timestamp of zone modification moment.\nIf a secondary name server slaved to this one observes an increase in this number,\nthe slave will assume that the zone has been updated and initiate a zone transfer.",

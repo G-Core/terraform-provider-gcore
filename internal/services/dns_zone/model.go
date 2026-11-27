@@ -20,7 +20,7 @@ type DNSZoneModel struct {
 	Serial                 types.Int64                                        `tfsdk:"serial" json:"serial,computed"`
 	Meta                   *map[string]customfield.MetaStringValue            `tfsdk:"meta" json:"meta,optional"`
 	Enabled                types.Bool                                         `tfsdk:"enabled" json:"enabled,computed_optional"`
-	DnssecEnabled          types.Bool                                         `tfsdk:"dnssec_enabled" json:"dnssec_enabled,computed_optional"`
+	DnssecEnabled          types.Bool                                         `tfsdk:"dnssec_enabled" json:"dnssec_enabled,computed"`
 	DnssecStatus           types.String                                       `tfsdk:"dnssec_status" json:"dnssec_status,computed"`
 	DnssecStatusModifiedOn types.String                                       `tfsdk:"dnssec_status_modified_on" json:"dnssec_status_modified_on,computed"`
 	Status                 types.String                                       `tfsdk:"status" json:"status,computed"`
