@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
@@ -316,6 +317,42 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 								Computed:    true,
 							},
 						},
+					},
+				},
+			},
+			"ddos_profile": schema.SingleNestedAttribute{
+				Description: "Advanced DDoS Protection profile. Null when the cluster has no DDoS profile",
+				Computed:    true,
+				CustomType:  customfield.NewNestedObjectType[CloudK8SClusterDDOSProfileDataSourceModel](ctx),
+				Attributes: map[string]schema.Attribute{
+					"enabled": schema.BoolAttribute{
+						Description: "Enable advanced DDoS protection",
+						Computed:    true,
+					},
+					"fields": schema.ListNestedAttribute{
+						Description: "DDoS profile parameters. Null when the profile has no parameters",
+						Computed:    true,
+						CustomType:  customfield.NewNestedObjectListType[CloudK8SClusterDDOSProfileFieldsDataSourceModel](ctx),
+						NestedObject: schema.NestedAttributeObject{
+							Attributes: map[string]schema.Attribute{
+								"base_field": schema.Int64Attribute{
+									Computed: true,
+								},
+								"field_value": schema.StringAttribute{
+									Description: "Complex value for the DDoS profile field. Null when the field has a basic value",
+									Computed:    true,
+									CustomType:  jsontypes.NormalizedType{},
+								},
+							},
+						},
+					},
+					"profile_template": schema.Int64Attribute{
+						Description: "DDoS profile template ID. Null when not set",
+						Computed:    true,
+					},
+					"profile_template_name": schema.StringAttribute{
+						Description: "DDoS profile template name. Null when not set",
+						Computed:    true,
 					},
 				},
 			},

@@ -41,6 +41,7 @@ data "gcore_cloud_k8s_cluster" "example_cloud_k8s_cluster" {
 - `created_at` (String) Function creation date
 - `creator_task_id` (String) Task that created this entity. Null when no record of that task exists
 - `csi` (Attributes) Cluster CSI settings (see [below for nested schema](#nestedatt--csi))
+- `ddos_profile` (Attributes) Advanced DDoS Protection profile. Null when the cluster has no DDoS profile (see [below for nested schema](#nestedatt--ddos_profile))
 - `fixed_network` (String) Fixed network id. An empty string when not set
 - `fixed_subnet` (String) Fixed subnet id. An empty string when not set
 - `id` (String) Cluster name
@@ -166,6 +167,26 @@ Read-Only:
 
 - `ddn_enabled` (Boolean) Whether DDN (Lustre) integration is enabled. When `true`, the DDN EXAScaler CSI driver is deployed in the cluster and each DDN file share defined in the cloud is exposed as a dedicated StorageClass.
 - `vast_enabled` (Boolean) Indicates the status of VAST NFS integration
+
+
+
+<a id="nestedatt--ddos_profile"></a>
+### Nested Schema for `ddos_profile`
+
+Read-Only:
+
+- `enabled` (Boolean) Enable advanced DDoS protection
+- `fields` (Attributes List) DDoS profile parameters. Null when the profile has no parameters (see [below for nested schema](#nestedatt--ddos_profile--fields))
+- `profile_template` (Number) DDoS profile template ID. Null when not set
+- `profile_template_name` (String) DDoS profile template name. Null when not set
+
+<a id="nestedatt--ddos_profile--fields"></a>
+### Nested Schema for `ddos_profile.fields`
+
+Read-Only:
+
+- `base_field` (Number)
+- `field_value` (String) Complex value for the DDoS profile field. Null when the field has a basic value
 
 
 
