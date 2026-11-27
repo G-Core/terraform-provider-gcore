@@ -16,7 +16,6 @@ Managed Kubernetes clusters with configurable worker node pools, networking, and
 data "gcore_cloud_k8s_clusters" "example_cloud_k8s_clusters" {
   project_id = 1
   region_id = 7
-  name = "my-cluster"
 }
 ```
 
@@ -26,7 +25,6 @@ data "gcore_cloud_k8s_clusters" "example_cloud_k8s_clusters" {
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
-- `name` (String) Cluster name to filter the results by. Exact, case-sensitive match.
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 
