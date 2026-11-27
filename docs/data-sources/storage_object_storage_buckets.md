@@ -40,10 +40,10 @@ Read-Only:
 
 - `cors` (Attributes) On S3 Fast storages CORS is managed by the platform: the platform defaults are reported and cannot be changed. (see [below for nested schema](#nestedatt--items--cors))
 - `id` (String) Globally unique bucket name within the storage. Used as the path prefix when accessing objects via S3 API.
+- `lifecycle` (Attributes) (see [below for nested schema](#nestedatt--items--lifecycle))
 - `name` (String) Globally unique bucket name within the storage. Used as the path prefix when accessing objects via S3 API.
 - `policy` (Attributes) (see [below for nested schema](#nestedatt--items--policy))
 - `storage_id` (Number) Parent storage this bucket belongs to. Use this ID in the URL path for bucket operations.
-- `storage_object_storage_bucket_lifecycle` (Attributes) (see [below for nested schema](#nestedatt--items--storage_object_storage_bucket_lifecycle))
 
 <a id="nestedatt--items--cors"></a>
 ### Nested Schema for `items.cors`
@@ -53,17 +53,17 @@ Read-Only:
 - `allowed_origins` (Set of String) Web domains allowed to make direct browser requests to this bucket (e.g., "https://myapp.com"). Use "*" to allow any origin.
 
 
+<a id="nestedatt--items--lifecycle"></a>
+### Nested Schema for `items.lifecycle`
+
+Read-Only:
+
+- `expiration_days` (Number) Days after upload before objects are automatically deleted. For example, 30 means files are removed 30 days after creation.
+
+
 <a id="nestedatt--items--policy"></a>
 ### Nested Schema for `items.policy`
 
 Read-Only:
 
 - `is_public` (Boolean) When true, anyone can download objects without credentials. When false, all requests require valid S3 authentication.
-
-
-<a id="nestedatt--items--storage_object_storage_bucket_lifecycle"></a>
-### Nested Schema for `items.storage_object_storage_bucket_lifecycle`
-
-Read-Only:
-
-- `expiration_days` (Number) Days after upload before objects are automatically deleted. For example, 30 means files are removed 30 days after creation.
