@@ -429,12 +429,11 @@ const testAccCloudFileShareLegacyVersion = "2.0.0-rc.2"
 // legacy release, with network.subnet_id null, gets the subnet the API chose
 // on refresh and plans no change.
 //
-// Run it without a CLI dev override for G-Core/gcore. An override would
-// replace the legacy release with the local binary. The namespace must match
-// the provider address the legacy release stores in state and the lock file,
-// and setting it rules out a parallel test.
+// The namespace must match the provider address the legacy release stores in
+// state and the lock file, and setting it rules out a parallel test.
 func TestAccCloudFileShare_upgradeAutoSubnet(t *testing.T) {
 	t.Setenv(resource.EnvTfAccProviderNamespace, "g-core")
+	acctest.IsolateCLIConfig(t)
 	rName := acctest.RandomName()
 
 	resource.Test(t, resource.TestCase{

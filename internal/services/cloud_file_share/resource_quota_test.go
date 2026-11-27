@@ -243,12 +243,10 @@ resource "gcore_cloud_file_share" "test" {
 // TestAccCloudFileShare_upgradeVastQuota checks that a VAST share written by
 // the last release without quota plans no change, and that quotas can then be
 // added in place.
-//
-// Run it without a CLI dev override for G-Core/gcore, for the reason given on
-// TestAccCloudFileShare_upgradeAutoSubnet.
 func TestAccCloudFileShare_upgradeVastQuota(t *testing.T) {
 	regionID := testAccVastRegionID(t)
 	t.Setenv(resource.EnvTfAccProviderNamespace, "g-core")
+	acctest.IsolateCLIConfig(t)
 	rName := acctest.RandomName()
 	const res = "gcore_cloud_file_share.test"
 

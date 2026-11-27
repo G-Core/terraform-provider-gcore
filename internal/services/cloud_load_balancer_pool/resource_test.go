@@ -85,6 +85,7 @@ func TestAccCloudLoadBalancerPool_migrateHealthmonitorToResource(t *testing.T) {
 	// Serve the provider under test as G-Core/gcore so it replaces the legacy
 	// release in the same state. t.Setenv rules out a parallel test.
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "G-Core")
+	acctest.IsolateCLIConfig(t)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:     func() { acctest.PreCheck(t) },

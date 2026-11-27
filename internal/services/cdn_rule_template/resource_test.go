@@ -3,8 +3,6 @@ package cdn_rule_template_test
 import (
 	"context"
 	"fmt"
-	"os"
-	"path/filepath"
 	"regexp"
 	"strconv"
 	"testing"
@@ -134,7 +132,8 @@ terraform {
 }
 `
 
-// keep the prerelease constraint during import so it matches the dependency lock file
+// testAccCDNRuleTemplateRequireLegacyProvider pins the prerelease, so the
+// import step matches the dependency lock file.
 const testAccCDNRuleTemplateRequireLegacyProvider = `
 terraform {
   required_providers {
@@ -156,13 +155,7 @@ func TestAccCDNRuleTemplate_updateLegacyImportWithoutRefresh(t *testing.T) {
 	// Serve the provider under test as G-Core/gcore so it replaces the legacy
 	// release in the same state. t.Setenv rules out a parallel test.
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "G-Core")
-
-	// ignore development overrides so the legacy steps use the published release
-	cliConfig := filepath.Join(t.TempDir(), "terraform.tfrc")
-	if err := os.WriteFile(cliConfig, []byte("provider_installation {\n  direct {}\n}\n"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("TF_CLI_CONFIG_FILE", cliConfig)
+	acctest.IsolateCLIConfig(t)
 
 	legacy := map[string]resource.ExternalProvider{
 		"gcore": {Source: "G-Core/gcore", VersionConstraint: testAccCDNRuleTemplateLegacyVersion},

@@ -558,11 +558,11 @@ resource "gcore_storage_sftp" "test" {
 // This is the last release with the old SFTP password schema.
 const testAccStorageSftpLegacyVersion = "2.0.0-rc.1"
 
-// Run this test without a CLI dev override. An override would replace rc.1 with
-// the local binary. The namespace must also match the provider address stored
-// by rc.1 in state and the lock file.
+// The namespace must match the provider address stored by rc.1 in state and
+// the lock file.
 func TestAccStorageSftp_upgradeFromV2RC1(t *testing.T) {
 	t.Setenv(resource.EnvTfAccProviderNamespace, "g-core")
+	acctest.IsolateCLIConfig(t)
 
 	cases := map[string]struct {
 		legacyArgs  string
