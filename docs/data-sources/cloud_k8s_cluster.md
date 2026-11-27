@@ -129,7 +129,7 @@ Read-Only:
 Read-Only:
 
 - `cilium` (Attributes) Cilium settings. Null when the CNI provider is not Cilium (see [below for nested schema](#nestedatt--cni--cilium))
-- `provider` (String) CNI provider
+- `cloud_k8s_cluster_provider` (String) CNI provider
 Available values: "calico", "cilium".
 
 <a id="nestedatt--cni--cilium"></a>

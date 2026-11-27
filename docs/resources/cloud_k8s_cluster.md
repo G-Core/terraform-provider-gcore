@@ -265,7 +265,7 @@ Optional:
 Optional:
 
 - `cilium` (Attributes) Cilium settings (see [below for nested schema](#nestedatt--cni--cilium))
-- `provider` (String) CNI provider
+- `cloud_k8s_cluster_provider` (String) CNI provider
 Available values: "calico", "cilium".
 
 <a id="nestedatt--cni--cilium"></a>
