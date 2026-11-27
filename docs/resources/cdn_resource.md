@@ -418,7 +418,6 @@ The main CDN resource is specified in the `primary_resource` field. It cannot be
 Possible values:
 - **true** - CDN resource has a preset applied. CDN resource options included in the preset cannot be edited.
 - **false** - CDN resource does not have a preset applied.
-- `rules` (List of String) Rules configured for the CDN resource.
 - `shield_dc` (String) Name of the origin shielding location data center.
 
 Parameter returns **null** if origin shielding is disabled.

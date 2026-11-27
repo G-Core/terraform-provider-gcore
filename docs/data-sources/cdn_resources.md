@@ -221,7 +221,6 @@ It can be used only with `"proxy_ssl_enabled": true`.
 Possible values:
 - **true** - Origin SSL certificate validation is enabled.
 - **false** - Origin SSL certificate validation is disabled.
-- `rules` (List of String) Rules configured for the CDN resource.
 - `secondary_hostnames` (List of String) Additional delivery domains (CNAMEs) that will be used to deliver content via the CDN.
 
 Up to ten additional CNAMEs are possible.
