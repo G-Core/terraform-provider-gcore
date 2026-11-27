@@ -185,3 +185,34 @@ resource "gcore_cloud_load_balancer_pool_member" "public_member" {
 Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
 - `provisioning_status` (String) Pool member lifecycle status
 Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELETE", "PENDING_UPDATE".
+
+
+## Import
+
+Import is supported using the following syntax:
+
+```shell
+$ terraform import gcore_cloud_load_balancer_pool_member.example '<project_id>/<region_id>/<pool_id>/<member_id>'
+```
+
+Before you import, add a resource block for the existing member to your configuration.
+Set its arguments to match the existing member.
+In the command, replace `.example` with the address of your own resource, such as `.public_member` from the examples above.
+Replace the placeholders with real IDs, and do not copy the leading `$`.
+`pool_id` is the ID of the parent pool, and `member_id` is the ID of the existing member.
+
+For example:
+
+```shell
+terraform import gcore_cloud_load_balancer_pool_member.public_member \
+  '1/1/00000000-0000-4000-8000-000000000000/11111111-1111-4111-8111-111111111111'
+```
+
+After the import, run `terraform plan` and check the result.
+The plan can show changes even when the configuration matches the member.
+Do not apply a plan that changes the live member unless you want that change.
+To avoid common differences:
+
+- Set `project_id` and `region_id` explicitly to the values from the import ID.
+- Set `monitor_address` and `monitor_port` if the member has them.
+
