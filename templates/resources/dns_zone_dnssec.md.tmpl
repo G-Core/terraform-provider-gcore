@@ -1,0 +1,37 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+`name` is the name of an existing DNS zone. Every zone has DNSSEC settings, so Terraform never creates or deletes
+them. Creating the resource applies `enabled`. If DNSSEC is already on, the resource keeps the existing keys and DS
+record. Destroying it turns DNSSEC off for the zone.
+
+When `enabled` is `true`, the resource exposes the DS record: the full record in `ds`, and its parts in `key_tag`,
+`algorithm`, `digest_type` and `digest`. Publish it at the registrar of the parent zone. When `enabled` is `false`,
+these attributes are null.
+
+Remove the DS record at the registrar before you turn DNSSEC off or destroy the resource. Otherwise resolvers that
+validate DNSSEC stop resolving the zone. Turning DNSSEC on again creates new keys and a new DS record.
+
+## Example Usage
+
+### Turn on DNSSEC and output the DS record
+
+{{ tffile "examples/resources/gcore_dns_zone_dnssec/with-zone.tf" }}
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+{{ end }}

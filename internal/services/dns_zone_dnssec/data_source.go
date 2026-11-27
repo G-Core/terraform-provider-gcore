@@ -5,13 +5,9 @@ package dns_zone_dnssec
 import (
 	"context"
 	"fmt"
-	"io"
-	"net/http"
 
 	"github.com/G-Core/gcore-go"
-	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 )
 
@@ -57,18 +53,15 @@ func (d *DNSZoneDnssecDataSource) Read(ctx context.Context, req datasource.ReadR
 		return
 	}
 
-	res := new(http.Response)
-	_, err := d.client.DNS.Zones.Dnssec.Get(
-		ctx,
-		data.Name.ValueString(),
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
+	bytes, found, err := readDnssec(ctx, d.client, data.Name.ValueString())
+	if err == nil && !found {
+		resp.Diagnostics.AddError("zone not found", fmt.Sprintf("The DNS zone %q does not exist.", data.Name.ValueString()))
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
 	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())

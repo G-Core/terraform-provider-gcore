@@ -78,6 +78,7 @@
     "gcore_cloud_load_balancer_pool_health_monitor": "gcore_cloud_load_balancer_pool",
     "gcore_cloud_load_balancer_pool_member": "gcore_cloud_load_balancer_pool",
     "gcore_cloud_registry_user": "gcore_cloud_registry",
+    "gcore_dns_zone_dnssec": "gcore_dns_zone",
     "gcore_storage_object_storage_bucket": "gcore_storage_object_storage"
   },
   "sweeper_names": {}

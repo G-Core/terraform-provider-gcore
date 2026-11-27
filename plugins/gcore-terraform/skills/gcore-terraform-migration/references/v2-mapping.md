@@ -48,6 +48,8 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_lbpool` | `gcore_cloud_load_balancer_pool` | `p/r/<pool_id>` | Rehearsed from 0.8.3 on rc.2, with workarounds |
 | `gcore_lbpool.health_monitor` | `gcore_cloud_load_balancer_pool_health_monitor` | `p/r/<pool_id>` | Source-read |
 | `gcore_lbmember` | `gcore_cloud_load_balancer_pool_member` | `p/r/<pool_id>/<member_id>` | Rehearsed from 0.8.3 |
+| `gcore_dns_zone` | `gcore_dns_zone` | `<zone_name>` | Source-read |
+| `gcore_dns_zone.dnssec` | `gcore_dns_zone_dnssec` | `<zone_name>` | Source-read |
 
 ## Data Sources
 
@@ -249,3 +251,18 @@ a resize.
 A script that uses `curl -s` without error checks returns `{}` on a connection reset, and the plan then destroys
 every member. That happens on v0 too. Recommend `set -euo pipefail`, `curl -fsS --retry 3`, and an exit code of 1
 when the list is empty. The keys of the member `import` map must equal the script's output at migration time.
+
+### DNS zone
+
+v2 keeps the type name, so remove the v0 entry from state and import the zone by its name like any other type.
+`enabled`, `contact`, `expiry`, `meta`, `nx_ttl`, `primary_server`, `refresh` and `retry` keep their names: copy
+them as they are. Leaving out `enabled = false` plans to turn a disabled zone back on. Remove `serial`: it is
+read-only in v2, so the plan rejects it. In v2 the zone's `dnssec_enabled` is read-only too.
+
+Import doesn't read `meta` back, so a zone with `meta` plans an update that adds it. The update writes the configured
+values, so check that they match the live ones before you apply.
+
+**DNSSEC moves to its own resource.** For a v0 zone with `dnssec = true`, add a `gcore_dns_zone_dnssec` with
+`name` set to the zone name and `enabled = true`, and import it by the zone name. It imports without a diff and
+exposes the DS record (`ds`, `key_tag`, `digest`, `public_key` and more) to pass to the registrar. Destroying it
+turns DNSSEC off on the zone. For a v0 zone with `dnssec` unset or `false`, no DNSSEC resource is needed.

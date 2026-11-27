@@ -31,7 +31,7 @@ grep -q '^\*\*Verified against:\*\* .*x-release-please-version' "$MAPPING" ||
   fail "the **Verified against:** line in $MAPPING has no x-release-please-version marker"
 
 listed=$(grep -v -e '^#' -e '^$' "$TYPES" | sort -u)
-mentioned=$(grep -o 'gcore_cloud_[a-z0-9_]*' "$MAPPING" | sort -u)
+mentioned=$(grep -oE 'gcore_(cloud|dns)_[a-z0-9_]*' "$MAPPING" | sort -u)
 if [[ "$listed" != "$mentioned" ]]; then
   fail "$TYPES and the mapping disagree: $(diff <(echo "$listed") <(echo "$mentioned") | grep '^[<>]' | tr '\n' ' ')"
 fi

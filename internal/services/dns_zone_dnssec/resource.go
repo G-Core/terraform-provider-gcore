@@ -64,25 +64,44 @@ func (r *DNSZoneDnssecResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-	res := new(http.Response)
-	_, err = r.client.DNS.Zones.Dnssec.Update(
-		ctx,
-		data.Name.ValueString(),
-		dns.ZoneDnssecUpdateParams{},
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
+	// the API rejects turning DNSSEC on twice, so a zone that already has the
+	// planned state is adopted as it is, keeping its keys and DS record
+	current, found, err := readDnssec(ctx, r.client, data.Name.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
+	if !found {
+		resp.Diagnostics.AddError("zone not found", fmt.Sprintf("The DNS zone %q does not exist.", data.Name.ValueString()))
+		return
+	}
+	enabled, err := isEnabled(current)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
+		return
+	}
+	bytes := current
+	if enabled != data.Enabled.ValueBool() {
+		dataBytes, err := data.MarshalJSON()
+		if err != nil {
+			resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+			return
+		}
+		res := new(http.Response)
+		_, err = r.client.DNS.Zones.Dnssec.Update(
+			ctx,
+			data.Name.ValueString(),
+			dns.ZoneDnssecUpdateParams{},
+			option.WithRequestBody("application/json", dataBytes),
+			option.WithResponseBodyInto(&res),
+			option.WithMiddleware(logging.Middleware(ctx)),
+		)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to make http request", err.Error())
+			return
+		}
+		bytes, _ = io.ReadAll(res.Body)
+	}
 	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
@@ -148,14 +167,8 @@ func (r *DNSZoneDnssecResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	res := new(http.Response)
-	_, err := r.client.DNS.Zones.Dnssec.Get(
-		ctx,
-		data.Name.ValueString(),
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if res != nil && res.StatusCode == 404 {
+	bytes, found, err := readDnssec(ctx, r.client, data.Name.ValueString())
+	if err == nil && !found {
 		resp.Diagnostics.AddWarning("Resource not found", "The resource was not found on the server and will be removed from state.")
 		resp.State.RemoveResource(ctx)
 		return
@@ -164,7 +177,6 @@ func (r *DNSZoneDnssecResource) Read(ctx context.Context, req resource.ReadReque
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
 	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
@@ -176,7 +188,19 @@ func (r *DNSZoneDnssecResource) Read(ctx context.Context, req resource.ReadReque
 }
 
 func (r *DNSZoneDnssecResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var data *DNSZoneDnssecModel
 
+	resp.Diagnostics.Append(req.State.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	err := disableDnssec(ctx, r.client, data.Name.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		return
+	}
 }
 
 func (r *DNSZoneDnssecResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -195,18 +219,15 @@ func (r *DNSZoneDnssecResource) ImportState(ctx context.Context, req resource.Im
 
 	data.Name = types.StringValue(path)
 
-	res := new(http.Response)
-	_, err := r.client.DNS.Zones.Dnssec.Get(
-		ctx,
-		path,
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
+	bytes, found, err := readDnssec(ctx, r.client, path)
+	if err == nil && !found {
+		resp.Diagnostics.AddError("zone not found", fmt.Sprintf("The DNS zone %q does not exist.", path))
+		return
+	}
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
 	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
