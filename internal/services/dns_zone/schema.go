@@ -70,7 +70,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"meta": schema.MapAttribute{
-				Description: "arbitrarily data of zone in json format\nyou can specify `webhook` url and `webhook_method` here\nwebhook will get a map with three arrays: for created, updated and deleted rrsets\n`webhook_method` can be omitted, POST will be used by default",
+				Description: "arbitrarily data of zone in json format\nyou can specify `webhook` url and `webhook_method` here\nwebhook will get a map with three arrays: for created, updated and deleted rrsets\n`webhook_method` can be POST, PUT or PATCH; it can be omitted, POST will be used by default\nwebhook must be an absolute http or https URL of a public address; redirects are not followed",
 				Optional:    true,
 				ElementType: customfield.MetaStringType{},
 			},

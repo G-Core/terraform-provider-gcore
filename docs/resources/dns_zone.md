@@ -58,7 +58,8 @@ resource "gcore_dns_zone" "advanced" {
 - `meta` (Map of String) arbitrarily data of zone in json format
 you can specify `webhook` url and `webhook_method` here
 webhook will get a map with three arrays: for created, updated and deleted rrsets
-`webhook_method` can be omitted, POST will be used by default
+`webhook_method` can be POST, PUT or PATCH; it can be omitted, POST will be used by default
+webhook must be an absolute http or https URL of a public address; redirects are not followed
 - `nx_ttl` (Number) Time To Live of cache
 - `primary_server` (String) primary master name server for zone
 - `refresh` (Number) number of seconds after which secondary name servers should query the master for the SOA record, to detect zone changes.
