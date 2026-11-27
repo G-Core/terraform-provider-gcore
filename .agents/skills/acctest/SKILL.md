@@ -175,8 +175,8 @@ explicit opt-in that says what it does.
 
 Reserved fixed IPs take the second route. `name` is computed by the API, there is no tags field, and an external
 address sits on the region's shared public network rather than a test one, so nothing identifies the run.
-`GCORE_SWEEP_ALL_RESERVED_FIXED_IPS=1` deletes every external address in the `DOWN` state in the project; unset,
-the sweeper deletes nothing. What makes that acceptable is scope, not precision: the list call is project-scoped,
+`GCORE_SWEEP_ALL_RESERVED_FIXED_IPS=1` deletes every unattached external address in the project; unset,
+the sweeper only logs them. What makes that acceptable is scope, not precision: the list call is project-scoped,
 so it reaches only a project dedicated to acceptance tests. **Do not copy the pattern into an account-global
 sweeper**, where there is no such boundary.
 
@@ -184,6 +184,9 @@ The residual cost is that it cannot tell a leaked address from one a concurrent 
 serialised by a shared concurrency group, so the exposure is a local run overlapping a scheduled sweep, and the
 result is a confusing test failure rather than lost production capacity. Every deletion names the variable in the
 log so that failure is diagnosable.
+
+`./scripts/sweep-reserved-ips` lists the leftovers and asks before deleting all of them. Answer yes only when
+nothing else is running in the project.
 
 **Manual audit**, for anything no sweeper reclaims: in the test project, list unattached floating IPs that lack
 the `gcore_tf_acctest_run` tag and delete the ones no one recognises. The fix that would retire this step is

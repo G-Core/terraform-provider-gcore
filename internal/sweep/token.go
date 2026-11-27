@@ -42,8 +42,8 @@ const (
 	// permanently.
 	//
 	// Unlike EnvSweepUntokenized, which still narrows to test-prefixed names,
-	// this narrows to nothing beyond project, region, IsExternal and DOWN. What
-	// makes that tolerable is scope rather than precision: the list call is
+	// this narrows to nothing beyond project, region, external and unattached.
+	// What makes that tolerable is scope rather than precision: the list call is
 	// project-scoped, so it can only reach a project dedicated to acceptance
 	// tests. Do not copy the pattern into an account-global sweeper, where the
 	// same reasoning does not hold.
