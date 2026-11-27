@@ -28,12 +28,12 @@ func (m *StorageObjectStorageBucketsDataSourceModel) toListParams(_ context.Cont
 }
 
 type StorageObjectStorageBucketsItemsDataSourceModel struct {
-	ID                                  types.String                                                                                            `tfsdk:"id" json:"name,computed"`
-	Cors                                customfield.NestedObject[StorageObjectStorageBucketsCorsDataSourceModel]                                `tfsdk:"cors" json:"cors,computed"`
-	StorageObjectStorageBucketLifecycle customfield.NestedObject[StorageObjectStorageBucketsStorageObjectStorageBucketLifecycleDataSourceModel] `tfsdk:"storage_object_storage_bucket_lifecycle" json:"lifecycle,computed"`
-	Name                                types.String                                                                                            `tfsdk:"name" json:"name,computed"`
-	Policy                              customfield.NestedObject[StorageObjectStorageBucketsPolicyDataSourceModel]                              `tfsdk:"policy" json:"policy,computed"`
-	StorageID                           types.Int64                                                                                             `tfsdk:"storage_id" json:"storage_id,computed"`
+	ID        types.String                                                                                            `tfsdk:"id" json:"name,computed"`
+	Cors      customfield.NestedObject[StorageObjectStorageBucketsCorsDataSourceModel]                                `tfsdk:"cors" json:"cors,computed"`
+	Lifecycle customfield.NestedObject[StorageObjectStorageBucketsStorageObjectStorageBucketLifecycleDataSourceModel] `tfsdk:"lifecycle" json:"lifecycle,computed"`
+	Name      types.String                                                                                            `tfsdk:"name" json:"name,computed"`
+	Policy    customfield.NestedObject[StorageObjectStorageBucketsPolicyDataSourceModel]                              `tfsdk:"policy" json:"policy,computed"`
+	StorageID types.Int64                                                                                             `tfsdk:"storage_id" json:"storage_id,computed"`
 }
 
 type StorageObjectStorageBucketsCorsDataSourceModel struct {

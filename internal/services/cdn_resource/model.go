@@ -9,7 +9,6 @@ import (
 
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -45,7 +44,6 @@ type CDNResourceModel struct {
 	Suspended          types.Bool                                        `tfsdk:"suspended" json:"suspended,computed"`
 	VpEnabled          types.Bool                                        `tfsdk:"vp_enabled" json:"vp_enabled,computed"`
 	WaapDomainID       types.String                                      `tfsdk:"waap_domain_id" json:"waap_domain_id,computed"`
-	Rules              customfield.List[jsontypes.Normalized]            `tfsdk:"rules" json:"rules,computed"`
 }
 
 func (m CDNResourceModel) MarshalJSON() (data []byte, err error) {

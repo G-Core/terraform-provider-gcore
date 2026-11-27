@@ -66,7 +66,7 @@ resource "gcore_cloud_k8s_cluster" "example_cloud_k8s_cluster" {
       routing_mode = "tunnel"
       tunnel = "geneve"
     }
-    cloud_k8s_cluster_provider = "cilium"
+    provider = "cilium"
   }
   csi = {
     nfs = {

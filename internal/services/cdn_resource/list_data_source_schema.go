@@ -1350,12 +1350,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Enables or disables SSL certificate validation of the origin server before completing any connection.\n\nPossible values:\n- **true** - Origin SSL certificate validation is enabled.\n- **false** - Origin SSL certificate validation is disabled.",
 							Computed:    true,
 						},
-						"rules": schema.ListAttribute{
-							Description: "Rules configured for the CDN resource.",
-							Computed:    true,
-							CustomType:  customfield.NewListType[jsontypes.Normalized](ctx),
-							ElementType: jsontypes.NormalizedType{},
-						},
 						"secondary_hostnames": schema.ListAttribute{
 							Description: "Additional delivery domains (CNAMEs) that will be used to deliver content via the CDN.\n\nUp to ten additional CNAMEs are possible.\n\nA resource on a domain the service provides cannot have additional delivery domains. Use aliases instead.",
 							Computed:    true,

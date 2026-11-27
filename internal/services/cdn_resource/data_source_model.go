@@ -47,7 +47,6 @@ type CDNResourceDataSourceModel struct {
 	Updated            types.String                                                `tfsdk:"updated" json:"updated,computed"`
 	VpEnabled          types.Bool                                                  `tfsdk:"vp_enabled" json:"vp_enabled,computed"`
 	WaapDomainID       types.String                                                `tfsdk:"waap_domain_id" json:"waap_domain_id,computed"`
-	Rules              customfield.List[jsontypes.Normalized]                      `tfsdk:"rules" json:"rules,computed"`
 	SecondaryHostnames customfield.List[types.String]                              `tfsdk:"secondary_hostnames" json:"secondaryHostnames,computed"`
 	Options            customfield.NestedObject[CDNResourceOptionsDataSourceModel] `tfsdk:"options" json:"options,computed"`
 	FindOneBy          *CDNResourceFindOneByDataSourceModel                        `tfsdk:"find_one_by"`

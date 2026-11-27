@@ -102,8 +102,8 @@ type CloudK8SClusterAuthenticationOidcDataSourceModel struct {
 }
 
 type CloudK8SClusterCniDataSourceModel struct {
-	Cilium                  customfield.NestedObject[CloudK8SClusterCniCiliumDataSourceModel] `tfsdk:"cilium" json:"cilium,computed"`
-	CloudK8SClusterProvider types.String                                                      `tfsdk:"cloud_k8s_cluster_provider" json:"provider,computed"`
+	Cilium   customfield.NestedObject[CloudK8SClusterCniCiliumDataSourceModel] `tfsdk:"cilium" json:"cilium,computed"`
+	Provider types.String                                                      `tfsdk:"provider" json:"provider,computed"`
 }
 
 type CloudK8SClusterCniCiliumDataSourceModel struct {

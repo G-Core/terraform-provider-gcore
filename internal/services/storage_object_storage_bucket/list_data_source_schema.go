@@ -52,7 +52,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 						},
-						"storage_object_storage_bucket_lifecycle": schema.SingleNestedAttribute{
+						"lifecycle": schema.SingleNestedAttribute{
 							Computed:   true,
 							CustomType: customfield.NewNestedObjectType[StorageObjectStorageBucketsStorageObjectStorageBucketLifecycleDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{

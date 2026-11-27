@@ -234,7 +234,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 										},
 									},
 								},
-								"cloud_k8s_cluster_provider": schema.StringAttribute{
+								"provider": schema.StringAttribute{
 									Description: "CNI provider\nAvailable values: \"calico\", \"cilium\".",
 									Computed:    true,
 									Validators: []validator.String{

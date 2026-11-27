@@ -151,7 +151,6 @@ type CDNResourcesItemsDataSourceModel struct {
 	ProxySslCa         types.Int64                                                  `tfsdk:"proxy_ssl_ca" json:"proxy_ssl_ca,computed"`
 	ProxySslData       types.Int64                                                  `tfsdk:"proxy_ssl_data" json:"proxy_ssl_data,computed"`
 	ProxySslEnabled    types.Bool                                                   `tfsdk:"proxy_ssl_enabled" json:"proxy_ssl_enabled,computed"`
-	Rules              customfield.List[jsontypes.Normalized]                       `tfsdk:"rules" json:"rules,computed"`
 	SecondaryHostnames customfield.List[types.String]                               `tfsdk:"secondary_hostnames" json:"secondaryHostnames,computed"`
 	ShieldDc           types.String                                                 `tfsdk:"shield_dc" json:"shield_dc,computed"`
 	ShieldEnabled      types.Bool                                                   `tfsdk:"shield_enabled" json:"shield_enabled,computed"`
