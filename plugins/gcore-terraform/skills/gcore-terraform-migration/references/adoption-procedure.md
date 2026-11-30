@@ -28,14 +28,36 @@ terraform show -json | jq -r '
   [.. | objects | select(.mode? == "managed" and ((.type? // "") | startswith("gcore_")))][]
   | [.address, .values.id,
      (.values.security_group_id // ""),
-     ((.values.security_group_rules // []) | map(.id) | join(","))]
+     ((.values.security_group_rules // []) | map(.id) | join(",")),
+     ((.values.resource_id // .values.domain_id // "") | tostring),
+     ((.values.policies // {}) | keys | join(","))]
   | @tsv' > v0-identities.tsv
 ```
+
+The fifth column is the parent ID of a CDN rule (`resource_id`) or of a WAAP rule or policy set (`domain_id`).
+The sixth lists the policy IDs of a `gcore_waap_policy`. Both are parts of v2 import IDs.
+Columns can be empty. Read the file with `cut -f` or `awk -F'\t'`, not with `IFS=$'\t' read`, which merges empty
+columns.
+
+If the configuration looks policy IDs up with `data "gcore_waap_domain_policy"`, also collect the lookup-to-ID
+pairs. The columns are the data source address, its `for_each` key or `count` index (empty without one), the policy
+ID and the domain ID. The import map then uses the same keys as the resource:
+
+```sh
+terraform show -json | jq -r '
+  [.. | objects | select(.mode? == "data" and .type? == "gcore_waap_domain_policy")][]
+  | [.address, (.index // "" | tostring), .values.id, (.values.domain_id | tostring)]
+  | @tsv' > v0-policy-ids.tsv
+```
+
+Without that data source, read `GET /waap/v1/domains/<domain_id>/rule-sets` and match the group and name of each
+rule.
 
 To match security-group rules to their v2 resources, the user reads the rule fields locally with
 `terraform state show`. Rule descriptions are free text, so they stay out of the shared output.
 
 Add the project and region from configuration to build the v2 IDs in [the mapping](v2-mapping.md).
+CDN and WAAP IDs have no project or region.
 
 State is not evidence for two facts, so read them from the API (GET only):
 
@@ -57,6 +79,7 @@ floating IP to port attachments, security-group rule IDs, and router interface s
 Work on a branch. Keep the v0 configuration and lockfile recoverable.
 
 - Change the constraint to the exact target, for example `version = "2.0.0"`, and commit the new lockfile.
+  Child modules often repeat the constraint. Update each one, so that no module still states a v0 range.
 - Rename types and convert blocks to attributes as the mapping describes. Update every reference, including
   `depends_on`, outputs, and data sources in other roots.
 - Apply the per-type workarounds: router `ignore_changes = [interfaces]`, pool order, standalone cluster rules,
@@ -64,6 +87,12 @@ Work on a branch. Keep the v0 configuration and lockfile recoverable.
 - Leave unrelated providers at their recorded versions. `terraform init -upgrade` would upgrade them too.
   Instead, delete only the `g-core/gcore` block from `.terraform.lock.hcl` and run plain `terraform init`.
 - Keep the credential variable and pass it to `api_key`: a v0 permanent API token is accepted as a v2 API key.
+
+**A local build as the target.** A rehearsal can use a build that is not published, served through `dev_overrides`
+in the CLI configuration. Terraform then ignores the version constraint and the lockfile for that provider.
+Remove the gcore lock entry and skip `terraform init`: it would look for the constraint in the registry.
+`validate`, `state rm`, `plan` and `apply` run without it. Pin the exact version and commit the lockfile once the
+release is published. A local build is a rehearsal target only.
 
 Add a temporary `migration.tf` with one `import` block per object:
 
@@ -94,6 +123,8 @@ import {
 ## 3. Remove v0 Entries From State (state write)
 
 Back up the state first and confirm the copy can be restored. Then:
+
+`state rm` needs no provider, so it also works before `init`. `init` is there for the plan in step 4.
 
 ```sh
 terraform init            # after removing only the gcore lock entry; installs the pinned v2 release
@@ -130,7 +161,12 @@ explaining it.
 Reject any create, destroy, replace, IP or port change, interface or pool reordering, interface count change,
 rename, tag change, or a security group the object doesn't already have. Fix the configuration and plan again.
 Review the saved plan with `terraform show -json`, not only the text output. Plans can contain secrets, so
-store them like state.
+store them like state. The JSON holds input variables in clear under `.variables`, including a provider token
+passed as a variable, and the binary plan holds them too. Drop them with `jq 'del(.variables)'` before you keep
+the JSON, and delete the binary plan after the apply.
+
+Work out the expected number of imports before the plan. It is not always the number of v0 addresses: each
+`gcore_waap_policy` becomes one import per policy.
 
 Don't run `-refresh-only` between the import plan and the adopting apply. It closes the instance
 create-only adoption window (see the mapping).
@@ -142,7 +178,15 @@ terraform apply migrate.plan
 terraform plan -detailed-exitcode   # must exit 0
 ```
 
-On a rehearsal, run the apply with `TF_LOG_PROVIDER=DEBUG TF_LOG_PATH=…` and check that it sent only GET requests.
+On a rehearsal, set `TF_LOG_PROVIDER=DEBUG TF_LOG_PATH=…` on the `terraform plan -out=migrate.plan` run and on the
+apply, and check that they sent only GET requests. Import reads happen during the plan, and the apply of a saved
+plan that only imports can send no request at all. Count request lines only:
+
+```sh
+grep -oE '(GET|POST|PUT|PATCH|DELETE) /[^ ]* HTTP/' tf.log | cut -d' ' -f1 | sort | uniq -c
+```
+
+A search for bare method names also matches `allow:` response headers and option values.
 The log contains the `Authorization` header, so redact or delete it.
 
 Delete `migration.tf` and plan again. It must still exit 0. Keep the per-type `lifecycle` workarounds, such as
@@ -162,6 +206,12 @@ applies instead of applying a plan made earlier.
 Compare the step 1 baseline with the API. Node and instance IDs, `created_at`, port IDs and IPs must be unchanged,
 floating IPs still attached, rule IDs unchanged, and router interfaces still on the subnet.
 A clean plan is necessary, but it does not prove this on its own.
+
+For CDN and WAAP objects, save the API's JSON for each object before step 3 and compare it after step 5.
+IDs, `cname`, origin group sources, rule order and every option must be the same. Fields that the API updates by
+itself, such as `updated`, can differ. The endpoints are `/cdn/origin_groups/<id>`, `/cdn/resources/<id>`,
+`/cdn/resources/<resource_id>/rules/<id>`, `/waap/v1/domains/<id>`, `/waap/v1/domains/<id>/rule-sets` for the
+policy modes, and `/waap/v1/domains/<id>/advanced-rules/<id>`.
 
 ## Recovery
 

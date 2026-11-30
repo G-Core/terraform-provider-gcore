@@ -68,7 +68,7 @@ Record source URLs and version for each changed type, field, import format, and 
 Recheck coverage at the selected release instead of treating old findings as permanent limitations.
 
 Use [the verified mapping](references/v2-mapping.md). It records import formats and per-type hazards found by
-adopting real v0 objects. Its first line names the release this copy ships with, and the rows are verified for it.
+adopting real v0 objects. Its header names the release this copy ships with, and the rows are verified for it.
 Compare that release with the exact v2 target established with the user. Until the configuration is rewritten,
 `required_providers` and `.terraform.lock.hcl` describe the v0 source, not the target. If the target differs from the
 mapping's release, say so, treat the rows as unverified for the target, and suggest the copy of this skill from the

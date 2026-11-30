@@ -1,5 +1,12 @@
 # v2 types named in plugins/gcore-terraform/skills/gcore-terraform-migration/references/v2-mapping.md.
 # scripts/check-migration-mapping fails when this list and the mapping disagree.
+# A line that starts with "!" is a name the mapping mentions that has no service directory of its own:
+# a v0-only type, or a list data source that lives in the directory of its resource. The check ignores the name.
+# For a list data source, add the mapped type after the name. The check then also tracks the list data source
+# files of that type, because the mapping relies on them.
+gcore_cdn_origin_group
+gcore_cdn_resource
+gcore_cdn_resource_rule
 gcore_cloud_floating_ip
 gcore_cloud_instance
 gcore_cloud_k8s_cluster
@@ -19,3 +26,11 @@ gcore_cloud_ssh_key
 gcore_cloud_volume
 gcore_dns_zone
 gcore_dns_zone_dnssec
+gcore_waap_domain
+gcore_waap_domain_advanced_rule
+gcore_waap_domain_policy
+!gcore_cdn_origingroup
+!gcore_cdn_rule
+!gcore_waap_advanced_rule
+!gcore_waap_policy
+!gcore_waap_domain_policies gcore_waap_domain_policy

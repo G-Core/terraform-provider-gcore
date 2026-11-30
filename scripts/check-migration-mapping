@@ -30,8 +30,12 @@ fail() {
 grep -q '^\*\*Verified against:\*\* .*x-release-please-version' "$MAPPING" ||
   fail "the **Verified against:** line in $MAPPING has no x-release-please-version marker"
 
-listed=$(grep -v -e '^#' -e '^$' "$TYPES" | sort -u)
-mentioned=$(grep -oE 'gcore_(cloud|dns)_[a-z0-9_]*' "$MAPPING" | sort -u)
+listed=$(grep -v -e '^#' -e '^!' -e '^$' "$TYPES" | sort -u)
+# Names without a service directory of their own, such as v0-only types, carry a leading "!" in the types list.
+ignored=$(grep '^!' "$TYPES" | cut -c2- | awk '{print $1}' | sort -u)
+# A mapped type after an ignored name means the name is a list data source of that type that the mapping relies on.
+with_list=$(grep '^!' "$TYPES" | awk 'NF > 1 {print $2}' | sort -u)
+mentioned=$(grep -oE 'gcore_(cloud|dns|cdn|waap)_[a-z0-9_]*' "$MAPPING" | sort -u | grep -vxF -f <(echo "$ignored") || true)
 if [[ "$listed" != "$mentioned" ]]; then
   fail "$TYPES and the mapping disagree: $(diff <(echo "$listed") <(echo "$mentioned") | grep '^[<>]' | tr '\n' ' ')"
 fi
@@ -41,9 +45,10 @@ base=$(git log "$REF" -1 --format=%H --invert-grep --grep='^release: ' -- "$MAPP
 [[ -n "$base" ]] || fail "no commit in the history of $REF changes $MAPPING or $TYPES"
 since="the last re-verification (${base:0:8})"
 
-# Files that decide how import, plan and update behave. Tests, list data sources
-# and sweepers do not affect adoption.
-exclude=(':(exclude,glob)**/*_test.go' ':(exclude,glob)**/list_data_source*.go' ':(exclude,glob)**/sweep.go')
+# Files that decide how import, plan and update behave. Tests and sweepers do not
+# affect adoption. List data sources do so only when the mapping relies on them.
+exclude=(':(exclude,glob)**/*_test.go' ':(exclude,glob)**/sweep.go')
+list_exclude=':(exclude,glob)**/list_data_source*.go'
 shared=(internal/apijson internal/planmodifiers internal/importpath internal/importadoption)
 
 changed_types=()
@@ -51,13 +56,15 @@ report=""
 for type in $listed; do
   dir="internal/services/${type#gcore_}"
   git cat-file -e "$REF:$dir" 2>/dev/null || fail "$type has no directory $dir at $REF"
-  files=$(git diff --name-only "$base" "$REF" -- "$dir" "${exclude[@]}")
+  type_exclude=("${exclude[@]}")
+  grep -qxF "$type" <<<"$with_list" || type_exclude+=("$list_exclude")
+  files=$(git diff --name-only "$base" "$REF" -- "$dir" "${type_exclude[@]}")
   if [[ -n "$files" ]]; then
     changed_types+=("$type")
     report+="$type:"$'\n'"$(sed 's/^/  /' <<<"$files")"$'\n'
   fi
 done
-shared_files=$(git diff --name-only "$base" "$REF" -- "${shared[@]}" "${exclude[@]}")
+shared_files=$(git diff --name-only "$base" "$REF" -- "${shared[@]}" "${exclude[@]}" "$list_exclude")
 if [[ -n "$shared_files" ]]; then
   report+="shared code:"$'\n'"$(sed 's/^/  /' <<<"$shared_files")"$'\n'
 fi

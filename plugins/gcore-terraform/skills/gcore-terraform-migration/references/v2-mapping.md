@@ -16,6 +16,13 @@ v0 types, and no state upgraders or move support for them. So adoption means rem
 importing the object under its v2 type. See [the adoption procedure](adoption-procedure.md).
 
 Import IDs change separator. v0 used `<project>:<region>:<id>`, and v2 uses `<project>/<region>/<id>`.
+CDN and WAAP objects belong to the account, so their import IDs have no project or region.
+
+**The CDN and WAAP rows need a release later than `2.0.0-rc.3`.** That release shows diffs and errors on these
+types that later releases fix. Their status says "after rc.3" for this reason.
+"Rehearsed from 0.34.0, after rc.3" means the rehearsal ran on a build of the provider's main branch that is later
+than `2.0.0-rc.3`. It covered origin groups with host sources, CDN resources and rules with the options listed in
+[CDN options](#cdn-options), WAAP domains, policies, and advanced rules with the `allow` action.
 
 ## Provider
 
@@ -50,6 +57,12 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_lbmember` | `gcore_cloud_load_balancer_pool_member` | `p/r/<pool_id>/<member_id>` | Rehearsed from 0.8.3 |
 | `gcore_dns_zone` | `gcore_dns_zone` | `<zone_name>` | Source-read |
 | `gcore_dns_zone.dnssec` | `gcore_dns_zone_dnssec` | `<zone_name>` | Source-read |
+| `gcore_cdn_origingroup` | `gcore_cdn_origin_group` | `<origin_group_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_cdn_resource` | `gcore_cdn_resource` | `<resource_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_cdn_rule` | `gcore_cdn_resource_rule` | `<resource_id>/<rule_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_waap_domain` | `gcore_waap_domain` | `<domain_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_waap_policy` | one `gcore_waap_domain_policy` per policy | `<domain_id>/<policy_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_waap_advanced_rule` | `gcore_waap_domain_advanced_rule` | `<domain_id>/<rule_id>` | Rehearsed from 0.34.0, after rc.3 |
 
 ## Data Sources
 
@@ -58,8 +71,11 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_k8sv2_kubeconfig` | `gcore_cloud_k8s_cluster_kubeconfig` | Rehearsed. Same inputs, same base64 `client_certificate`, `client_key`, `cluster_ca_certificate`, `host` |
 | `gcore_network` | `gcore_cloud_network` | Rehearsed. `name = "…"` becomes `find_one_by = { name = "…" }`; `.id` and `.subnets` (subnet IDs) are exported |
 | `gcore_securitygroup` | `gcore_cloud_security_group` | Rehearsed. `name = "…"` becomes `find_one_by = { name = "…" }` |
+| `gcore_waap_domain_policy` | `gcore_waap_domain_policies` | Rehearsed from 0.34.0, after rc.3. v0 found one policy by `name` and `group`. v2 lists the policies of a domain in `items`: filter by `group` and `name`. The v2 data source with the v0 name reads one policy by `policy_id` |
 
-A v0 data source left in state does not break the v2 plan. A refresh-only apply replaces the entry.
+A v0 data source left in state does not break the v2 plan, even when v2 has a data source with the same type name
+and another schema. A refresh-only apply replaces the entry. An apply also drops entries whose data source is no
+longer in the configuration.
 
 ## Per-Type Changes And Hazards
 
@@ -266,3 +282,144 @@ values, so check that they match the live ones before you apply.
 `name` set to the zone name and `enabled = true`, and import it by the zone name. It imports without a diff and
 exposes the DS record (`ds`, `key_tag`, `digest`, `public_key` and more) to pass to the registrar. Destroying it
 turns DNSSEC off on the zone. For a v0 zone with `dnssec` unset or `false`, no DNSSEC resource is needed.
+
+### CDN options
+
+This section applies to `gcore_cdn_resource` and `gcore_cdn_resource_rule`.
+
+`options { ... }` and every option block inside it become attributes: `options = { gzip_on = { ... } }`.
+A v0 `dynamic` block becomes a conditional value, for example
+`ip_address_acl = var.ip_acl != null ? { enabled = true, policy_type = "allow", excepted_values = var.ip_acl } : null`.
+A `null` option is the same as an option left out. Option names and their fields keep their v0 names.
+In v2, `enabled` and the value field are required in nearly every option. A module that passes
+`lookup(x, "enabled", null)` still works while the caller sets both. An option without one of them fails at plan.
+
+**An option left out of the configuration is not managed.** v2 does not turn it off and does not read it into the
+plan: the object keeps the option's live setting, and the plan shows nothing. v0 turned off an option that was
+removed. So after adoption, an option that is live but not in the configuration stays as it is. This is the
+documented v2 behaviour, not a migration diff. To turn an option off, keep it with `enabled = false`.
+Do not copy live options into the configuration only to make it complete.
+
+The rehearsal covered `allowed_http_methods`, `cors`, `edge_cache_settings`, `fastedge`, `force_return`, `gzip_on`,
+`host_header`, `http3_enabled`, `ignore_query_string`, `ip_address_acl`, `redirect_http_to_https`,
+`response_headers_hiding_policy`, `rewrite`, `sni`, `stale`, `static_request_headers`, `tls_versions` and `waap`.
+The other options follow the same conversion rule but are source-read.
+
+Value changes inside options:
+
+| v0 | v2 |
+| --- | --- |
+| `fastedge { on_request_headers { ... } }` | `fastedge = { enabled = true, on_request_headers = { ... } }`. `app_id` is a string: use `tostring()` on a number |
+| `static_response_headers { value { name, value, always } }` | `static_response_headers = { enabled, value = [{ name, value, always }] }` |
+| `sni { sni_type = "dynamic" }` | The same fields. `custom_hostname` is needed only for `sni_type = "custom"` |
+| `edge_cache_settings { default = "…" }` | The same fields. Leave `value` out when v0 set only `default` |
+
+`proxy_next_upstream`, `response_headers_hiding_policy.excepted` and the other value lists of names compare
+without order, and header names without case. Copy them as they are in v0.
+
+**v0 baseline.** v0 plans a case-only update of `response_headers_hiding_policy.excepted` on every run, for
+example `"x-robots-tag"` to `"X-Robots-Tag"`: the API returns header names in lower case. Accept this one diff in
+the v0 baseline plan and do not apply it. v2 compares the names without case, so the diff is gone after adoption.
+
+### CDN origin group
+
+`origin { source, enabled, backup }` blocks become one `sources = [{ source, enabled, backup }]` list, in the same
+order. `name`, `use_next` and `proxy_next_upstream` keep their names. `proxy_next_upstream` is a set, so its order
+does not matter.
+
+The v0 `auth { s3_* }` block becomes an S3 entry in `sources` with `origin_type = "s3"` and a `config` object.
+The S3 keys are write-only in v2 and import cannot read them. This case is untested.
+
+Other resources reference the group by `.id`, as in v0.
+
+### CDN resource
+
+The type keeps its name, so remove the v0 entry from state and import the resource by its ID like any other type.
+`cname`, `description`, `origin_group`, `origin_protocol`, `secondary_hostnames`, `ssl_enabled`, `ssl_data`,
+`active`, `primary_resource` and the `proxy_ssl_*` arguments keep their names. Convert `options` as described in
+[CDN options](#cdn-options).
+
+v2 has no `origin` argument. A v0 resource that set `origin` in place of `origin_group` needs the ID of the
+origin group that v0 created for it, from v0 state. This case is untested.
+
+The resource does not list its rules. Rules are `gcore_cdn_resource_rule` resources.
+
+`waap_domain_id` is the ID of the WAAP domain that the CDN creates when `options.waap` is on. Use it for
+`gcore_waap_domain` (see below).
+
+### CDN rule
+
+`gcore_cdn_rule` becomes `gcore_cdn_resource_rule`. `origin_protocol` becomes `override_origin_protocol`: in v2,
+`origin_protocol` is read-only and shows the protocol in effect. `resource_id`, `name`, `rule`, `rule_type`,
+`weight`, `active` and `origin_group` keep their names. Convert `options` as described in
+[CDN options](#cdn-options).
+
+The import ID needs the CDN resource ID and the rule ID. v0 state holds them as `resource_id` and `id`.
+For rules made with `for_each`, build one map from the `for_each` key to the rule ID per CDN resource, and use one
+`import` block with `for_each`.
+
+### WAAP domain
+
+v0 found the domain by `name`. v2 takes `domain_id` and has no `name` argument:
+
+```hcl
+resource "gcore_waap_domain" "site" {
+  domain_id = gcore_cdn_resource.site.waap_domain_id
+  status    = "active"
+}
+```
+
+The ID is the v0 resource's `id`. If the configuration also manages the CDN resource of the domain, reference
+its `waap_domain_id` as above and remove the v0 `depends_on`. Otherwise set the number.
+If the CDN resource is in a child module, add a module output for `waap_domain_id`. It is a string and `domain_id`
+is a number: Terraform converts it, and the plan stays clean.
+
+v2 exports both `id` and `domain_id` with the same value, so references to `.id` can stay.
+
+The resource creates and deletes nothing: it takes over the domain and sets `status`. Destroy leaves the domain
+in place. Manage each domain from one configuration only.
+
+### WAAP policies
+
+v0 managed all policies of a domain in one `gcore_waap_policy` with a `policies` map from policy ID to `true` or
+`false`. v2 has one `gcore_waap_domain_policy` per policy, with `domain_id`, `policy_id` and `mode`.
+The policy IDs are the same, and v0 state holds them as the keys of `policies`.
+
+`for_each` keys must be known at plan time, so key the resources by a static name, not by a looked-up ID.
+A configuration that looked IDs up by name and group can keep doing so:
+
+```hcl
+data "gcore_waap_domain_policies" "all" {
+  domain_id = gcore_waap_domain.site.domain_id
+}
+
+resource "gcore_waap_domain_policy" "common" {
+  for_each  = local.policies # "<group>::<name>" => { group, name, enabled }
+  domain_id = gcore_waap_domain.site.domain_id
+  policy_id = one([
+    for p in data.gcore_waap_domain_policies.all.items : p.id
+    if lower(p.group) == lower(each.value.group) && lower(p.name) == lower(each.value.name)
+  ])
+  mode = each.value.enabled
+}
+```
+
+Policy names repeat across groups, so match on both. v0 ignored case in both, and `lower()` keeps that.
+Import each policy with `<domain_id>/<policy_id>`, using a map with the same keys as the resource. A domain has dozens of policies, so the import list is long: generate it
+from v0 state, do not type it. [The adoption procedure](adoption-procedure.md) has the command.
+One `gcore_waap_policy` becomes one import per policy, so the import count is much higher than the v0 address count.
+
+Policies are built in. Terraform never creates or deletes them, and a policy without a resource keeps its mode.
+
+### WAAP advanced rule
+
+`gcore_waap_advanced_rule` becomes `gcore_waap_domain_advanced_rule`. `domain_id`, `name`, `enabled`, `source`,
+`description` and `phase` keep their names. The `action` block becomes an attribute, and an action without
+settings is an empty map:
+
+| v0 | v2 |
+| --- | --- |
+| `action { allow = true }` | `action = { allow = {} }` |
+| `action { block { status_code, action_duration } }` | `action = { block = { status_code, action_duration } }` |
+
+`captcha`, `handshake` and `monitor` follow `allow`. `tag` follows `block`. Only the `allow` action is checked.
