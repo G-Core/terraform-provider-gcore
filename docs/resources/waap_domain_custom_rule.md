@@ -12,7 +12,8 @@ WAAP custom rules allow, block, challenge, monitor or tag requests to a domain w
 A rule triggers when all of its conditions match. Each entry of `conditions` sets exactly one condition type, and a
 rule takes between 1 and 5 conditions. A `request_rate` condition must be the only condition of its rule. Set
 exactly one kind in `action`. The `allow`, `captcha`, `handshake` and `monitor` actions take no settings: write them
-as `{}`. The API ignores any keys inside them, so a non-empty value shows a change on every plan.
+as `{}`, for example `captcha = {}`. The API drops any keys inside them, so the provider rejects a non-empty map at
+plan time with `map must contain at most 0 elements`.
 
 The API stores some values in a canonical form, and the provider rejects any other form at plan time so the rule
 does not drift: IP addresses in canonical notation (`2001:db8::1`, not `2001:DB8:0::1`), JA3 and JA4 fingerprints

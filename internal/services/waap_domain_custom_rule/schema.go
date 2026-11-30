@@ -9,6 +9,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -58,6 +59,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The WAAP allows the request",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
+						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"block": schema.SingleNestedAttribute{
 						Description: "WAAP block action behavior could be configured with response status code and action duration.",
@@ -87,16 +89,19 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The WAAP presents the user with a captcha",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
+						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"handshake": schema.MapAttribute{
 						Description: "The WAAP performs automatic browser validation",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
+						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"monitor": schema.MapAttribute{
 						Description: "The WAAP monitors the request but takes no action",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
+						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"tag": schema.SingleNestedAttribute{
 						Description: "WAAP tag action gets a list of tags to tag the request scope with",

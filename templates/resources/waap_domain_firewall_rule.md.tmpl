@@ -9,7 +9,7 @@ description: |-
 
 {{ .Description }}
 
-Set exactly one of `action.allow` or `action.block`, and exactly one of `ip` or `ip_range` in the condition. `action.allow` takes no settings: write `allow = {}`.
+Set exactly one of `action.allow` or `action.block`, and exactly one of `ip` or `ip_range` in the condition. `action.allow` takes no settings: write `allow = {}`. The API drops any keys inside it, so the provider rejects a non-empty map at plan time with `map must contain at most 0 elements`.
 
 Write values exactly as the API stores them; the provider rejects anything the API would rewrite, because it would show a change on every plan:
 
