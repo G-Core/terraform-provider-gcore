@@ -34,7 +34,7 @@ data "gcore_fastedge_template" "example_fastedge_template" {
 - `long_descr` (String) Detailed markdown description explaining template features and usage
 - `name` (String) Unique name for the template (used for identification and searching)
 - `owned` (Boolean) Is the template owned by user?
-- `params` (Attributes List) Parameters (see [below for nested schema](#nestedatt--params))
+- `params` (Attributes Set) Parameters (see [below for nested schema](#nestedatt--params))
 - `short_descr` (String) Brief one-line description displayed in template listings
 
 <a id="nestedatt--find_one_by"></a>
