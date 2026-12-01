@@ -168,7 +168,19 @@ func (r *FastedgeSecretResource) Update(ctx context.Context, req resource.Update
 		}
 	}
 
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	// The PATCH body differs from the configured slots: removed slots are
+	// sent without a value so the API deletes them.
+	body := *data
+	if slotsChanged {
+		patchSlots, d := secretSlotsPatchBody(ctx, data.SecretSlots, state.SecretSlots)
+		resp.Diagnostics.Append(d...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		body.SecretSlots = patchSlots
+	}
+
+	dataBytes, err := body.MarshalJSONForUpdate(*state)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
@@ -282,6 +294,18 @@ func (r *FastedgeSecretResource) Read(ctx context.Context, req resource.ReadRequ
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+
+	// UnmarshalComputed keeps a non-null secret_slots from state, so a slot
+	// added or removed outside Terraform would never show up in a plan. Take
+	// the slot list from the API response instead.
+	apiData := new(FastedgeSecretModel)
+	if err := apijson.Unmarshal(bytes, &apiData); err != nil {
+		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
+		return
+	}
+	if !apiData.SecretSlots.IsNull() && !apiData.SecretSlots.IsUnknown() {
+		data.SecretSlots = apiData.SecretSlots
 	}
 
 	// Restore ID since it's not in the GET response body
@@ -407,8 +431,14 @@ func (r *FastedgeSecretResource) ModifyPlan(ctx context.Context, req resource.Mo
 		return
 	}
 
-	// If config has no secret_slots, let Terraform handle it normally.
-	if config.SecretSlots.IsNull() || config.SecretSlots.IsUnknown() {
+	if config.SecretSlots.IsUnknown() {
+		return
+	}
+
+	// secret_slots is not configured: the slots are not managed, so keep
+	// what is in state. Use `secret_slots = []` to remove every slot.
+	if config.SecretSlots.IsNull() {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("secret_slots"), state.SecretSlots)...)
 		return
 	}
 
@@ -444,6 +474,7 @@ func (r *FastedgeSecretResource) ModifyPlan(ctx context.Context, req resource.Mo
 					}
 				}
 			}
+			resp.Diagnostics.Append(removedSlotsInUseWarning(apiBytes, apiChecksumBySlot, configSlots)...)
 		}
 	}
 
