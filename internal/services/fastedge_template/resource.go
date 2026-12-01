@@ -74,6 +74,10 @@ func (r *FastedgeTemplateResource) Create(ctx context.Context, req resource.Crea
 		ctx,
 		fastedge.TemplateNewParams{},
 		option.WithRequestBody("application/json", dataBytes),
+		// The API rejects a body without "owned" and ignores the value sent.
+		// It also rejects readOnly properties in a request, so drop this
+		// line once the API marks "owned" readOnly.
+		option.WithJSONSet("owned", true),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -102,7 +106,10 @@ func (r *FastedgeTemplateResource) Update(ctx context.Context, req resource.Upda
 		return
 	}
 
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	// PUT replaces the template: send the full body. The API rejects the
+	// explicit nulls MarshalJSONForUpdate emits for attributes removed from
+	// the configuration, and clears any attribute the body leaves out.
+	dataBytes, err := data.MarshalJSON()
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
@@ -113,6 +120,7 @@ func (r *FastedgeTemplateResource) Update(ctx context.Context, req resource.Upda
 		data.ID.ValueInt64(),
 		fastedge.TemplateReplaceParams{},
 		option.WithRequestBody("application/json", dataBytes),
+		option.WithJSONSet("owned", true),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)

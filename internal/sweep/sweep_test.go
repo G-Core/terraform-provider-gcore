@@ -58,6 +58,7 @@ import (
 	// FastEdge
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/fastedge_app"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/fastedge_binary"
+	_ "github.com/G-Core/terraform-provider-gcore/internal/services/fastedge_template"
 
 	// Storage
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/storage_object_storage"
