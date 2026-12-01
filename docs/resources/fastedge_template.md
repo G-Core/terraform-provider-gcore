@@ -35,7 +35,7 @@ resource "gcore_fastedge_template" "example_fastedge_template" {
 
 - `binary_id` (Number) ID of the WebAssembly binary to use for this template
 - `name` (String) Unique name for the template (used for identification and searching)
-- `params` (Attributes List) Parameters (see [below for nested schema](#nestedatt--params))
+- `params` (Attributes Set) Parameters (see [below for nested schema](#nestedatt--params))
 
 ### Optional
 
