@@ -50,10 +50,10 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Description: "Brief one-line description displayed in template listings",
 				Computed:    true,
 			},
-			"params": schema.ListNestedAttribute{
+			"params": schema.SetNestedAttribute{
 				Description: "Parameters",
 				Computed:    true,
-				CustomType:  customfield.NewNestedObjectListType[FastedgeTemplateParamsDataSourceModel](ctx),
+				CustomType:  customfield.NewNestedObjectSetType[FastedgeTemplateParamsDataSourceModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"data_type": schema.StringAttribute{

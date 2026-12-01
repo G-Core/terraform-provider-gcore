@@ -33,7 +33,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Unique name for the template (used for identification and searching)",
 				Required:    true,
 			},
-			"params": schema.ListNestedAttribute{
+			"params": schema.SetNestedAttribute{
 				Description: "Parameters",
 				Required:    true,
 				NestedObject: schema.NestedAttributeObject{
