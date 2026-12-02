@@ -130,8 +130,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "The ID of the task that created this volume. The value is null if the volume was not created by a task.",
-				Computed:    true,
+				Description:   "The ID of the task that created this volume. The value is null if the volume was not created by a task.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"is_root_volume": schema.BoolAttribute{
 				Description: "Indicates whether this is a root volume.",
