@@ -95,6 +95,9 @@ jobs:
           # The VAST file share tests create their shares in this region, which
           # the sweep job also sweeps.
           GCORE_FILE_SHARE_VAST_REGION_ID: ${{ vars.GCORE_FILE_SHARE_VAST_REGION_ID }}
+          # The fastedge_template tests skip without this. The tests only
+          # reference the binary and never create or delete it.
+          GCORE_FASTEDGE_BINARY_ID: ${{ vars.GCORE_FASTEDGE_BINARY_ID }}
         run: |
           set -euo pipefail
           printf '%s\n' "$JOB" > job.json
