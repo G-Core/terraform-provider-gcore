@@ -39,7 +39,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured()},
 			},
 			"type": schema.StringAttribute{
-				Description: "Must be 'external'\nAvailable values: \"external\", \"subnet\", \"any_subnet\", \"ip_address\", \"port\".",
+				Description: "Type of the reserved fixed IP. `external`: the platform selects an address in a public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an address in a subnet of the network `network_id`. `ip_address`: the address `ip_address` in the network `network_id`. `port`: the address of the port `port_id`.\nAvailable values: \"external\", \"subnet\", \"any_subnet\", \"ip_address\", \"port\".",
 				Required:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(

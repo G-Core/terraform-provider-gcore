@@ -20,7 +20,7 @@ Creates an ingress rule allowing HTTPS traffic from a specific CIDR range.
 resource "gcore_cloud_security_group_rule" "allow_https" {
   project_id       = 1
   region_id        = 1
-  group_id         = gcore_cloud_security_group.web.id
+  security_group_id = gcore_cloud_security_group.web.id
   direction        = "ingress"
   ethertype        = "IPv4"
   protocol         = "tcp"
@@ -38,7 +38,7 @@ resource "gcore_cloud_security_group_rule" "allow_https" {
 
 - `direction` (String) Ingress or egress, which is the direction in which the security group is applied
 Available values: "egress", "ingress".
-- `group_id` (String) Security group ID
+- `security_group_id` (String) Security group ID
 
 ### Optional
 
@@ -48,7 +48,7 @@ Available values: "IPv4", "IPv6".
 - `port_range_max` (Number) The maximum port number in the range that is matched by the security group rule
 - `port_range_min` (Number) The minimum port number in the range that is matched by the security group rule
 - `project_id` (Number) Project ID
-- `protocol` (String) V2 protocol enum without 'any'. Use null for all protocols instead.
+- `protocol` (String) Protocol of a security group rule.
 Available values: "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
 - `region_id` (Number) Region ID
 - `remote_group_id` (String) The remote group UUID to associate with this security group
@@ -64,6 +64,6 @@ Available values: "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", 
 Import is supported using the following syntax:
 
 ```shell
-$ terraform import gcore_cloud_security_group_rule.example '<project_id>/<region_id>/<group_id>/<rule_id>'
+$ terraform import gcore_cloud_security_group_rule.example '<project_id>/<region_id>/<security_group_id>/<rule_id>'
 ```
 

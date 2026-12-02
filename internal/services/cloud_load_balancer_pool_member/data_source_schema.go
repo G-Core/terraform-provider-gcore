@@ -27,6 +27,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"member_id": schema.StringAttribute{
 				Description: "Member ID",
 				Optional:    true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 			"pool_id": schema.StringAttribute{
 				Description: "Pool ID",

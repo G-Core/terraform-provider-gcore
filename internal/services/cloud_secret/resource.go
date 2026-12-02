@@ -148,7 +148,7 @@ func (r *CloudSecretResource) Update(ctx context.Context, req resource.UpdateReq
 	// adoption window existed. Carry the prior state forward.
 	data.Algorithm = state.Algorithm
 	data.BitLength = state.BitLength
-	data.Created = state.Created
+	data.CreatedAt = state.CreatedAt
 	data.Mode = state.Mode
 	data.SecretType = state.SecretType
 	data.Status = state.Status

@@ -17,6 +17,7 @@ type CloudNetworkSubnetModel struct {
 	NetworkID      types.String                                                    `tfsdk:"network_id" json:"network_id,required"`
 	IPVersion      types.Int64                                                     `tfsdk:"ip_version" json:"ip_version,computed_optional"`
 	Name           types.String                                                    `tfsdk:"name" json:"name,required"`
+	EnableGateway  types.Bool                                                      `tfsdk:"enable_gateway" json:"enable_gateway,computed_optional"`
 	EnableDhcp     types.Bool                                                      `tfsdk:"enable_dhcp" json:"enable_dhcp,computed_optional"`
 	GatewayIP      types.String                                                    `tfsdk:"gateway_ip" json:"gateway_ip,computed_optional"`
 	DNSNameservers customfield.List[types.String]                                  `tfsdk:"dns_nameservers" json:"dns_nameservers,computed_optional"`

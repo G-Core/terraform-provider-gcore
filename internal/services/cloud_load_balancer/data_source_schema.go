@@ -31,6 +31,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"load_balancer_id": schema.StringAttribute{
 				Description: "Load-Balancer ID",
 				Optional:    true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
@@ -125,8 +128,16 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 			},
+			"vip_network_id": schema.StringAttribute{
+				Description: "ID of the network of the load balancer VIP port.",
+				Computed:    true,
+			},
 			"vip_port_id": schema.StringAttribute{
 				Description: "The ID of the Virtual IP (VIP) port.",
+				Computed:    true,
+			},
+			"vip_subnet_id": schema.StringAttribute{
+				Description: "ID of the subnet of `vip_address`. For a dual-stack load balancer, the subnet of the other address family is in `additional_vips`.",
 				Computed:    true,
 			},
 			"additional_vips": schema.ListNestedAttribute{

@@ -52,41 +52,20 @@ func (m CloudNetworkRouterModel) MarshalJSONForUpdate(state CloudNetworkRouterMo
 	return apijson.MarshalForPatch(mCopy, stateCopy)
 }
 
-// NormalizeExternalGateway reconciles the external_gateway_info field with the
-// shape Terraform expects, after unmarshalling an API response. Two
-// adjustments:
-//
-//  1. The SDK's Router.ExternalGatewayInfo is a value type, so a router with no
-//     gateway round-trips as an empty object ({"network_id":"","enable_snat":false,...})
-//     rather than null. Detect that empty shape and force the field to null so
-//     plan == state for gateway-less routers.
-//  2. The API GET payload omits the type field. The platform only exposes
-//     "manual" as a stable post-create value (the "default" form is a
-//     Create-time convenience that resolves to a concrete network_id), so we
-//     treat any returned gateway with a non-empty network_id as manual.
+// NormalizeExternalGateway sets external_gateway_info to null when the router
+// has no gateway. Router.ExternalGatewayInfo in the SDK is a value type, so a
+// router without a gateway comes back as an empty object
 func (m *CloudNetworkRouterModel) NormalizeExternalGateway(ctx context.Context) {
 	if m.ExternalGatewayInfo.IsNull() || m.ExternalGatewayInfo.IsUnknown() {
 		return
 	}
-	gw, diags := m.ExternalGatewayInfo.Value(ctx)
-	if diags.HasError() || gw == nil {
+	gateway, diags := m.ExternalGatewayInfo.Value(ctx)
+	if diags.HasError() || gateway == nil {
 		return
 	}
-	hasNetworkID := !gw.NetworkID.IsNull() && !gw.NetworkID.IsUnknown() && gw.NetworkID.ValueString() != ""
-	if !hasNetworkID {
-		// Empty gateway object from the SDK's value-type struct → null in state.
+	if gateway.NetworkID.ValueString() == "" {
 		m.ExternalGatewayInfo = customfield.NullObject[CloudNetworkRouterExternalGatewayInfoModel](ctx)
-		return
 	}
-	if !gw.Type.IsNull() && !gw.Type.IsUnknown() && gw.Type.ValueString() != "" {
-		return
-	}
-	gw.Type = types.StringValue("manual")
-	updated, diags := customfield.NewObject(ctx, gw)
-	if diags.HasError() {
-		return
-	}
-	m.ExternalGatewayInfo = updated
 }
 
 type CloudNetworkRouterInterfacesModel struct {
@@ -96,7 +75,6 @@ type CloudNetworkRouterInterfacesModel struct {
 type CloudNetworkRouterExternalGatewayInfoModel struct {
 	NetworkID  types.String `tfsdk:"network_id" json:"network_id,computed_optional"`
 	EnableSnat types.Bool   `tfsdk:"enable_snat" json:"enable_snat,computed_optional"`
-	Type       types.String `tfsdk:"type" json:"type,computed_optional"`
 }
 
 type CloudNetworkRouterRoutesModel struct {

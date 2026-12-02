@@ -23,6 +23,7 @@ type CloudNetworkSubnetDataSourceModel struct {
 	CreatedAt      timetypes.RFC3339                                                         `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	CreatorTaskID  types.String                                                              `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	EnableDhcp     types.Bool                                                                `tfsdk:"enable_dhcp" json:"enable_dhcp,computed"`
+	EnableGateway  types.Bool                                                                `tfsdk:"enable_gateway" json:"enable_gateway,computed"`
 	GatewayIP      types.String                                                              `tfsdk:"gateway_ip" json:"gateway_ip,computed"`
 	IPVersion      types.Int64                                                               `tfsdk:"ip_version" json:"ip_version,computed"`
 	Name           types.String                                                              `tfsdk:"name" json:"name,computed"`

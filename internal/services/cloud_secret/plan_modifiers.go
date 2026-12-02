@@ -35,7 +35,7 @@ import (
 // entry here redundant, not wrong, but removing it from schema.go without
 // adding it here would let it go unknown again.
 var computedAttributesWithoutModifiers = []string{
-	"algorithm", "bit_length", "created", "mode", "secret_type", "status", "content_types",
+	"algorithm", "bit_length", "created_at", "mode", "secret_type", "status", "content_types",
 }
 
 // carryComputedAttributesForward preserves computedAttributesWithoutModifiers

@@ -158,7 +158,9 @@ Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELET
 - `vip_fqdn` (String) Fully qualified domain name for the load balancer VIP. Null when no FQDN is assigned.
 - `vip_ip_family` (String) Load balancer IP family
 Available values: "dual", "ipv4", "ipv6".
+- `vip_network_id` (String) ID of the network of the load balancer VIP port.
 - `vip_port_id` (String) The ID of the Virtual IP (VIP) port.
+- `vip_subnet_id` (String) ID of the subnet of `vip_address`. For a dual-stack load balancer, the subnet of the other address family is in `additional_vips`.
 - `vrrp_ips` (Attributes List) List of VRRP IP addresses (see [below for nested schema](#nestedatt--items--loadbalancer--vrrp_ips))
 
 <a id="nestedatt--items--loadbalancer--additional_vips"></a>

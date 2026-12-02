@@ -4,7 +4,7 @@ resource "gcore_cloud_network_router" "example_cloud_network_router" {
   name = "my_wonderful_router"
   external_gateway_info = {
     enable_snat = true
-    type = "default"
+    network_id = "3d1e9779-b8ad-4c8e-a1a4-0a03671f07f7"
   }
   interfaces = [{
     subnet_id = "3ed9e2ce-f906-47fb-ba32-c25a3f63df4f"

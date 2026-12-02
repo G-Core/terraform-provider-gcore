@@ -19,7 +19,7 @@ type CloudSecretModel struct {
 	PayloadWoVersion types.Int64                   `tfsdk:"payload_wo_version"`
 	Algorithm        types.String                  `tfsdk:"algorithm" json:"algorithm,computed"`
 	BitLength        types.Int64                   `tfsdk:"bit_length" json:"bit_length,computed"`
-	Created          timetypes.RFC3339             `tfsdk:"created" json:"created,computed" format:"date-time"`
+	CreatedAt        timetypes.RFC3339             `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	Mode             types.String                  `tfsdk:"mode" json:"mode,computed"`
 	SecretType       types.String                  `tfsdk:"secret_type" json:"secret_type,computed"`
 	Status           types.String                  `tfsdk:"status" json:"status,computed"`

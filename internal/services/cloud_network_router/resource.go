@@ -17,7 +17,6 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -390,31 +389,7 @@ func (r *CloudNetworkRouterResource) ImportState(ctx context.Context, req resour
 }
 
 func (r *CloudNetworkRouterResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	// Skip on resource create or destroy.
-	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
-		return
-	}
-
-	// The Gcore PATCH endpoint only accepts external_gateway_info.type == "manual"
-	// (with an explicit network_id). The "default" form is a Create-time convenience
-	// that the platform resolves into a concrete network_id at create time. Surface
-	// this as a plan-time error so users don't see an opaque 400 during apply.
-	var configGateway customfield.NestedObject[CloudNetworkRouterExternalGatewayInfoModel]
-	if diags := req.Config.GetAttribute(ctx, path.Root("external_gateway_info"), &configGateway); !diags.HasError() &&
-		!configGateway.IsNull() && !configGateway.IsUnknown() {
-		gw, gwDiags := configGateway.Value(ctx)
-		if !gwDiags.HasError() && gw != nil &&
-			!gw.Type.IsNull() && !gw.Type.IsUnknown() &&
-			gw.Type.ValueString() == "default" {
-			resp.Diagnostics.AddAttributeError(
-				path.Root("external_gateway_info").AtName("type"),
-				"external_gateway_info.type cannot be \"default\" on update",
-				"The Gcore router PATCH endpoint only accepts type = \"manual\" with an explicit network_id. "+
-					"The \"default\" type is only valid during initial creation and is resolved into a concrete network_id at that point. "+
-					"Set type = \"manual\" and provide network_id to update the gateway.",
-			)
-		}
-	}
+	validateGatewayPlan(ctx, req, resp)
 }
 
 func diffInterfaces(ctx context.Context, plan customfield.NestedObjectList[CloudNetworkRouterInterfacesModel], state customfield.NestedObjectList[CloudNetworkRouterInterfacesModel]) (toAttach []string, toDetach []string, diags diag.Diagnostics) {

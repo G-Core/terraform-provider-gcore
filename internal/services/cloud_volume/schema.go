@@ -67,7 +67,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},
 			"snapshot_id": schema.StringAttribute{
-				Description:   "Snapshot ID",
+				Description:   "ID of the source snapshot used to create the volume. Required when `source` is `snapshot`.",
 				Optional:      true,
 				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},

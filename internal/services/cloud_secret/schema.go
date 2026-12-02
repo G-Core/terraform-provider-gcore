@@ -43,7 +43,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"expiration": schema.StringAttribute{
-				Description:   "Datetime when the secret will expire. Defaults to None",
+				Description:   "Datetime when the secret will expire. Omit for a secret that does not expire.",
 				Optional:      true,
 				CustomType:    timetypes.RFC3339Type{},
 				PlanModifiers: []planmodifier.String{expirationRequiresReplace()},
@@ -93,7 +93,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Metadata provided by a user or system for informational purposes. Value must be greater than zero. Null when not specified at secret creation.",
 				Computed:    true,
 			},
-			"created": schema.StringAttribute{
+			"created_at": schema.StringAttribute{
 				Description: "Datetime when the secret was created. The format is 2020-01-01T12:00:00+00:00",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
@@ -103,7 +103,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"secret_type": schema.StringAttribute{
-				Description: "Secret type, base64 encoded. symmetric - Used for storing byte arrays such as keys suitable for symmetric encryption; public - Used for storing the public key of an asymmetric keypair; private - Used for storing the private key of an asymmetric keypair; passphrase - Used for storing plain text passphrases; certificate - Used for storing cryptographic certificates such as X.509 certificates; opaque - Used for backwards compatibility with previous versions of the API\nAvailable values: \"certificate\", \"opaque\", \"passphrase\", \"private\", \"public\", \"symmetric\".",
+				Description: "Secret type. symmetric - Used for storing byte arrays such as keys suitable for symmetric encryption; public - Used for storing the public key of an asymmetric keypair; private - Used for storing the private key of an asymmetric keypair; passphrase - Used for storing plain text passphrases; certificate - Used for storing cryptographic certificates such as X.509 certificates; opaque - Used for backwards compatibility with previous versions of the API\nAvailable values: \"certificate\", \"opaque\", \"passphrase\", \"private\", \"public\", \"symmetric\".",
 				Computed:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(

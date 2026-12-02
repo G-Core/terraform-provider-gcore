@@ -8,7 +8,6 @@ import (
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -32,7 +31,7 @@ type CloudLoadBalancerListenerDataSourceModel struct {
 	SecretID           types.String                                                                   `tfsdk:"secret_id" json:"secret_id,computed"`
 	TimeoutClientData  types.Int64                                                                    `tfsdk:"timeout_client_data" json:"timeout_client_data,computed"`
 	AllowedCidrs       customfield.List[types.String]                                                 `tfsdk:"allowed_cidrs" json:"allowed_cidrs,computed"`
-	InsertHeaders      customfield.Map[jsontypes.Normalized]                                          `tfsdk:"insert_headers" json:"insert_headers,computed"`
+	InsertHeaders      customfield.Map[types.String]                                                  `tfsdk:"insert_headers" json:"insert_headers,computed"`
 	SniSecretID        customfield.List[types.String]                                                 `tfsdk:"sni_secret_id" json:"sni_secret_id,computed"`
 	UserList           customfield.NestedObjectList[CloudLoadBalancerListenerUserListDataSourceModel] `tfsdk:"user_list" json:"user_list,computed"`
 	FindOneBy          *CloudLoadBalancerListenerFindOneByDataSourceModel                             `tfsdk:"find_one_by"`

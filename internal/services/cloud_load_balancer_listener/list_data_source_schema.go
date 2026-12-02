@@ -6,7 +6,6 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
@@ -80,10 +79,10 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Computed:    true,
 						},
 						"insert_headers": schema.MapAttribute{
-							Description: "Dictionary of additional header insertion into HTTP headers. Only used with HTTP and `TERMINATED_HTTPS` protocols.",
+							Description: "Headers that the load balancer adds to the HTTP requests. The key is the header name. The value is `true` when the load balancer adds the header and `false` when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.",
 							Computed:    true,
-							CustomType:  customfield.NewMapType[jsontypes.Normalized](ctx),
-							ElementType: jsontypes.NormalizedType{},
+							CustomType:  customfield.NewMapType[types.String](ctx),
+							ElementType: types.StringType,
 						},
 						"insert_x_forwarded": schema.BoolAttribute{
 							Description: "The value is true if the listener adds all three headers: X-Forwarded-For, X-Forwarded-Port and X-Forwarded-Proto. Only HTTP and `TERMINATED_HTTPS` listeners can add these headers.",

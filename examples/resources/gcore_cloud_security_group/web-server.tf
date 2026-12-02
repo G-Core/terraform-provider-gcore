@@ -13,7 +13,7 @@ resource "gcore_cloud_security_group" "example" {
 resource "gcore_cloud_security_group_rule" "allow_http" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.example.id
+  security_group_id = gcore_cloud_security_group.example.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -25,7 +25,7 @@ resource "gcore_cloud_security_group_rule" "allow_http" {
 resource "gcore_cloud_security_group_rule" "allow_https" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.example.id
+  security_group_id = gcore_cloud_security_group.example.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -37,7 +37,7 @@ resource "gcore_cloud_security_group_rule" "allow_https" {
 resource "gcore_cloud_security_group_rule" "allow_egress_tcp" {
   project_id  = 1
   region_id   = 1
-  group_id    = gcore_cloud_security_group.example.id
+  security_group_id = gcore_cloud_security_group.example.id
   direction   = "egress"
   ethertype   = "IPv4"
   protocol    = "tcp"

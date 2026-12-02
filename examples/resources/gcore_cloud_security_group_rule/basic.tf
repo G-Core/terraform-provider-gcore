@@ -2,7 +2,7 @@
 resource "gcore_cloud_security_group_rule" "allow_https" {
   project_id       = 1
   region_id        = 1
-  group_id         = gcore_cloud_security_group.web.id
+  security_group_id = gcore_cloud_security_group.web.id
   direction        = "ingress"
   ethertype        = "IPv4"
   protocol         = "tcp"

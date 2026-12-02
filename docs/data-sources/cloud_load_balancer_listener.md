@@ -41,7 +41,7 @@ data "gcore_cloud_load_balancer_listener" "example_cloud_load_balancer_listener"
 - `creator_task_id` (String) Task that created this entity
 - `default_pool_id` (String) ID of the default pool of the listener. The value is null if the listener has no default pool.
 - `id` (String) Listener ID
-- `insert_headers` (Map of String) Dictionary of additional header insertion into HTTP headers. Only used with HTTP and `TERMINATED_HTTPS` protocols.
+- `insert_headers` (Map of String) Headers that the load balancer adds to the HTTP requests. The key is the header name. The value is `true` when the load balancer adds the header and `false` when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.
 - `insert_x_forwarded` (Boolean) The value is true if the listener adds all three headers: X-Forwarded-For, X-Forwarded-Port and X-Forwarded-Proto. Only HTTP and `TERMINATED_HTTPS` listeners can add these headers.
 - `load_balancer_id` (String) Load balancer ID
 - `name` (String) Load balancer listener name

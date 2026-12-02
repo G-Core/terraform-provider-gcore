@@ -29,6 +29,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"floating_ip_id": schema.StringAttribute{
 				Description: "Floating IP ID",
 				Optional:    true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",

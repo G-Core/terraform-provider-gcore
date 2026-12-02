@@ -107,7 +107,7 @@ resource "gcore_cloud_reserved_fixed_ip" "from_port" {
 
 ### Required
 
-- `type` (String) Must be 'external'
+- `type` (String) Type of the reserved fixed IP. `external`: the platform selects an address in a public network. `subnet`: an address in the subnet `subnet_id`. `any_subnet`: an address in a subnet of the network `network_id`. `ip_address`: the address `ip_address` in the network `network_id`. `port`: the address of the port `port_id`.
 Available values: "external", "subnet", "any_subnet", "ip_address", "port".
 
 ### Optional

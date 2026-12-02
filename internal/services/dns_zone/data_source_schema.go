@@ -29,6 +29,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"name": schema.StringAttribute{
 				Computed: true,
 				Optional: true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 			"contact": schema.StringAttribute{
 				Description: "email address of the administrator responsible for this zone",

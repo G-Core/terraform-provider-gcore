@@ -8,7 +8,6 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -16,7 +15,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 var _ resource.ResourceWithConfigValidators = (*CloudNetworkRouterResource)(nil)
@@ -59,14 +57,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"external_gateway_info": schema.SingleNestedAttribute{
-				Description:   "External gateway configuration. Use type 'default' to let the platform automatically select the external network, or type 'manual' to specify a particular external network via `network_id`. If omitted, the router is created without an external gateway.",
+				Description:   "External gateway configuration. Omit `network_id` to let the platform select the external network. If omitted, the router is created without an external gateway.",
 				Computed:      true,
 				Optional:      true,
 				CustomType:    customfield.NewNestedObjectType[CloudNetworkRouterExternalGatewayInfoModel](ctx),
 				PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseNullForRemoval()},
 				Attributes: map[string]schema.Attribute{
 					"network_id": schema.StringAttribute{
-						Description:   "ID of the external network to connect the router to.",
+						Description:   "ID of the external network to connect the router to. If omitted when the router is created, the platform selects one. Adding a gateway to an existing router requires it.",
 						Computed:      true,
 						Optional:      true,
 						PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
@@ -76,15 +74,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Computed:    true,
 						Optional:    true,
 						Default:     booldefault.StaticBool(true),
-					},
-					"type": schema.StringAttribute{
-						Description:   "Gateway type. Use 'manual' to explicitly specify which external network the router connects to via `network_id`. Required for PATCH/update operations.\nAvailable values: \"manual\", \"default\".",
-						Computed:      true,
-						Optional:      true,
-						PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
-						Validators: []validator.String{
-							stringvalidator.OneOfCaseInsensitive("manual", "default"),
-						},
 					},
 				},
 			},

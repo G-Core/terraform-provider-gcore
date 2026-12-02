@@ -46,146 +46,6 @@ func (m *CloudGPUVirtualClustersDataSourceModel) toListParams(ctx context.Contex
 	if diags.HasError() {
 		return
 	}
-	mFlavorContains := []string{}
-	if m.Flavor.Contains != nil {
-		for _, item := range *m.Flavor.Contains {
-			if !item.IsNull() {
-				mFlavorContains = append(mFlavorContains, item.ValueString())
-			}
-		}
-	}
-	mFlavorExact := []string{}
-	if m.Flavor.Exact != nil {
-		for _, item := range *m.Flavor.Exact {
-			if !item.IsNull() {
-				mFlavorExact = append(mFlavorExact, item.ValueString())
-			}
-		}
-	}
-	mFlavorPrefix := []string{}
-	if m.Flavor.Prefix != nil {
-		for _, item := range *m.Flavor.Prefix {
-			if !item.IsNull() {
-				mFlavorPrefix = append(mFlavorPrefix, item.ValueString())
-			}
-		}
-	}
-	mFlavorSuffix := []string{}
-	if m.Flavor.Suffix != nil {
-		for _, item := range *m.Flavor.Suffix {
-			if !item.IsNull() {
-				mFlavorSuffix = append(mFlavorSuffix, item.ValueString())
-			}
-		}
-	}
-	mNameContains := []string{}
-	if m.Name.Contains != nil {
-		for _, item := range *m.Name.Contains {
-			if !item.IsNull() {
-				mNameContains = append(mNameContains, item.ValueString())
-			}
-		}
-	}
-	mNameExact := []string{}
-	if m.Name.Exact != nil {
-		for _, item := range *m.Name.Exact {
-			if !item.IsNull() {
-				mNameExact = append(mNameExact, item.ValueString())
-			}
-		}
-	}
-	mNamePrefix := []string{}
-	if m.Name.Prefix != nil {
-		for _, item := range *m.Name.Prefix {
-			if !item.IsNull() {
-				mNamePrefix = append(mNamePrefix, item.ValueString())
-			}
-		}
-	}
-	mNameSuffix := []string{}
-	if m.Name.Suffix != nil {
-		for _, item := range *m.Name.Suffix {
-			if !item.IsNull() {
-				mNameSuffix = append(mNameSuffix, item.ValueString())
-			}
-		}
-	}
-	mTagKeyContains := []string{}
-	if m.TagKey.Contains != nil {
-		for _, item := range *m.TagKey.Contains {
-			if !item.IsNull() {
-				mTagKeyContains = append(mTagKeyContains, item.ValueString())
-			}
-		}
-	}
-	mTagKeyExact := []string{}
-	if m.TagKey.Exact != nil {
-		for _, item := range *m.TagKey.Exact {
-			if !item.IsNull() {
-				mTagKeyExact = append(mTagKeyExact, item.ValueString())
-			}
-		}
-	}
-	mTagKeyPrefix := []string{}
-	if m.TagKey.Prefix != nil {
-		for _, item := range *m.TagKey.Prefix {
-			if !item.IsNull() {
-				mTagKeyPrefix = append(mTagKeyPrefix, item.ValueString())
-			}
-		}
-	}
-	mTagKeySuffix := []string{}
-	if m.TagKey.Suffix != nil {
-		for _, item := range *m.TagKey.Suffix {
-			if !item.IsNull() {
-				mTagKeySuffix = append(mTagKeySuffix, item.ValueString())
-			}
-		}
-	}
-	mTagValueContains := []string{}
-	if m.TagValue.Contains != nil {
-		for _, item := range *m.TagValue.Contains {
-			if !item.IsNull() {
-				mTagValueContains = append(mTagValueContains, item.ValueString())
-			}
-		}
-	}
-	mTagValueExact := []string{}
-	if m.TagValue.Exact != nil {
-		for _, item := range *m.TagValue.Exact {
-			if !item.IsNull() {
-				mTagValueExact = append(mTagValueExact, item.ValueString())
-			}
-		}
-	}
-	mTagValuePrefix := []string{}
-	if m.TagValue.Prefix != nil {
-		for _, item := range *m.TagValue.Prefix {
-			if !item.IsNull() {
-				mTagValuePrefix = append(mTagValuePrefix, item.ValueString())
-			}
-		}
-	}
-	mTagValueSuffix := []string{}
-	if m.TagValue.Suffix != nil {
-		for _, item := range *m.TagValue.Suffix {
-			if !item.IsNull() {
-				mTagValueSuffix = append(mTagValueSuffix, item.ValueString())
-			}
-		}
-	}
-	mTags := map[string][]string{}
-	for key, value := range *m.Tags {
-		paramsValue := []string{}
-		if value != nil {
-			for _, item := range *value {
-				if !item.IsNull() {
-					paramsValue = append(paramsValue, item.ValueString())
-				}
-			}
-		}
-		mTags[key] = paramsValue
-	}
 
 	params = cloud.GPUVirtualClusterListParams{
 		IDs:       mIDs,
@@ -223,20 +83,84 @@ func (m *CloudGPUVirtualClustersDataSourceModel) toListParams(ctx context.Contex
 		params.CreatedAt = paramsCreatedAt
 	}
 	if m.Flavor != nil {
-		params.Flavor = cloud.GPUVirtualClusterListParamsFlavor{
-			Contains: mFlavorContains,
-			Exact:    mFlavorExact,
-			Prefix:   mFlavorPrefix,
-			Suffix:   mFlavorSuffix,
+		paramsFlavor := cloud.GPUVirtualClusterListParamsFlavor{}
+		mFlavorContains := []string{}
+		if m.Flavor.Contains != nil {
+			for _, item := range *m.Flavor.Contains {
+				if !item.IsNull() {
+					mFlavorContains = append(mFlavorContains, item.ValueString())
+				}
+			}
 		}
+		paramsFlavor.Contains = mFlavorContains
+		mFlavorExact := []string{}
+		if m.Flavor.Exact != nil {
+			for _, item := range *m.Flavor.Exact {
+				if !item.IsNull() {
+					mFlavorExact = append(mFlavorExact, item.ValueString())
+				}
+			}
+		}
+		paramsFlavor.Exact = mFlavorExact
+		mFlavorPrefix := []string{}
+		if m.Flavor.Prefix != nil {
+			for _, item := range *m.Flavor.Prefix {
+				if !item.IsNull() {
+					mFlavorPrefix = append(mFlavorPrefix, item.ValueString())
+				}
+			}
+		}
+		paramsFlavor.Prefix = mFlavorPrefix
+		mFlavorSuffix := []string{}
+		if m.Flavor.Suffix != nil {
+			for _, item := range *m.Flavor.Suffix {
+				if !item.IsNull() {
+					mFlavorSuffix = append(mFlavorSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsFlavor.Suffix = mFlavorSuffix
+		params.Flavor = paramsFlavor
 	}
 	if m.Name != nil {
-		params.Name = cloud.GPUVirtualClusterListParamsName{
-			Contains: mNameContains,
-			Exact:    mNameExact,
-			Prefix:   mNamePrefix,
-			Suffix:   mNameSuffix,
+		paramsName := cloud.GPUVirtualClusterListParamsName{}
+		mNameContains := []string{}
+		if m.Name.Contains != nil {
+			for _, item := range *m.Name.Contains {
+				if !item.IsNull() {
+					mNameContains = append(mNameContains, item.ValueString())
+				}
+			}
 		}
+		paramsName.Contains = mNameContains
+		mNameExact := []string{}
+		if m.Name.Exact != nil {
+			for _, item := range *m.Name.Exact {
+				if !item.IsNull() {
+					mNameExact = append(mNameExact, item.ValueString())
+				}
+			}
+		}
+		paramsName.Exact = mNameExact
+		mNamePrefix := []string{}
+		if m.Name.Prefix != nil {
+			for _, item := range *m.Name.Prefix {
+				if !item.IsNull() {
+					mNamePrefix = append(mNamePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Prefix = mNamePrefix
+		mNameSuffix := []string{}
+		if m.Name.Suffix != nil {
+			for _, item := range *m.Name.Suffix {
+				if !item.IsNull() {
+					mNameSuffix = append(mNameSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Suffix = mNameSuffix
+		params.Name = paramsName
 	}
 	if m.ServersCount != nil {
 		paramsServersCount := cloud.GPUVirtualClusterListParamsServersCount{}
@@ -255,20 +179,99 @@ func (m *CloudGPUVirtualClustersDataSourceModel) toListParams(ctx context.Contex
 		params.ServersCount = paramsServersCount
 	}
 	if m.TagKey != nil {
-		params.TagKey = cloud.GPUVirtualClusterListParamsTagKey{
-			Contains: mTagKeyContains,
-			Exact:    mTagKeyExact,
-			Prefix:   mTagKeyPrefix,
-			Suffix:   mTagKeySuffix,
+		paramsTagKey := cloud.GPUVirtualClusterListParamsTagKey{}
+		mTagKeyContains := []string{}
+		if m.TagKey.Contains != nil {
+			for _, item := range *m.TagKey.Contains {
+				if !item.IsNull() {
+					mTagKeyContains = append(mTagKeyContains, item.ValueString())
+				}
+			}
 		}
+		paramsTagKey.Contains = mTagKeyContains
+		mTagKeyExact := []string{}
+		if m.TagKey.Exact != nil {
+			for _, item := range *m.TagKey.Exact {
+				if !item.IsNull() {
+					mTagKeyExact = append(mTagKeyExact, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Exact = mTagKeyExact
+		mTagKeyPrefix := []string{}
+		if m.TagKey.Prefix != nil {
+			for _, item := range *m.TagKey.Prefix {
+				if !item.IsNull() {
+					mTagKeyPrefix = append(mTagKeyPrefix, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Prefix = mTagKeyPrefix
+		mTagKeySuffix := []string{}
+		if m.TagKey.Suffix != nil {
+			for _, item := range *m.TagKey.Suffix {
+				if !item.IsNull() {
+					mTagKeySuffix = append(mTagKeySuffix, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Suffix = mTagKeySuffix
+		params.TagKey = paramsTagKey
 	}
 	if m.TagValue != nil {
-		params.TagValue = cloud.GPUVirtualClusterListParamsTagValue{
-			Contains: mTagValueContains,
-			Exact:    mTagValueExact,
-			Prefix:   mTagValuePrefix,
-			Suffix:   mTagValueSuffix,
+		paramsTagValue := cloud.GPUVirtualClusterListParamsTagValue{}
+		mTagValueContains := []string{}
+		if m.TagValue.Contains != nil {
+			for _, item := range *m.TagValue.Contains {
+				if !item.IsNull() {
+					mTagValueContains = append(mTagValueContains, item.ValueString())
+				}
+			}
 		}
+		paramsTagValue.Contains = mTagValueContains
+		mTagValueExact := []string{}
+		if m.TagValue.Exact != nil {
+			for _, item := range *m.TagValue.Exact {
+				if !item.IsNull() {
+					mTagValueExact = append(mTagValueExact, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Exact = mTagValueExact
+		mTagValuePrefix := []string{}
+		if m.TagValue.Prefix != nil {
+			for _, item := range *m.TagValue.Prefix {
+				if !item.IsNull() {
+					mTagValuePrefix = append(mTagValuePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Prefix = mTagValuePrefix
+		mTagValueSuffix := []string{}
+		if m.TagValue.Suffix != nil {
+			for _, item := range *m.TagValue.Suffix {
+				if !item.IsNull() {
+					mTagValueSuffix = append(mTagValueSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Suffix = mTagValueSuffix
+		params.TagValue = paramsTagValue
+	}
+	if m.Tags != nil {
+		mTags := map[string][]string{}
+		for key, value := range *m.Tags {
+			paramsValue := []string{}
+			if value != nil {
+				for _, item := range *value {
+					if !item.IsNull() {
+						paramsValue = append(paramsValue, item.ValueString())
+					}
+				}
+			}
+			mTags[key] = paramsValue
+		}
+		params.Tags = mTags
 	}
 	if m.UpdatedAt != nil {
 		paramsUpdatedAt := cloud.GPUVirtualClusterListParamsUpdatedAt{}

@@ -41,7 +41,7 @@ resource "gcore_cloud_secret" "example" {
 
 ### Optional
 
-- `expiration` (String) Datetime when the secret will expire. Defaults to None
+- `expiration` (String) Datetime when the secret will expire. Omit for a secret that does not expire.
 - `payload` (Attributes) Secret payload. (see [below for nested schema](#nestedatt--payload))
 - `payload_wo_version` (Number) The version of the payload sensitive params — increment this value to force Terraform to re-create the secret with updated payload values. Required together with `payload` when creating a secret. Omit both only for an existing secret whose material you do not have, such as an imported one; removing both keeps the secret unchanged.
 - `project_id` (Number) Project ID
@@ -52,10 +52,10 @@ resource "gcore_cloud_secret" "example" {
 - `algorithm` (String) Metadata provided by a user or system for informational purposes. Null when not specified at secret creation.
 - `bit_length` (Number) Metadata provided by a user or system for informational purposes. Value must be greater than zero. Null when not specified at secret creation.
 - `content_types` (Map of String) Describes the content-types that can be used to retrieve the payload. The content-type used with symmetric secrets is application/octet-stream. Null until the secret has a payload.
-- `created` (String) Datetime when the secret was created. The format is 2020-01-01T12:00:00+00:00
+- `created_at` (String) Datetime when the secret was created. The format is 2020-01-01T12:00:00+00:00
 - `id` (String) The ID of this resource.
 - `mode` (String) Metadata provided by a user or system for informational purposes. Null when not specified at secret creation.
-- `secret_type` (String) Secret type, base64 encoded. symmetric - Used for storing byte arrays such as keys suitable for symmetric encryption; public - Used for storing the public key of an asymmetric keypair; private - Used for storing the private key of an asymmetric keypair; passphrase - Used for storing plain text passphrases; certificate - Used for storing cryptographic certificates such as X.509 certificates; opaque - Used for backwards compatibility with previous versions of the API
+- `secret_type` (String) Secret type. symmetric - Used for storing byte arrays such as keys suitable for symmetric encryption; public - Used for storing the public key of an asymmetric keypair; private - Used for storing the private key of an asymmetric keypair; passphrase - Used for storing plain text passphrases; certificate - Used for storing cryptographic certificates such as X.509 certificates; opaque - Used for backwards compatibility with previous versions of the API
 Available values: "certificate", "opaque", "passphrase", "private", "public", "symmetric".
 - `status` (String) Status
 

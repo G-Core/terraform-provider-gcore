@@ -354,7 +354,7 @@ resource "gcore_cloud_security_group" "web_server" {
 resource "gcore_cloud_security_group_rule" "egress_low" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.web_server.id
+  security_group_id = gcore_cloud_security_group.web_server.id
   direction      = "egress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -366,7 +366,7 @@ resource "gcore_cloud_security_group_rule" "egress_low" {
 resource "gcore_cloud_security_group_rule" "egress_high" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.web_server.id
+  security_group_id = gcore_cloud_security_group.web_server.id
   direction      = "egress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -378,7 +378,7 @@ resource "gcore_cloud_security_group_rule" "egress_high" {
 resource "gcore_cloud_security_group_rule" "ssh" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.web_server.id
+  security_group_id = gcore_cloud_security_group.web_server.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -390,7 +390,7 @@ resource "gcore_cloud_security_group_rule" "ssh" {
 resource "gcore_cloud_security_group_rule" "http" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.web_server.id
+  security_group_id = gcore_cloud_security_group.web_server.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -402,7 +402,7 @@ resource "gcore_cloud_security_group_rule" "http" {
 resource "gcore_cloud_security_group_rule" "https" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.web_server.id
+  security_group_id = gcore_cloud_security_group.web_server.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"

@@ -30,6 +30,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"subnet_id": schema.StringAttribute{
 				Description: "Subnet ID",
 				Optional:    true,
+				Validators: []validator.String{
+					stringvalidator.LengthAtLeast(1),
+				},
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
@@ -58,6 +61,10 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"enable_dhcp": schema.BoolAttribute{
 				Description: "True if DHCP should be enabled",
+				Computed:    true,
+			},
+			"enable_gateway": schema.BoolAttribute{
+				Description: "True when the subnet has a gateway IP.",
 				Computed:    true,
 			},
 			"gateway_ip": schema.StringAttribute{

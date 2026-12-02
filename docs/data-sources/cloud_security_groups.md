@@ -69,8 +69,8 @@ Available values: "IPv4", "IPv6".
 - `id` (String) The ID of the security group rule
 - `port_range_max` (Number) The maximum port number in the range that is matched by the security group rule
 - `port_range_min` (Number) The minimum port number in the range that is matched by the security group rule
-- `protocol` (String) Protocol
-Available values: "ah", "any", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
+- `protocol` (String) Protocol of a security group rule.
+Available values: "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
 - `remote_group_id` (String) The remote group UUID to associate with this security group rule
 - `remote_ip_prefix` (String) The remote IP prefix that is matched by this security group rule
 - `revision_number` (Number) The revision number of the resource

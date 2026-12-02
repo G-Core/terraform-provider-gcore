@@ -8,7 +8,6 @@ import (
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -52,7 +51,7 @@ type CloudLoadBalancerListenersItemsDataSourceModel struct {
 	ConnectionLimit      types.Int64                                                                     `tfsdk:"connection_limit" json:"connection_limit,computed"`
 	CreatorTaskID        types.String                                                                    `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	DefaultPoolID        types.String                                                                    `tfsdk:"default_pool_id" json:"default_pool_id,computed"`
-	InsertHeaders        customfield.Map[jsontypes.Normalized]                                           `tfsdk:"insert_headers" json:"insert_headers,computed"`
+	InsertHeaders        customfield.Map[types.String]                                                   `tfsdk:"insert_headers" json:"insert_headers,computed"`
 	InsertXForwarded     types.Bool                                                                      `tfsdk:"insert_x_forwarded" json:"insert_x_forwarded,computed"`
 	LoadBalancerID       types.String                                                                    `tfsdk:"load_balancer_id" json:"load_balancer_id,computed"`
 	Name                 types.String                                                                    `tfsdk:"name" json:"name,computed"`

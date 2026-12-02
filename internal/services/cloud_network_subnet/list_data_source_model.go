@@ -71,6 +71,7 @@ type CloudNetworkSubnetsItemsDataSourceModel struct {
 	CreatorTaskID  types.String                                                               `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	DNSNameservers customfield.List[types.String]                                             `tfsdk:"dns_nameservers" json:"dns_nameservers,computed"`
 	EnableDhcp     types.Bool                                                                 `tfsdk:"enable_dhcp" json:"enable_dhcp,computed"`
+	EnableGateway  types.Bool                                                                 `tfsdk:"enable_gateway" json:"enable_gateway,computed"`
 	GatewayIP      types.String                                                               `tfsdk:"gateway_ip" json:"gateway_ip,computed"`
 	HostRoutes     customfield.NestedObjectList[CloudNetworkSubnetsHostRoutesDataSourceModel] `tfsdk:"host_routes" json:"host_routes,computed"`
 	IPVersion      types.Int64                                                                `tfsdk:"ip_version" json:"ip_version,computed"`

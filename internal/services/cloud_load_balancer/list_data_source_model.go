@@ -102,7 +102,9 @@ type CloudLoadBalancersItemsDataSourceModel struct {
 	VipAddress            types.String                                                                  `tfsdk:"vip_address" json:"vip_address,computed"`
 	VipFqdn               types.String                                                                  `tfsdk:"vip_fqdn" json:"vip_fqdn,computed"`
 	VipIPFamily           types.String                                                                  `tfsdk:"vip_ip_family" json:"vip_ip_family,computed"`
+	VipNetworkID          types.String                                                                  `tfsdk:"vip_network_id" json:"vip_network_id,computed"`
 	VipPortID             types.String                                                                  `tfsdk:"vip_port_id" json:"vip_port_id,computed"`
+	VipSubnetID           types.String                                                                  `tfsdk:"vip_subnet_id" json:"vip_subnet_id,computed"`
 	VrrpIPs               customfield.NestedObjectList[CloudLoadBalancersVrrpIPsDataSourceModel]        `tfsdk:"vrrp_ips" json:"vrrp_ips,computed"`
 }
 

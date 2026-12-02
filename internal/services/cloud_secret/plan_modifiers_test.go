@@ -218,7 +218,7 @@ func TestCarryComputedAttributesForward(t *testing.T) {
 	known["bit_length"] = tftypes.NewValue(tftypes.Number, int64(2048))
 	known["mode"] = tftypes.NewValue(tftypes.String, "CBC")
 	known["secret_type"] = tftypes.NewValue(tftypes.String, "certificate")
-	known["created"] = tftypes.NewValue(tftypes.String, "2026-01-01T00:00:00Z")
+	known["created_at"] = tftypes.NewValue(tftypes.String, "2026-01-01T00:00:00Z")
 	known["content_types"] = tftypes.NewValue(objType.AttributeTypes["content_types"], map[string]tftypes.Value{
 		"default": tftypes.NewValue(tftypes.String, "application/octet-stream"),
 	})

@@ -38,6 +38,7 @@ data "gcore_cloud_network_subnet" "example_cloud_network_subnet" {
 - `creator_task_id` (String) Task that created this entity. Null when the subnet wasn't created via a tracked task.
 - `dns_nameservers` (List of String) List IP addresses of a DNS resolver reachable from the network
 - `enable_dhcp` (Boolean) True if DHCP should be enabled
+- `enable_gateway` (Boolean) True when the subnet has a gateway IP.
 - `gateway_ip` (String) Default GW IPv4 address, advertised in DHCP routes of this subnet. If null, no gateway is advertised by this subnet.
 - `host_routes` (Attributes List) List of custom static routes to advertise via DHCP. (see [below for nested schema](#nestedatt--host_routes))
 - `id` (String) Subnet ID

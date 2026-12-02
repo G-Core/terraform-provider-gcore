@@ -31,7 +31,7 @@ resource "gcore_cloud_security_group" "example" {
 resource "gcore_cloud_security_group_rule" "allow_http" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.example.id
+  security_group_id = gcore_cloud_security_group.example.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -43,7 +43,7 @@ resource "gcore_cloud_security_group_rule" "allow_http" {
 resource "gcore_cloud_security_group_rule" "allow_https" {
   project_id     = 1
   region_id      = 1
-  group_id       = gcore_cloud_security_group.example.id
+  security_group_id = gcore_cloud_security_group.example.id
   direction      = "ingress"
   ethertype      = "IPv4"
   protocol       = "tcp"
@@ -55,7 +55,7 @@ resource "gcore_cloud_security_group_rule" "allow_https" {
 resource "gcore_cloud_security_group_rule" "allow_egress_tcp" {
   project_id  = 1
   region_id   = 1
-  group_id    = gcore_cloud_security_group.example.id
+  security_group_id = gcore_cloud_security_group.example.id
   direction   = "egress"
   ethertype   = "IPv4"
   protocol    = "tcp"
@@ -100,8 +100,8 @@ Available values: "IPv4", "IPv6".
 - `id` (String) The ID of the security group rule
 - `port_range_max` (Number) The maximum port number in the range that is matched by the security group rule
 - `port_range_min` (Number) The minimum port number in the range that is matched by the security group rule
-- `protocol` (String) Protocol
-Available values: "ah", "any", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
+- `protocol` (String) Protocol of a security group rule.
+Available values: "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
 - `remote_group_id` (String) The remote group UUID to associate with this security group rule
 - `remote_ip_prefix` (String) The remote IP prefix that is matched by this security group rule
 - `revision_number` (Number) The revision number of the resource

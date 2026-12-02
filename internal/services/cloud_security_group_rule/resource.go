@@ -81,7 +81,7 @@ func (r *CloudSecurityGroupRuleResource) Create(ctx context.Context, req resourc
 	}
 	rule, err := r.client.Cloud.SecurityGroups.Rules.NewAndPoll(
 		ctx,
-		data.GroupID.ValueString(),
+		data.SecurityGroupID.ValueString(),
 		params,
 		option.WithRequestBody("application/json", dataBytes),
 		option.WithMiddleware(logging.Middleware(ctx)),
@@ -124,7 +124,7 @@ func (r *CloudSecurityGroupRuleResource) Read(ctx context.Context, req resource.
 
 	sg, err := r.client.Cloud.SecurityGroups.Get(
 		ctx,
-		data.GroupID.ValueString(),
+		data.SecurityGroupID.ValueString(),
 		params,
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -157,7 +157,7 @@ func (r *CloudSecurityGroupRuleResource) Read(ctx context.Context, req resource.
 	if !found {
 		resp.Diagnostics.AddWarning("Rule not found",
 			fmt.Sprintf("Security group rule with ID %s not found in security group %s. Removing from state.",
-				ruleID, data.GroupID.ValueString()))
+				ruleID, data.SecurityGroupID.ValueString()))
 		resp.State.RemoveResource(ctx)
 		return
 	}
@@ -175,7 +175,7 @@ func (r *CloudSecurityGroupRuleResource) Delete(ctx context.Context, req resourc
 	}
 
 	params := cloud.SecurityGroupRuleDeleteParams{
-		GroupID: data.GroupID.ValueString(),
+		SecurityGroupID: data.SecurityGroupID.ValueString(),
 	}
 
 	if !data.ProjectID.IsNull() {
@@ -207,14 +207,14 @@ func (r *CloudSecurityGroupRuleResource) ImportState(ctx context.Context, req re
 
 	path_project_id := int64(0)
 	path_region_id := int64(0)
-	path_group_id := ""
+	path_security_group_id := ""
 	path_rule_id := ""
 	diags := importpath.ParseImportID(
 		req.ID,
-		"<project_id>/<region_id>/<group_id>/<rule_id>",
+		"<project_id>/<region_id>/<security_group_id>/<rule_id>",
 		&path_project_id,
 		&path_region_id,
-		&path_group_id,
+		&path_security_group_id,
 		&path_rule_id,
 	)
 	resp.Diagnostics.Append(diags...)
@@ -224,12 +224,12 @@ func (r *CloudSecurityGroupRuleResource) ImportState(ctx context.Context, req re
 
 	data.ProjectID = types.Int64Value(path_project_id)
 	data.RegionID = types.Int64Value(path_region_id)
-	data.GroupID = types.StringValue(path_group_id)
+	data.SecurityGroupID = types.StringValue(path_security_group_id)
 	data.ID = types.StringValue(path_rule_id)
 
 	sg, err := r.client.Cloud.SecurityGroups.Get(
 		ctx,
-		path_group_id,
+		path_security_group_id,
 		cloud.SecurityGroupGetParams{
 			ProjectID: param.NewOpt(path_project_id),
 			RegionID:  param.NewOpt(path_region_id),
@@ -257,14 +257,14 @@ func (r *CloudSecurityGroupRuleResource) ImportState(ctx context.Context, req re
 	if !found {
 		resp.Diagnostics.AddError("rule not found",
 			fmt.Sprintf("Security group rule with ID %s not found in security group %s.",
-				path_rule_id, path_group_id))
+				path_rule_id, path_security_group_id))
 		return
 	}
 
 	// Re-set path fields since Unmarshal may not populate them
 	data.ProjectID = types.Int64Value(path_project_id)
 	data.RegionID = types.Int64Value(path_region_id)
-	data.GroupID = types.StringValue(path_group_id)
+	data.SecurityGroupID = types.StringValue(path_security_group_id)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

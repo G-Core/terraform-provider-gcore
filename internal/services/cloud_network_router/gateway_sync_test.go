@@ -74,7 +74,7 @@ func TestCloudNetworkRouterGatewayComputedFieldsStayUnknown(t *testing.T) {
 		Schema: schema,
 	}
 
-	for _, name := range []string{"network_id", "type"} {
+	for _, name := range []string{"network_id"} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			attrPath := path.Root("external_gateway_info").AtName(name)
@@ -150,7 +150,6 @@ func syncGatewayValue(ctx context.Context, t *testing.T, networkID tftypes.Value
 	return syncObjectValue(t, gatewayType, map[string]tftypes.Value{
 		"network_id":  networkID,
 		"enable_snat": tftypes.NewValue(tftypes.Bool, true),
-		"type":        tftypes.NewValue(tftypes.String, "manual"),
 	})
 }
 

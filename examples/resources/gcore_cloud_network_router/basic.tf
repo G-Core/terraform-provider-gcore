@@ -6,7 +6,6 @@ resource "gcore_cloud_network_router" "main" {
 
   external_gateway_info = {
     enable_snat = true
-    type        = "default"
   }
 
   interfaces = [{

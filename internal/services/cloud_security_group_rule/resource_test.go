@@ -67,7 +67,7 @@ func TestAccCloudSecurityGroupRule_import(t *testing.T) {
 				ResourceName:      "gcore_cloud_security_group_rule.test",
 				ImportState:       true,
 				ImportStateKind:   resource.ImportBlockWithID,
-				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_security_group_rule.test", "project_id", "region_id", "group_id", "id"),
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_security_group_rule.test", "project_id", "region_id", "security_group_id", "id"),
 			},
 		},
 	})
@@ -92,7 +92,7 @@ func testAccCheckCloudSecurityGroupRuleDestroy(s *terraform.State) error {
 		if err != nil {
 			return fmt.Errorf("error parsing region_id: %w", err)
 		}
-		groupID := rs.Primary.Attributes["group_id"]
+		groupID := rs.Primary.Attributes["security_group_id"]
 		ruleID := rs.Primary.ID
 
 		// Get the parent security group to check if rule still exists
@@ -131,7 +131,7 @@ resource "gcore_cloud_security_group" "test" {
 resource "gcore_cloud_security_group_rule" "test" {
   project_id       = %[1]s
   region_id        = %[2]s
-  group_id         = gcore_cloud_security_group.test.id
+  security_group_id = gcore_cloud_security_group.test.id
   direction        = "ingress"
   protocol         = "tcp"
   ethertype        = "IPv4"

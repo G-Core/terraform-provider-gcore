@@ -76,6 +76,7 @@ resource "gcore_cloud_network_subnet" "subnet_ipv6" {
 
 - `dns_nameservers` (List of String) List IP addresses of DNS servers to advertise via DHCP.
 - `enable_dhcp` (Boolean) True if DHCP should be enabled
+- `enable_gateway` (Boolean) Set to false for a subnet without a gateway IP. Then omit `gateway_ip` or set it to null. Set to true for a subnet with a gateway IP. Then omit `gateway_ip` or set it to an address. If omitted, `gateway_ip` alone sets the gateway.
 - `gateway_ip` (String) Default GW IPv4 address to advertise in DHCP routes in this subnet. Omit this field to let the cloud backend allocate it automatically. Set to null if no gateway must be advertised by this subnet's DHCP (useful when attaching instances to multiple subnets in order to prevent default route conflicts).
 - `host_routes` (Attributes List) List of custom static routes to advertise via DHCP. (see [below for nested schema](#nestedatt--host_routes))
 - `ip_version` (Number) IP version

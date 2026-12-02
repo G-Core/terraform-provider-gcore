@@ -61,6 +61,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Subnet name",
 				Required:    true,
 			},
+			"enable_gateway": schema.BoolAttribute{
+				Description: "Set to false for a subnet without a gateway IP. Then omit `gateway_ip` or set it to null. Set to true for a subnet with a gateway IP. Then omit `gateway_ip` or set it to an address. If omitted, `gateway_ip` alone sets the gateway.",
+				Computed:    true,
+				Optional:    true,
+			},
 			"enable_dhcp": schema.BoolAttribute{
 				Description: "True if DHCP should be enabled",
 				Computed:    true,

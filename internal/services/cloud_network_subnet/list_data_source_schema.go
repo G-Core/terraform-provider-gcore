@@ -115,6 +115,10 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "True if DHCP should be enabled",
 							Computed:    true,
 						},
+						"enable_gateway": schema.BoolAttribute{
+							Description: "True when the subnet has a gateway IP.",
+							Computed:    true,
+						},
 						"gateway_ip": schema.StringAttribute{
 							Description: "Default GW IPv4 address, advertised in DHCP routes of this subnet. If null, no gateway is advertised by this subnet.",
 							Computed:    true,

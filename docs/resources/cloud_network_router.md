@@ -24,7 +24,6 @@ resource "gcore_cloud_network_router" "main" {
 
   external_gateway_info = {
     enable_snat = true
-    type        = "default"
   }
 
   interfaces = [{
@@ -41,8 +40,7 @@ This can interrupt outbound traffic. If floating IPs use the gateway, detach the
 To add the gateway back, restore `external_gateway_info` with `network_id`. The platform picks the
 external network only when it creates a router. To get the network it picks, use the
 `gcore_cloud_networks` data source with `external = true`, `owned_by = "any"` and
-`order_by = "priority.desc"`, and take the first item. Leave out `type`, or set it to `"manual"`:
-`type = "default"` works only when the router is created.
+`order_by = "priority.desc"`, and take the first item.
 
 ```terraform
 data "gcore_cloud_networks" "external" {
@@ -81,7 +79,7 @@ To keep an existing gateway when upgrading or importing, include the gateway con
 
 ### Optional
 
-- `external_gateway_info` (Attributes) External gateway configuration. Use type 'default' to let the platform automatically select the external network, or type 'manual' to specify a particular external network via `network_id`. If omitted, the router is created without an external gateway. (see [below for nested schema](#nestedatt--external_gateway_info))
+- `external_gateway_info` (Attributes) External gateway configuration. Omit `network_id` to let the platform select the external network. If omitted, the router is created without an external gateway. (see [below for nested schema](#nestedatt--external_gateway_info))
 - `interfaces` (Attributes List) List of interfaces to attach to router immediately after creation. (see [below for nested schema](#nestedatt--interfaces))
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
@@ -102,9 +100,7 @@ To keep an existing gateway when upgrading or importing, include the gateway con
 Optional:
 
 - `enable_snat` (Boolean) Is SNAT enabled. Defaults to true.
-- `network_id` (String) ID of the external network to connect the router to.
-- `type` (String) Gateway type. Use 'manual' to explicitly specify which external network the router connects to via `network_id`. Required for PATCH/update operations.
-Available values: "manual", "default".
+- `network_id` (String) ID of the external network to connect the router to. If omitted when the router is created, the platform selects one. Adding a gateway to an existing router requires it.
 
 
 <a id="nestedatt--interfaces"></a>
