@@ -254,6 +254,7 @@ func (r *CloudNetworkRouterResource) Update(ctx context.Context, req resource.Up
 		resp.Diagnostics.AddError("failed to deserialize router after update", err.Error())
 		return
 	}
+	data.ClearRemovedGateway(ctx, readBytes)
 	data.NormalizeExternalGateway(ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -301,6 +302,7 @@ func (r *CloudNetworkRouterResource) Read(ctx context.Context, req resource.Read
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
+	data.ClearRemovedGateway(ctx, bytes)
 	data.NormalizeExternalGateway(ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

@@ -101,6 +101,14 @@ Two companion changes are usually required, and are easy to miss:
 Test it with `ImportStateKind: resource.ImportBlockWithID` — plain `ImportState` + `ImportStateVerify`
 never plans after importing, so it cannot see a forced replacement.
 
+## Computed fields inside an optional object
+
+Use `UseNonNullStateForUnknown()` for a computed attribute inside an optional object that users can
+remove and add back. When the object is null in state, `UseStateForUnknown()` copies that null into
+the plan instead of leaving the value unknown. The apply then fills the value from the API, and
+Terraform fails with "Provider produced inconsistent result after apply". Example: router
+`external_gateway_info.network_id`.
+
 ## Resource-Specific Modifier Inventory
 
 | Modifier | Type | Location |

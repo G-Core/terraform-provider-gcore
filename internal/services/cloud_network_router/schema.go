@@ -69,7 +69,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description:   "ID of the external network to connect the router to.",
 						Computed:      true,
 						Optional:      true,
-						PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+						PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
 					},
 					"enable_snat": schema.BoolAttribute{
 						Description: "Is SNAT enabled. Defaults to true.",
@@ -81,7 +81,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description:   "Gateway type. Use 'manual' to explicitly specify which external network the router connects to via `network_id`. Required for PATCH/update operations.\nAvailable values: \"manual\", \"default\".",
 						Computed:      true,
 						Optional:      true,
-						PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+						PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
 						Validators: []validator.String{
 							stringvalidator.OneOfCaseInsensitive("manual", "default"),
 						},

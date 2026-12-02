@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/G-Core/gcore-go/cloud"
+	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -106,8 +107,28 @@ resource "gcore_cloud_network_router" "test" {
   name                  = %[3]q
   external_gateway_info = { enable_snat = true }
 }`, acctest.ProjectID(), acctest.RegionID(), rName)
+	withNetworkID := fmt.Sprintf(`
+data "gcore_cloud_networks" "external" {
+  project_id = %[1]s
+  region_id  = %[2]s
+  external   = true
+  owned_by   = "any"
+  order_by   = "priority.desc"
+  max_items  = 1
+}
+
+resource "gcore_cloud_network_router" "test" {
+  project_id = %[1]s
+  region_id  = %[2]s
+  name       = %[3]q
+  external_gateway_info = {
+    network_id  = data.gcore_cloud_networks.external.items[0].id
+    enable_snat = true
+  }
+}`, acctest.ProjectID(), acctest.RegionID(), rName)
 	compareIDSame := statecheck.CompareValue(compare.ValuesSame())
 	compareNetworkSame := statecheck.CompareValue(compare.ValuesSame())
+	var routerID string
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
@@ -148,8 +169,66 @@ resource "gcore_cloud_network_router" "test" {
 					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
 				},
 			},
+			{
+				// the update can't let the platform pick the network, so the
+				// config sets it. The first external network by priority must
+				// match the network that the platform picked on create
+				Config: withNetworkID,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
+					compareNetworkSame.AddStateValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("network_id")),
+				},
+				Check: storeRouterID(address, &routerID),
+			},
+			{
+				// a gateway removed outside Terraform must show up in the plan
+				PreConfig: func() { removeRouterGateway(t, routerID) },
+				Config:    withNetworkID,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
+					compareNetworkSame.AddStateValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("network_id")),
+				},
+			},
 		},
 	})
+}
+
+func storeRouterID(address string, id *string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[address]
+		if !ok {
+			return fmt.Errorf("resource %s not found in state", address)
+		}
+		*id = rs.Primary.ID
+		return nil
+	}
+}
+
+// removeRouterGateway removes the router gateway through the API, like a user
+// in the portal
+func removeRouterGateway(t *testing.T, routerID string) {
+	t.Helper()
+	client, err := acctest.NewGcoreClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	projectID, _ := strconv.ParseInt(acctest.ProjectID(), 10, 64)
+	regionID, _ := strconv.ParseInt(acctest.RegionID(), 10, 64)
+	_, err = client.Cloud.Networks.Routers.UpdateAndPoll(
+		context.Background(),
+		routerID,
+		cloud.NetworkRouterUpdateParams{ProjectID: param.NewOpt(projectID), RegionID: param.NewOpt(regionID)},
+		option.WithRequestBody("application/json", []byte(`{"external_gateway_info":null}`)),
+	)
+	if err != nil {
+		t.Fatalf("remove router gateway: %v", err)
+	}
 }
 
 func testAccCheckCloudNetworkRouterDestroy(s *terraform.State) error {

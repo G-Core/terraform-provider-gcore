@@ -22,6 +22,37 @@ Creates a router with an external gateway (SNAT enabled) and a subnet interface.
 Remove `external_gateway_info` from the configuration and apply. Terraform removes the gateway in place.
 This can interrupt outbound traffic. If floating IPs use the gateway, detach them before removing it.
 
+To add the gateway back, restore `external_gateway_info` with `network_id`. The platform picks the
+external network only when it creates a router. To get the network it picks, use the
+`gcore_cloud_networks` data source with `external = true`, `owned_by = "any"` and
+`order_by = "priority.desc"`, and take the first item. Leave out `type`, or set it to `"manual"`:
+`type = "default"` works only when the router is created.
+
+```terraform
+data "gcore_cloud_networks" "external" {
+  project_id = 1
+  region_id  = 1
+  external   = true
+  owned_by   = "any"
+  order_by   = "priority.desc"
+  max_items  = 1
+}
+
+resource "gcore_cloud_network_router" "main" {
+  project_id = 1
+  region_id  = 1
+  name       = "main-router"
+
+  external_gateway_info = {
+    network_id  = data.gcore_cloud_networks.external.items[0].id
+    enable_snat = true
+  }
+}
+```
+
+If someone removes the gateway outside Terraform, the next plan shows an update that adds it back.
+This update also needs `network_id`.
+
 To keep an existing gateway when upgrading or importing, include the gateway configuration and match
 `enable_snat` to the router's current value. Review the plan before applying.
 
