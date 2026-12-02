@@ -327,7 +327,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 
 		switch desiredState {
 		case "active":
-			actionParams.OfStartActionInstanceSerializer = &cloud.InstancesRegionalActionParamsBodyStartActionInstanceSerializer{
+			actionParams.OfStart = &cloud.InstancesRegionalActionParamsBodyStart{
 				Action: constant.ValueOf[constant.Start](),
 			}
 		case "stopped":
