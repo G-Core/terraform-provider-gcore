@@ -100,7 +100,7 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
   version       = "v1.33.3"
 
   cni = {
-    cloud_k8s_cluster_provider = "cilium"
+    provider = "cilium"
   }
 
   csi = {
