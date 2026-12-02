@@ -8,25 +8,6 @@ resource "gcore_cloud_load_balancer_pool" "example_cloud_load_balancer_pool" {
   crl_secret_id = "crl_secret_id"
   listener_id = "listener_id"
   load_balancer_id = "bbb35f84-35cc-4b2f-84c2-a6a29bba68aa"
-  members = [{
-    address = "192.168.1.101"
-    protocol_port = 8000
-    admin_state_up = true
-    backup = true
-    monitor_address = "monitor_address"
-    monitor_port = 1
-    subnet_id = "32283b0b-b560-4690-810c-f672cbb2e28d"
-    weight = 2
-  }, {
-    address = "192.168.1.102"
-    protocol_port = 8000
-    admin_state_up = true
-    backup = true
-    monitor_address = "monitor_address"
-    monitor_port = 1
-    subnet_id = "32283b0b-b560-4690-810c-f672cbb2e28d"
-    weight = 4
-  }]
   secret_id = "secret_id"
   session_persistence = {
     type = "APP_COOKIE"

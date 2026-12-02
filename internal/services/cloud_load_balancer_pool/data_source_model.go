@@ -31,7 +31,6 @@ type CloudLoadBalancerPoolDataSourceModel struct {
 	TimeoutMemberData    types.Int64                                                                      `tfsdk:"timeout_member_data" json:"timeout_member_data,computed"`
 	Listeners            customfield.NestedObjectList[CloudLoadBalancerPoolListenersDataSourceModel]      `tfsdk:"listeners" json:"listeners,computed"`
 	Loadbalancers        customfield.NestedObjectList[CloudLoadBalancerPoolLoadbalancersDataSourceModel]  `tfsdk:"loadbalancers" json:"loadbalancers,computed"`
-	Members              customfield.NestedObjectList[CloudLoadBalancerPoolMembersDataSourceModel]        `tfsdk:"members" json:"members,computed"`
 	SessionPersistence   customfield.NestedObject[CloudLoadBalancerPoolSessionPersistenceDataSourceModel] `tfsdk:"session_persistence" json:"session_persistence,computed"`
 	FindOneBy            *CloudLoadBalancerPoolFindOneByDataSourceModel                                   `tfsdk:"find_one_by"`
 }
@@ -58,9 +57,6 @@ func (m *CloudLoadBalancerPoolDataSourceModel) toListParams(_ context.Context) (
 	if !m.RegionID.IsNull() {
 		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
 	}
-	if !m.FindOneBy.Details.IsNull() {
-		params.Details = param.NewOpt(m.FindOneBy.Details.ValueBool())
-	}
 	if !m.FindOneBy.ListenerID.IsNull() {
 		params.ListenerID = param.NewOpt(m.FindOneBy.ListenerID.ValueString())
 	}
@@ -82,21 +78,6 @@ type CloudLoadBalancerPoolLoadbalancersDataSourceModel struct {
 	ID types.String `tfsdk:"id" json:"id,computed"`
 }
 
-type CloudLoadBalancerPoolMembersDataSourceModel struct {
-	ID                 types.String `tfsdk:"id" json:"id,computed"`
-	Address            types.String `tfsdk:"address" json:"address,computed"`
-	AdminStateUp       types.Bool   `tfsdk:"admin_state_up" json:"admin_state_up,computed"`
-	Backup             types.Bool   `tfsdk:"backup" json:"backup,computed"`
-	InstanceID         types.String `tfsdk:"instance_id" json:"instance_id,computed"`
-	MonitorAddress     types.String `tfsdk:"monitor_address" json:"monitor_address,computed"`
-	MonitorPort        types.Int64  `tfsdk:"monitor_port" json:"monitor_port,computed"`
-	OperatingStatus    types.String `tfsdk:"operating_status" json:"operating_status,computed"`
-	ProtocolPort       types.Int64  `tfsdk:"protocol_port" json:"protocol_port,computed"`
-	ProvisioningStatus types.String `tfsdk:"provisioning_status" json:"provisioning_status,computed"`
-	SubnetID           types.String `tfsdk:"subnet_id" json:"subnet_id,computed"`
-	Weight             types.Int64  `tfsdk:"weight" json:"weight,computed"`
-}
-
 type CloudLoadBalancerPoolSessionPersistenceDataSourceModel struct {
 	CookieName             types.String `tfsdk:"cookie_name" json:"cookie_name,computed"`
 	PersistenceGranularity types.String `tfsdk:"persistence_granularity" json:"persistence_granularity,computed"`
@@ -105,7 +86,6 @@ type CloudLoadBalancerPoolSessionPersistenceDataSourceModel struct {
 }
 
 type CloudLoadBalancerPoolFindOneByDataSourceModel struct {
-	Details        types.Bool   `tfsdk:"details" query:"details,computed_optional"`
 	ListenerID     types.String `tfsdk:"listener_id" query:"listener_id,optional"`
 	LoadBalancerID types.String `tfsdk:"load_balancer_id" query:"load_balancer_id,optional"`
 	Name           types.String `tfsdk:"name" query:"name,optional"`

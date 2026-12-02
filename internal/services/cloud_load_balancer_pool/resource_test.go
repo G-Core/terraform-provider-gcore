@@ -23,6 +23,11 @@ const poolAddr = "gcore_cloud_load_balancer_pool.test"
 
 const hmAddr = "gcore_cloud_load_balancer_pool_health_monitor.test"
 
+const (
+	firstMemberAddr  = "gcore_cloud_load_balancer_pool_member.first"
+	secondMemberAddr = "gcore_cloud_load_balancer_pool_member.second"
+)
+
 // testAccCloudLoadBalancerPoolLegacyVersion is the last release in which the
 // pool managed its health monitor through a nested healthmonitor attribute.
 const testAccCloudLoadBalancerPoolLegacyVersion = "2.0.0-rc.2"
@@ -68,6 +73,77 @@ func TestAccCloudLoadBalancerPool_reimportKeepsHealthMonitor(t *testing.T) {
 						plancheck.ExpectResourceAction(hmAddr, plancheck.ResourceActionNoop),
 					},
 				},
+			},
+		},
+	})
+}
+
+// TestAccCloudLoadBalancerPool_reimportKeepsMembers: re-importing a pool whose
+// members belong to gcore_cloud_load_balancer_pool_member must be a no-op.
+// While the pool had inline members, the import plan set them to an empty
+// list, which removed the members the other resource owned.
+func TestAccCloudLoadBalancerPool_reimportKeepsMembers(t *testing.T) {
+	rName := acctest.RandomName()
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudLoadBalancerPoolConfigWithMembers(rName, "pool"),
+				Check:  testAccCheckPoolMemberCount(poolAddr, 2),
+			},
+			{
+				ResourceName:      poolAddr,
+				ImportState:       true,
+				ImportStateIdFunc: acctest.BuildImportID(poolAddr, "project_id", "region_id", "id"),
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportPlanChecks: resource.ImportPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(poolAddr, plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(firstMemberAddr, plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(secondMemberAddr, plancheck.ResourceActionNoop),
+					},
+				},
+			},
+			{
+				Config: testAccCloudLoadBalancerPoolConfigWithMembers(rName, "pool"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: testAccCheckPoolMemberCount(poolAddr, 2),
+			},
+		},
+	})
+}
+
+// TestAccCloudLoadBalancerPool_updateKeepsMembers: an in-place pool update must
+// not send members, so the members owned by gcore_cloud_load_balancer_pool_member
+// survive and the next plan stays empty.
+func TestAccCloudLoadBalancerPool_updateKeepsMembers(t *testing.T) {
+	rName := acctest.RandomName()
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudLoadBalancerPoolConfigWithMembers(rName, "pool"),
+				Check:  testAccCheckPoolMemberCount(poolAddr, 2),
+			},
+			{
+				Config: testAccCloudLoadBalancerPoolConfigWithMembers(rName, "pool-renamed"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction(poolAddr, plancheck.ResourceActionUpdate),
+						plancheck.ExpectResourceAction(firstMemberAddr, plancheck.ResourceActionNoop),
+						plancheck.ExpectResourceAction(secondMemberAddr, plancheck.ResourceActionNoop),
+					},
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+				Check: testAccCheckPoolMemberCount(poolAddr, 2),
 			},
 		},
 	})
@@ -432,6 +508,82 @@ resource "gcore_cloud_load_balancer_pool_health_monitor" "test" {
   timeout     = 5
   max_retries = 3
 }`, acctest.ProjectID(), acctest.RegionID())
+}
+
+// testAccCloudLoadBalancerPoolConfigWithMembers: a pool with two members owned
+// by gcore_cloud_load_balancer_pool_member. poolSuffix sets the pool name, so
+// a new suffix plans an in-place pool update.
+func testAccCloudLoadBalancerPoolConfigWithMembers(name, poolSuffix string) string {
+	return fmt.Sprintf(`
+resource "gcore_cloud_load_balancer" "test" {
+  project_id = %[1]s
+  region_id  = %[2]s
+  name       = "%[3]s-lb"
+  flavor     = "lb1-1-2"
+}
+
+resource "gcore_cloud_load_balancer_pool" "test" {
+  project_id       = %[1]s
+  region_id        = %[2]s
+  name             = "%[3]s-%[4]s"
+  lb_algorithm     = "ROUND_ROBIN"
+  protocol         = "HTTP"
+  load_balancer_id = gcore_cloud_load_balancer.test.id
+}
+
+resource "gcore_cloud_load_balancer_pool_member" "first" {
+  project_id    = %[1]s
+  region_id     = %[2]s
+  pool_id       = gcore_cloud_load_balancer_pool.test.id
+  address       = "192.168.1.71"
+  protocol_port = 80
+}
+
+resource "gcore_cloud_load_balancer_pool_member" "second" {
+  project_id    = %[1]s
+  region_id     = %[2]s
+  pool_id       = gcore_cloud_load_balancer_pool.test.id
+  address       = "192.168.1.72"
+  protocol_port = 80
+
+  # The pool holds a task lock per member write, so serialise the two creates.
+  depends_on = [gcore_cloud_load_balancer_pool_member.first]
+}`, acctest.ProjectID(), acctest.RegionID(), name, poolSuffix)
+}
+
+// testAccCheckPoolMemberCount asserts the API reports want members on the pool
+// at addr.
+func testAccCheckPoolMemberCount(addr string, want int) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		rs, ok := s.RootModule().Resources[addr]
+		if !ok {
+			return fmt.Errorf("%s not found in state", addr)
+		}
+		projectID, err := strconv.ParseInt(rs.Primary.Attributes["project_id"], 10, 64)
+		if err != nil {
+			return fmt.Errorf("error parsing project_id: %w", err)
+		}
+		regionID, err := strconv.ParseInt(rs.Primary.Attributes["region_id"], 10, 64)
+		if err != nil {
+			return fmt.Errorf("error parsing region_id: %w", err)
+		}
+		client, err := acctest.NewGcoreClient()
+		if err != nil {
+			return err
+		}
+		pool, err := client.Cloud.LoadBalancers.Pools.Get(context.Background(), rs.Primary.ID,
+			cloud.LoadBalancerPoolGetParams{
+				ProjectID: param.NewOpt(projectID),
+				RegionID:  param.NewOpt(regionID),
+			})
+		if err != nil {
+			return fmt.Errorf("error getting pool %s: %w", rs.Primary.ID, err)
+		}
+		if got := len(pool.Members); got != want {
+			return fmt.Errorf("expected %d members on pool %s, found %d", want, rs.Primary.ID, got)
+		}
+		return nil
+	}
 }
 
 // testAccCloudLoadBalancerPoolConfigImportHealthMonitor is the migration

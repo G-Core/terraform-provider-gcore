@@ -24,7 +24,6 @@ type CloudLoadBalancerPoolModel struct {
 	TimeoutMemberData    types.Int64                                                           `tfsdk:"timeout_member_data" json:"timeout_member_data,optional"`
 	SessionPersistence   *CloudLoadBalancerPoolSessionPersistenceModel                         `tfsdk:"session_persistence" json:"session_persistence,optional"`
 	AdminStateUp         types.Bool                                                            `tfsdk:"admin_state_up" json:"admin_state_up,computed_optional"`
-	Members              customfield.NestedObjectList[CloudLoadBalancerPoolMembersModel]       `tfsdk:"members" json:"members,computed_optional"`
 	CreatorTaskID        types.String                                                          `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	OperatingStatus      types.String                                                          `tfsdk:"operating_status" json:"operating_status,computed"`
 	ProvisioningStatus   types.String                                                          `tfsdk:"provisioning_status" json:"provisioning_status,computed"`
@@ -45,17 +44,6 @@ type CloudLoadBalancerPoolSessionPersistenceModel struct {
 	CookieName             types.String `tfsdk:"cookie_name" json:"cookie_name,optional"`
 	PersistenceGranularity types.String `tfsdk:"persistence_granularity" json:"persistence_granularity,optional"`
 	PersistenceTimeout     types.Int64  `tfsdk:"persistence_timeout" json:"persistence_timeout,optional"`
-}
-
-type CloudLoadBalancerPoolMembersModel struct {
-	Address        types.String `tfsdk:"address" json:"address,required"`
-	ProtocolPort   types.Int64  `tfsdk:"protocol_port" json:"protocol_port,required"`
-	AdminStateUp   types.Bool   `tfsdk:"admin_state_up" json:"admin_state_up,computed_optional"`
-	Backup         types.Bool   `tfsdk:"backup" json:"backup,computed_optional"`
-	MonitorAddress types.String `tfsdk:"monitor_address" json:"monitor_address,optional"`
-	MonitorPort    types.Int64  `tfsdk:"monitor_port" json:"monitor_port,optional"`
-	SubnetID       types.String `tfsdk:"subnet_id" json:"subnet_id,optional"`
-	Weight         types.Int64  `tfsdk:"weight" json:"weight,optional"`
 }
 
 type CloudLoadBalancerPoolListenersModel struct {

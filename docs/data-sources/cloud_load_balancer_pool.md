@@ -41,7 +41,6 @@ data "gcore_cloud_load_balancer_pool" "example_cloud_load_balancer_pool" {
 Available values: "LEAST_CONNECTIONS", "ROUND_ROBIN", "SOURCE_IP".
 - `listeners` (Attributes List) Listeners IDs (see [below for nested schema](#nestedatt--listeners))
 - `loadbalancers` (Attributes List) Load balancers IDs (see [below for nested schema](#nestedatt--loadbalancers))
-- `members` (Attributes List, Deprecated) Pool members. Deprecated. Use `GET /v1/loadbalancers/{project_id}/{region_id}/pools/{pool_id}/members` instead. (see [below for nested schema](#nestedatt--members))
 - `name` (String) Pool name
 - `operating_status` (String) Pool operating status
 Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
@@ -59,7 +58,6 @@ Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELET
 
 Optional:
 
-- `details` (Boolean) Show members and Health Monitor details
 - `listener_id` (String) Listener ID
 - `load_balancer_id` (String) Load Balancer ID
 - `name` (String) Filter by name
@@ -79,30 +77,6 @@ Read-Only:
 Read-Only:
 
 - `id` (String) Resource ID
-
-
-<a id="nestedatt--members"></a>
-### Nested Schema for `members`
-
-Read-Only:
-
-- `address` (String) Member IP address
-- `admin_state_up` (Boolean) Administrative state of the resource. When set to true, the resource is enabled and operational. When set to false, the resource is disabled and will not process traffic. Defaults to true.
-- `backup` (Boolean) Set to true if the member is a backup member, to which traffic will be sent exclusively when all non-backup members will be unreachable. It allows to realize ACTIVE-BACKUP load balancing without thinking about VRRP and VIP configuration. Default is false
-- `id` (String) Member ID must be provided if an existing member is being updated
-- `instance_id` (String) ID of the instance that was last given for this member when it was created or when the pool members were replaced. It does not change if the instance changes later. Null for a member that was added by address without `instance_id`, or that was created before this field was added.
-- `monitor_address` (String) An alternate IP address used for health monitoring of a backend member. Default is null which monitors the member address.
-- `monitor_port` (Number) An alternate protocol port used for health monitoring of a backend member. Default is null which monitors the member `protocol_port`.
-- `operating_status` (String) Member operating status of the entity
-Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
-- `protocol_port` (Number) Member IP port
-- `provisioning_status` (String) Pool member lifecycle status
-Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELETE", "PENDING_UPDATE".
-- `subnet_id` (String) `subnet_id` in which `address` is present.
-- `weight` (Number) Member weight. Valid values are 0 < `weight` <= 256, defaults to 1. Controls traffic distribution based on the pool's load balancing algorithm:
-  - `ROUND_ROBIN`: Distributes connections to each member in turn according to weights. Higher weight = more turns in the cycle. Example: weights 3 vs 1 = ~75% vs ~25% of requests.
-  - `LEAST_CONNECTIONS`: Sends new connections to the member with fewest active connections, performing round-robin within groups of the same normalized load. Higher weight = allowed to hold more simultaneous connections before being considered 'more loaded'. Example: weights 2 vs 1 means 20 vs 10 active connections is treated as balanced.
-  - `SOURCE_IP`: Routes clients consistently to the same member by hashing client source IP; hash result is modulo total weight of running members. Higher weight = more hash buckets, so more client IPs map to that member. Example: weights 2 vs 1 = roughly two-thirds of distinct client IPs map to the higher-weight member.
 
 
 <a id="nestedatt--session_persistence"></a>

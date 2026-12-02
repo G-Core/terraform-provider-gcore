@@ -10,7 +10,8 @@ description: |-
 Load balancer pools group backend instances with a load balancing algorithm and health monitoring configuration.
 
 Manage the pool's health monitor with the
-`gcore_cloud_load_balancer_pool_health_monitor` resource.
+`gcore_cloud_load_balancer_pool_health_monitor` resource, and its members with
+the `gcore_cloud_load_balancer_pool_member` resource.
 
 ## Example Usage
 
@@ -108,7 +109,6 @@ Available values: "HTTP", "HTTPS", "PROXY", "PROXYV2", "TCP", "UDP".
 - `crl_secret_id` (String) Secret ID of CA revocation list file
 - `listener_id` (String) Listener ID
 - `load_balancer_id` (String) Loadbalancer ID
-- `members` (Attributes List) Pool members (see [below for nested schema](#nestedatt--members))
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 - `secret_id` (String) Secret ID for TLS client authentication to the member servers
@@ -126,27 +126,6 @@ Available values: "HTTP", "HTTPS", "PROXY", "PROXYV2", "TCP", "UDP".
 Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONLINE".
 - `provisioning_status` (String) Pool lifecycle status
 Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELETE", "PENDING_UPDATE".
-
-<a id="nestedatt--members"></a>
-### Nested Schema for `members`
-
-Required:
-
-- `address` (String) Member IP address
-- `protocol_port` (Number) Member IP port
-
-Optional:
-
-- `admin_state_up` (Boolean) Administrative state of the resource. When set to true, the resource is enabled and operational. When set to false, the resource is disabled and will not process traffic. Defaults to true.
-- `backup` (Boolean) Set to true if the member is a backup member, to which traffic will be sent exclusively when all non-backup members will be unreachable. It allows to realize ACTIVE-BACKUP load balancing without thinking about VRRP and VIP configuration. Default is false.
-- `monitor_address` (String) An alternate IP address used for health monitoring of a backend member. Default is null which monitors the member address.
-- `monitor_port` (Number) An alternate protocol port used for health monitoring of a backend member. Default is null which monitors the member `protocol_port`.
-- `subnet_id` (String) ID of the subnet in which `address` is present. Set it when `address` is a private IP.
-- `weight` (Number) Member weight. Valid values are 0 < `weight` <= 256, defaults to 1. Controls traffic distribution based on the pool's load balancing algorithm:
-  - `ROUND_ROBIN`: Distributes connections to each member in turn according to weights. Higher weight = more turns in the cycle. Example: weights 3 vs 1 = ~75% vs ~25% of requests.
-  - `LEAST_CONNECTIONS`: Sends new connections to the member with fewest active connections, performing round-robin within groups of the same normalized load. Higher weight = allowed to hold more simultaneous connections before being considered 'more loaded'. Example: weights 2 vs 1 means 20 vs 10 active connections is treated as balanced.
-  - `SOURCE_IP`: Routes clients consistently to the same member by hashing client source IP; hash result is modulo total weight of running members. Higher weight = more hash buckets, so more client IPs map to that member. Example: weights 2 vs 1 = roughly two-thirds of distinct client IPs map to the higher-weight member.
-
 
 <a id="nestedatt--session_persistence"></a>
 ### Nested Schema for `session_persistence`
