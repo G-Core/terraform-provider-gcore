@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"time"
 
 	"github.com/G-Core/gcore-go"
@@ -411,6 +412,14 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					)
 					return
 				}
+				// Record each finished detach and attach in state right away.
+				// A later step can still fail, and the next apply must not
+				// repeat a call the API already applied: it rejects a repeated
+				// attach with resource-in-use and a repeated detach as invalid.
+				*state.Volumes = slices.DeleteFunc(*state.Volumes, func(v *CloudInstanceVolumesModel) bool {
+					return v != nil && v.VolumeID.ValueString() == volID
+				})
+				resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 			}
 		}
 
@@ -444,6 +453,8 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 					)
 					return
 				}
+				*state.Volumes = append(*state.Volumes, vol)
+				resp.Diagnostics.Append(resp.State.Set(ctx, state)...)
 			}
 		}
 	}
