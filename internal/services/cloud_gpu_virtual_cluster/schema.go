@@ -4,6 +4,7 @@ package cloud_gpu_virtual_cluster
 
 import (
 	"context"
+	"regexp"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/customvalidator"
@@ -247,10 +248,24 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								"id": schema.StringAttribute{
 									Description: "Unique identifier of the file share in UUID format.",
 									Required:    true,
+									Validators: []validator.String{
+										stringvalidator.RegexMatches(
+											regexp.MustCompile(`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`),
+											"must be a file share UUID in lowercase",
+										),
+									},
 								},
 								"mount_path": schema.StringAttribute{
 									Description: "Absolute mount path inside the system where the file share will be mounted.",
 									Required:    true,
+									// The API rejects an empty or relative path. A trailing slash is accepted
+									// and stored as written, so it stays valid here.
+									Validators: []validator.String{
+										stringvalidator.RegexMatches(
+											regexp.MustCompile(`^/`),
+											`must be an absolute path, such as "/mnt/data"`,
+										),
+									},
 								},
 							},
 						},

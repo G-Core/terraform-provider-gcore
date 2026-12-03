@@ -71,6 +71,31 @@ SSH keys with `lock_passwd: true`, or `hashed_passwd`, which the API does not ma
 cleanly. `servers_settings.credentials.password_wo` also works, in place of `user_data`: the two
 are mutually exclusive.
 
+## File shares
+
+{{tffile "examples/resources/gcore_cloud_gpu_virtual_cluster/file-share.tf"}}
+
+A file share needs two more settings next to `servers_settings.file_shares`:
+
+* A `subnet` interface on the file share network, as in the example. Without it, the API adds an
+  interface on that network itself, Terraform reads it back, and the next plan replaces the
+  cluster even though the configuration has not changed.
+* A mount command in `user_data`. The API does not mount the share on the servers.
+
+The API cannot change the file shares of an existing cluster, so any change to `file_shares`
+replaces the cluster:
+
+* adding, removing or changing an entry;
+* reordering the entries: the list order counts;
+* `file_shares = []` on a cluster that has file shares.
+
+Leaving `file_shares` out of the configuration does not detach the file shares: Terraform keeps
+the value from state and plans no changes. To build the cluster again without file shares, set
+`file_shares = []`.
+
+`mount_path` takes an absolute path, such as `/mnt/vast`. The API stores it as written, so
+`/mnt/vast` and `/mnt/vast/` are different values: changing one to the other replaces the cluster.
+
 {{ .SchemaMarkdown | trimspace }}
 
 {{ if .HasImport }}
