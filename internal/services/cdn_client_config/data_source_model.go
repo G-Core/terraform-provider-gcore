@@ -20,7 +20,6 @@ type CDNClientConfigDataSourceModel struct {
 }
 
 type CDNClientConfigServiceDataSourceModel struct {
-	Enabled types.Bool   `tfsdk:"enabled" json:"enabled,computed"`
 	Status  types.String `tfsdk:"status" json:"status,computed"`
 	Updated types.String `tfsdk:"updated" json:"updated,computed"`
 }

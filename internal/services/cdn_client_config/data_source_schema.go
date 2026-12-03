@@ -53,12 +53,8 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectType[CDNClientConfigServiceDataSourceModel](ctx),
 				Attributes: map[string]schema.Attribute{
-					"enabled": schema.BoolAttribute{
-						Description: "Defines whether the CDN service is activated.\n\nPossible values:\n- **true** - Service is activated.\n- **false** - Service is not activated.",
-						Computed:    true,
-					},
 					"status": schema.StringAttribute{
-						Description: "CDN service status.\n\nPossible values:\n- **new** - CDN service is not activated.\n- **trial** - Free trial is in progress.\n- **trialend** - Free trial has ended and CDN service is stopped. All CDN resources are suspended.\n- **activating** - CDN service is being activated. It can take up to 15 minutes.\n- **active** - CDN service is active.\n- **paused** - CDN service is stopped. All CDN resources are suspended.\n- **deleted** - CDN service is stopped. All CDN resources are deleted.",
+						Description: "CDN service status.\n\nPossible values:\n- **new** - CDN service is not activated.\n- **trial** - Free trial is in progress.\n- **trialend** - Free trial has ended and CDN service is stopped. All CDN resources are suspended.\n- **active** - CDN service is active.\n- **paused** - CDN service is stopped. All CDN resources are suspended.\n- **deleted** - CDN service is stopped. All CDN resources are deleted and cannot be viewed or changed.",
 						Computed:    true,
 					},
 					"updated": schema.StringAttribute{
