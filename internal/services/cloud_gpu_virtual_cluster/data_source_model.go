@@ -57,146 +57,6 @@ func (m *CloudGPUVirtualClusterDataSourceModel) toListParams(ctx context.Context
 	if diags.HasError() {
 		return
 	}
-	mFindOneByFlavorContains := []string{}
-	if m.FindOneBy.Flavor.Contains != nil {
-		for _, item := range *m.FindOneBy.Flavor.Contains {
-			if !item.IsNull() {
-				mFindOneByFlavorContains = append(mFindOneByFlavorContains, item.ValueString())
-			}
-		}
-	}
-	mFindOneByFlavorExact := []string{}
-	if m.FindOneBy.Flavor.Exact != nil {
-		for _, item := range *m.FindOneBy.Flavor.Exact {
-			if !item.IsNull() {
-				mFindOneByFlavorExact = append(mFindOneByFlavorExact, item.ValueString())
-			}
-		}
-	}
-	mFindOneByFlavorPrefix := []string{}
-	if m.FindOneBy.Flavor.Prefix != nil {
-		for _, item := range *m.FindOneBy.Flavor.Prefix {
-			if !item.IsNull() {
-				mFindOneByFlavorPrefix = append(mFindOneByFlavorPrefix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByFlavorSuffix := []string{}
-	if m.FindOneBy.Flavor.Suffix != nil {
-		for _, item := range *m.FindOneBy.Flavor.Suffix {
-			if !item.IsNull() {
-				mFindOneByFlavorSuffix = append(mFindOneByFlavorSuffix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByNameContains := []string{}
-	if m.FindOneBy.Name.Contains != nil {
-		for _, item := range *m.FindOneBy.Name.Contains {
-			if !item.IsNull() {
-				mFindOneByNameContains = append(mFindOneByNameContains, item.ValueString())
-			}
-		}
-	}
-	mFindOneByNameExact := []string{}
-	if m.FindOneBy.Name.Exact != nil {
-		for _, item := range *m.FindOneBy.Name.Exact {
-			if !item.IsNull() {
-				mFindOneByNameExact = append(mFindOneByNameExact, item.ValueString())
-			}
-		}
-	}
-	mFindOneByNamePrefix := []string{}
-	if m.FindOneBy.Name.Prefix != nil {
-		for _, item := range *m.FindOneBy.Name.Prefix {
-			if !item.IsNull() {
-				mFindOneByNamePrefix = append(mFindOneByNamePrefix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByNameSuffix := []string{}
-	if m.FindOneBy.Name.Suffix != nil {
-		for _, item := range *m.FindOneBy.Name.Suffix {
-			if !item.IsNull() {
-				mFindOneByNameSuffix = append(mFindOneByNameSuffix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagKeyContains := []string{}
-	if m.FindOneBy.TagKey.Contains != nil {
-		for _, item := range *m.FindOneBy.TagKey.Contains {
-			if !item.IsNull() {
-				mFindOneByTagKeyContains = append(mFindOneByTagKeyContains, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagKeyExact := []string{}
-	if m.FindOneBy.TagKey.Exact != nil {
-		for _, item := range *m.FindOneBy.TagKey.Exact {
-			if !item.IsNull() {
-				mFindOneByTagKeyExact = append(mFindOneByTagKeyExact, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagKeyPrefix := []string{}
-	if m.FindOneBy.TagKey.Prefix != nil {
-		for _, item := range *m.FindOneBy.TagKey.Prefix {
-			if !item.IsNull() {
-				mFindOneByTagKeyPrefix = append(mFindOneByTagKeyPrefix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagKeySuffix := []string{}
-	if m.FindOneBy.TagKey.Suffix != nil {
-		for _, item := range *m.FindOneBy.TagKey.Suffix {
-			if !item.IsNull() {
-				mFindOneByTagKeySuffix = append(mFindOneByTagKeySuffix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagValueContains := []string{}
-	if m.FindOneBy.TagValue.Contains != nil {
-		for _, item := range *m.FindOneBy.TagValue.Contains {
-			if !item.IsNull() {
-				mFindOneByTagValueContains = append(mFindOneByTagValueContains, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagValueExact := []string{}
-	if m.FindOneBy.TagValue.Exact != nil {
-		for _, item := range *m.FindOneBy.TagValue.Exact {
-			if !item.IsNull() {
-				mFindOneByTagValueExact = append(mFindOneByTagValueExact, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagValuePrefix := []string{}
-	if m.FindOneBy.TagValue.Prefix != nil {
-		for _, item := range *m.FindOneBy.TagValue.Prefix {
-			if !item.IsNull() {
-				mFindOneByTagValuePrefix = append(mFindOneByTagValuePrefix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTagValueSuffix := []string{}
-	if m.FindOneBy.TagValue.Suffix != nil {
-		for _, item := range *m.FindOneBy.TagValue.Suffix {
-			if !item.IsNull() {
-				mFindOneByTagValueSuffix = append(mFindOneByTagValueSuffix, item.ValueString())
-			}
-		}
-	}
-	mFindOneByTags := map[string][]string{}
-	for key, value := range *m.FindOneBy.Tags {
-		paramsValue := []string{}
-		if value != nil {
-			for _, item := range *value {
-				if !item.IsNull() {
-					paramsValue = append(paramsValue, item.ValueString())
-				}
-			}
-		}
-		mFindOneByTags[key] = paramsValue
-	}
 
 	params = cloud.GPUVirtualClusterListParams{
 		IDs:       mFindOneByIDs,
@@ -234,20 +94,84 @@ func (m *CloudGPUVirtualClusterDataSourceModel) toListParams(ctx context.Context
 		params.CreatedAt = paramsCreatedAt
 	}
 	if m.FindOneBy.Flavor != nil {
-		params.Flavor = cloud.GPUVirtualClusterListParamsFlavor{
-			Contains: mFindOneByFlavorContains,
-			Exact:    mFindOneByFlavorExact,
-			Prefix:   mFindOneByFlavorPrefix,
-			Suffix:   mFindOneByFlavorSuffix,
+		paramsFlavor := cloud.GPUVirtualClusterListParamsFlavor{}
+		mFindOneByFlavorContains := []string{}
+		if m.FindOneBy.Flavor.Contains != nil {
+			for _, item := range *m.FindOneBy.Flavor.Contains {
+				if !item.IsNull() {
+					mFindOneByFlavorContains = append(mFindOneByFlavorContains, item.ValueString())
+				}
+			}
 		}
+		paramsFlavor.Contains = mFindOneByFlavorContains
+		mFindOneByFlavorExact := []string{}
+		if m.FindOneBy.Flavor.Exact != nil {
+			for _, item := range *m.FindOneBy.Flavor.Exact {
+				if !item.IsNull() {
+					mFindOneByFlavorExact = append(mFindOneByFlavorExact, item.ValueString())
+				}
+			}
+		}
+		paramsFlavor.Exact = mFindOneByFlavorExact
+		mFindOneByFlavorPrefix := []string{}
+		if m.FindOneBy.Flavor.Prefix != nil {
+			for _, item := range *m.FindOneBy.Flavor.Prefix {
+				if !item.IsNull() {
+					mFindOneByFlavorPrefix = append(mFindOneByFlavorPrefix, item.ValueString())
+				}
+			}
+		}
+		paramsFlavor.Prefix = mFindOneByFlavorPrefix
+		mFindOneByFlavorSuffix := []string{}
+		if m.FindOneBy.Flavor.Suffix != nil {
+			for _, item := range *m.FindOneBy.Flavor.Suffix {
+				if !item.IsNull() {
+					mFindOneByFlavorSuffix = append(mFindOneByFlavorSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsFlavor.Suffix = mFindOneByFlavorSuffix
+		params.Flavor = paramsFlavor
 	}
 	if m.FindOneBy.Name != nil {
-		params.Name = cloud.GPUVirtualClusterListParamsName{
-			Contains: mFindOneByNameContains,
-			Exact:    mFindOneByNameExact,
-			Prefix:   mFindOneByNamePrefix,
-			Suffix:   mFindOneByNameSuffix,
+		paramsName := cloud.GPUVirtualClusterListParamsName{}
+		mFindOneByNameContains := []string{}
+		if m.FindOneBy.Name.Contains != nil {
+			for _, item := range *m.FindOneBy.Name.Contains {
+				if !item.IsNull() {
+					mFindOneByNameContains = append(mFindOneByNameContains, item.ValueString())
+				}
+			}
 		}
+		paramsName.Contains = mFindOneByNameContains
+		mFindOneByNameExact := []string{}
+		if m.FindOneBy.Name.Exact != nil {
+			for _, item := range *m.FindOneBy.Name.Exact {
+				if !item.IsNull() {
+					mFindOneByNameExact = append(mFindOneByNameExact, item.ValueString())
+				}
+			}
+		}
+		paramsName.Exact = mFindOneByNameExact
+		mFindOneByNamePrefix := []string{}
+		if m.FindOneBy.Name.Prefix != nil {
+			for _, item := range *m.FindOneBy.Name.Prefix {
+				if !item.IsNull() {
+					mFindOneByNamePrefix = append(mFindOneByNamePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Prefix = mFindOneByNamePrefix
+		mFindOneByNameSuffix := []string{}
+		if m.FindOneBy.Name.Suffix != nil {
+			for _, item := range *m.FindOneBy.Name.Suffix {
+				if !item.IsNull() {
+					mFindOneByNameSuffix = append(mFindOneByNameSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Suffix = mFindOneByNameSuffix
+		params.Name = paramsName
 	}
 	if m.FindOneBy.ServersCount != nil {
 		paramsServersCount := cloud.GPUVirtualClusterListParamsServersCount{}
@@ -266,20 +190,99 @@ func (m *CloudGPUVirtualClusterDataSourceModel) toListParams(ctx context.Context
 		params.ServersCount = paramsServersCount
 	}
 	if m.FindOneBy.TagKey != nil {
-		params.TagKey = cloud.GPUVirtualClusterListParamsTagKey{
-			Contains: mFindOneByTagKeyContains,
-			Exact:    mFindOneByTagKeyExact,
-			Prefix:   mFindOneByTagKeyPrefix,
-			Suffix:   mFindOneByTagKeySuffix,
+		paramsTagKey := cloud.GPUVirtualClusterListParamsTagKey{}
+		mFindOneByTagKeyContains := []string{}
+		if m.FindOneBy.TagKey.Contains != nil {
+			for _, item := range *m.FindOneBy.TagKey.Contains {
+				if !item.IsNull() {
+					mFindOneByTagKeyContains = append(mFindOneByTagKeyContains, item.ValueString())
+				}
+			}
 		}
+		paramsTagKey.Contains = mFindOneByTagKeyContains
+		mFindOneByTagKeyExact := []string{}
+		if m.FindOneBy.TagKey.Exact != nil {
+			for _, item := range *m.FindOneBy.TagKey.Exact {
+				if !item.IsNull() {
+					mFindOneByTagKeyExact = append(mFindOneByTagKeyExact, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Exact = mFindOneByTagKeyExact
+		mFindOneByTagKeyPrefix := []string{}
+		if m.FindOneBy.TagKey.Prefix != nil {
+			for _, item := range *m.FindOneBy.TagKey.Prefix {
+				if !item.IsNull() {
+					mFindOneByTagKeyPrefix = append(mFindOneByTagKeyPrefix, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Prefix = mFindOneByTagKeyPrefix
+		mFindOneByTagKeySuffix := []string{}
+		if m.FindOneBy.TagKey.Suffix != nil {
+			for _, item := range *m.FindOneBy.TagKey.Suffix {
+				if !item.IsNull() {
+					mFindOneByTagKeySuffix = append(mFindOneByTagKeySuffix, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Suffix = mFindOneByTagKeySuffix
+		params.TagKey = paramsTagKey
 	}
 	if m.FindOneBy.TagValue != nil {
-		params.TagValue = cloud.GPUVirtualClusterListParamsTagValue{
-			Contains: mFindOneByTagValueContains,
-			Exact:    mFindOneByTagValueExact,
-			Prefix:   mFindOneByTagValuePrefix,
-			Suffix:   mFindOneByTagValueSuffix,
+		paramsTagValue := cloud.GPUVirtualClusterListParamsTagValue{}
+		mFindOneByTagValueContains := []string{}
+		if m.FindOneBy.TagValue.Contains != nil {
+			for _, item := range *m.FindOneBy.TagValue.Contains {
+				if !item.IsNull() {
+					mFindOneByTagValueContains = append(mFindOneByTagValueContains, item.ValueString())
+				}
+			}
 		}
+		paramsTagValue.Contains = mFindOneByTagValueContains
+		mFindOneByTagValueExact := []string{}
+		if m.FindOneBy.TagValue.Exact != nil {
+			for _, item := range *m.FindOneBy.TagValue.Exact {
+				if !item.IsNull() {
+					mFindOneByTagValueExact = append(mFindOneByTagValueExact, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Exact = mFindOneByTagValueExact
+		mFindOneByTagValuePrefix := []string{}
+		if m.FindOneBy.TagValue.Prefix != nil {
+			for _, item := range *m.FindOneBy.TagValue.Prefix {
+				if !item.IsNull() {
+					mFindOneByTagValuePrefix = append(mFindOneByTagValuePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Prefix = mFindOneByTagValuePrefix
+		mFindOneByTagValueSuffix := []string{}
+		if m.FindOneBy.TagValue.Suffix != nil {
+			for _, item := range *m.FindOneBy.TagValue.Suffix {
+				if !item.IsNull() {
+					mFindOneByTagValueSuffix = append(mFindOneByTagValueSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Suffix = mFindOneByTagValueSuffix
+		params.TagValue = paramsTagValue
+	}
+	if m.FindOneBy.Tags != nil {
+		mFindOneByTags := map[string][]string{}
+		for key, value := range *m.FindOneBy.Tags {
+			paramsValue := []string{}
+			if value != nil {
+				for _, item := range *value {
+					if !item.IsNull() {
+						paramsValue = append(paramsValue, item.ValueString())
+					}
+				}
+			}
+			mFindOneByTags[key] = paramsValue
+		}
+		params.Tags = mFindOneByTags
 	}
 	if m.FindOneBy.UpdatedAt != nil {
 		paramsUpdatedAt := cloud.GPUVirtualClusterListParamsUpdatedAt{}

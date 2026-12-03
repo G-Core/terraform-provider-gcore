@@ -62,12 +62,12 @@ func (m *CloudPlacementGroupDataSourceModel) toListParams(_ context.Context) (pa
 			mFindOneByRegionIDs = append(mFindOneByRegionIDs, item.ValueInt64())
 		}
 	}
+
 	params = cloud.PlacementGroupListParams{
 		IDs:       mFindOneByIDs,
 		MemberIDs: mFindOneByMemberIDs,
 		Policies:  mFindOneByPolicies,
 		RegionIDs: mFindOneByRegionIDs,
-		Name:      m.FindOneBy.Name.listFilter(),
 	}
 
 	if !m.ProjectID.IsNull() {
@@ -78,6 +78,46 @@ func (m *CloudPlacementGroupDataSourceModel) toListParams(_ context.Context) (pa
 	}
 	if !m.FindOneBy.ManagedBy.IsNull() {
 		params.ManagedBy = cloud.PlacementGroupListParamsManagedBy(m.FindOneBy.ManagedBy.ValueString())
+	}
+	if m.FindOneBy.Name != nil {
+		paramsName := cloud.PlacementGroupListParamsName{}
+		mFindOneByNameContains := []string{}
+		if m.FindOneBy.Name.Contains != nil {
+			for _, item := range *m.FindOneBy.Name.Contains {
+				if !item.IsNull() {
+					mFindOneByNameContains = append(mFindOneByNameContains, item.ValueString())
+				}
+			}
+		}
+		paramsName.Contains = mFindOneByNameContains
+		mFindOneByNameExact := []string{}
+		if m.FindOneBy.Name.Exact != nil {
+			for _, item := range *m.FindOneBy.Name.Exact {
+				if !item.IsNull() {
+					mFindOneByNameExact = append(mFindOneByNameExact, item.ValueString())
+				}
+			}
+		}
+		paramsName.Exact = mFindOneByNameExact
+		mFindOneByNamePrefix := []string{}
+		if m.FindOneBy.Name.Prefix != nil {
+			for _, item := range *m.FindOneBy.Name.Prefix {
+				if !item.IsNull() {
+					mFindOneByNamePrefix = append(mFindOneByNamePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Prefix = mFindOneByNamePrefix
+		mFindOneByNameSuffix := []string{}
+		if m.FindOneBy.Name.Suffix != nil {
+			for _, item := range *m.FindOneBy.Name.Suffix {
+				if !item.IsNull() {
+					mFindOneByNameSuffix = append(mFindOneByNameSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Suffix = mFindOneByNameSuffix
+		params.Name = paramsName
 	}
 	if !m.FindOneBy.OrderBy.IsNull() {
 		params.OrderBy = cloud.PlacementGroupListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())

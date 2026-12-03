@@ -56,12 +56,12 @@ func (m *CloudPlacementGroupsDataSourceModel) toListParams(_ context.Context) (p
 			mRegionIDs = append(mRegionIDs, item.ValueInt64())
 		}
 	}
+
 	params = cloud.PlacementGroupListParams{
 		IDs:       mIDs,
 		MemberIDs: mMemberIDs,
 		Policies:  mPolicies,
 		RegionIDs: mRegionIDs,
-		Name:      m.Name.listFilter(),
 	}
 
 	if !m.ProjectID.IsNull() {
@@ -72,6 +72,46 @@ func (m *CloudPlacementGroupsDataSourceModel) toListParams(_ context.Context) (p
 	}
 	if !m.ManagedBy.IsNull() {
 		params.ManagedBy = cloud.PlacementGroupListParamsManagedBy(m.ManagedBy.ValueString())
+	}
+	if m.Name != nil {
+		paramsName := cloud.PlacementGroupListParamsName{}
+		mNameContains := []string{}
+		if m.Name.Contains != nil {
+			for _, item := range *m.Name.Contains {
+				if !item.IsNull() {
+					mNameContains = append(mNameContains, item.ValueString())
+				}
+			}
+		}
+		paramsName.Contains = mNameContains
+		mNameExact := []string{}
+		if m.Name.Exact != nil {
+			for _, item := range *m.Name.Exact {
+				if !item.IsNull() {
+					mNameExact = append(mNameExact, item.ValueString())
+				}
+			}
+		}
+		paramsName.Exact = mNameExact
+		mNamePrefix := []string{}
+		if m.Name.Prefix != nil {
+			for _, item := range *m.Name.Prefix {
+				if !item.IsNull() {
+					mNamePrefix = append(mNamePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Prefix = mNamePrefix
+		mNameSuffix := []string{}
+		if m.Name.Suffix != nil {
+			for _, item := range *m.Name.Suffix {
+				if !item.IsNull() {
+					mNameSuffix = append(mNameSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Suffix = mNameSuffix
+		params.Name = paramsName
 	}
 	if !m.OrderBy.IsNull() {
 		params.OrderBy = cloud.PlacementGroupListParamsOrderBy(m.OrderBy.ValueString())
@@ -85,27 +125,6 @@ type CloudPlacementGroupsNameDataSourceModel struct {
 	Exact    *[]types.String `tfsdk:"exact" json:"exact,optional"`
 	Prefix   *[]types.String `tfsdk:"prefix" json:"prefix,optional"`
 	Suffix   *[]types.String `tfsdk:"suffix" json:"suffix,optional"`
-}
-
-// listFilter keeps the optional name object nil-safe for both data sources
-func (m *CloudPlacementGroupsNameDataSourceModel) listFilter() cloud.PlacementGroupListParamsName {
-	if m == nil {
-		return cloud.PlacementGroupListParamsName{}
-	}
-	values := func(items *[]types.String) []string {
-		var result []string
-		if items != nil {
-			for _, item := range *items {
-				if !item.IsNull() && !item.IsUnknown() {
-					result = append(result, item.ValueString())
-				}
-			}
-		}
-		return result
-	}
-	return cloud.PlacementGroupListParamsName{
-		Contains: values(m.Contains), Exact: values(m.Exact), Prefix: values(m.Prefix), Suffix: values(m.Suffix),
-	}
 }
 
 type CloudPlacementGroupsItemsDataSourceModel struct {
