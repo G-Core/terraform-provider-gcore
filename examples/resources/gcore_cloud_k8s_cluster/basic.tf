@@ -20,7 +20,8 @@ resource "gcore_cloud_network_router" "router" {
   region_id  = 1
   name       = "my-router"
 
-  external_gateway_info = { type = "default" }
+  # Without network_id, the platform picks the external network
+  external_gateway_info = { enable_snat = true }
 
   interfaces = [{ subnet_id = gcore_cloud_network_subnet.subnet.id }]
 }
