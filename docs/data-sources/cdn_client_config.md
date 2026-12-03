@@ -48,19 +48,13 @@ When the limit is reached, we will send an email notification.
 
 Read-Only:
 
-- `enabled` (Boolean) Defines whether the CDN service is activated.
-
-Possible values:
-- **true** - Service is activated.
-- **false** - Service is not activated.
 - `status` (String) CDN service status.
 
 Possible values:
 - **new** - CDN service is not activated.
 - **trial** - Free trial is in progress.
 - **trialend** - Free trial has ended and CDN service is stopped. All CDN resources are suspended.
-- **activating** - CDN service is being activated. It can take up to 15 minutes.
 - **active** - CDN service is active.
 - **paused** - CDN service is stopped. All CDN resources are suspended.
-- **deleted** - CDN service is stopped. All CDN resources are deleted.
+- **deleted** - CDN service is stopped. All CDN resources are deleted and cannot be viewed or changed.
 - `updated` (String) Date of the last CDN service status update (ISO 8601/RFC 3339 format, UTC.)
