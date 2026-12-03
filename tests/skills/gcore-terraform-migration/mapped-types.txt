@@ -4,6 +4,7 @@
 # a v0-only type, or a list data source that lives in the directory of its resource. The check ignores the name.
 # For a list data source, add the mapped type after the name. The check then also tracks the list data source
 # files of that type, because the mapping relies on them.
+gcore_cdn_client_config
 gcore_cdn_origin_group
 gcore_cdn_resource
 gcore_cdn_resource_rule

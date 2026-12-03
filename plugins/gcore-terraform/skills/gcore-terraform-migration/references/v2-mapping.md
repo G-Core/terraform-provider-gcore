@@ -71,6 +71,7 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_k8sv2_kubeconfig` | `gcore_cloud_k8s_cluster_kubeconfig` | Rehearsed. Same inputs, same base64 `client_certificate`, `client_key`, `cluster_ca_certificate`, `host` |
 | `gcore_network` | `gcore_cloud_network` | Rehearsed. `name = "…"` becomes `find_one_by = { name = "…" }`; `.id` and `.subnets` (subnet IDs) are exported |
 | `gcore_securitygroup` | `gcore_cloud_security_group` | Rehearsed. `name = "…"` becomes `find_one_by = { name = "…" }` |
+| `gcore_cdn_client_config` (a v0 resource) | `gcore_cdn_client_config` (a data source) | Source-read. See [CDN client config](#cdn-client-config) |
 | `gcore_waap_domain_policy` | `gcore_waap_domain_policies` | Rehearsed from 0.34.0, after rc.3. v0 found one policy by `name` and `group`. v2 lists the policies of a domain in `items`: filter by `group` and `name`. The v2 data source with the v0 name reads one policy by `policy_id` |
 
 A v0 data source left in state does not break the v2 plan, even when v2 has a data source with the same type name
@@ -357,6 +358,19 @@ The resource does not list its rules. Rules are `gcore_cdn_resource_rule` resour
 The import ID needs the CDN resource ID and the rule ID. v0 state holds them as `resource_id` and `id`.
 For rules made with `for_each`, build one map from the `for_each` key to the rule ID per CDN resource, and use one
 `import` block with `for_each`.
+
+### CDN client config
+
+The v0 `gcore_cdn_client_config` is a resource. v2 has only a data source with the same type name, so there is
+nothing to import. Remove the v0 entry with `terraform state rm`, and read the account with a `data` block.
+The v0 delete only clears the state entry and never calls the API, so removing it changes nothing in the account.
+
+`utilization_level` is read-only in v2: Terraform can no longer set it. v0 set it on create and update.
+The account keeps the value v0 last set, and the v2 data source reports it.
+
+`service` is a nested object in v2, not a list: `service[0].status` becomes `service.status`.
+`service.enabled` does not exist in v2. The API deprecated it: it is always `true`. Read `service.status` instead.
+`cname`, `created`, `updated`, `use_balancer`, `auto_suspend_enabled` and `cdn_resources_rules_max_count` keep their names.
 
 ### WAAP domain
 
