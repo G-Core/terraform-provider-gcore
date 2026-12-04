@@ -36,12 +36,14 @@ terraform show -json | jq -r '
 
 The fifth column is the parent ID of a CDN rule (`resource_id`) or of a WAAP rule or policy set (`domain_id`).
 The sixth lists the policy IDs of a `gcore_waap_policy`. Both are parts of v2 import IDs.
+A `gcore_waap_domain` with a `settings` block has one row, but it needs two imports (see the mapping).
 Columns can be empty. Read the file with `cut -f` or `awk -F'\t'`, not with `IFS=$'\t' read`, which merges empty
 columns.
 
 If the configuration looks policy IDs up with `data "gcore_waap_domain_policy"`, also collect the lookup-to-ID
 pairs. The columns are the data source address, its `for_each` key or `count` index (empty without one), the policy
-ID and the domain ID. The import map then uses the same keys as the resource:
+ID and the domain ID. Build the policy import map from this file, not from the sixth column above, which has the
+IDs but not the keys. The import map then uses the same keys as the resource:
 
 ```sh
 terraform show -json | jq -r '
@@ -104,7 +106,8 @@ import {
 ```
 
 For a `for_each` resource, generate a map from the step 1 output and use one block per type
-(needs Terraform 1.7). This scales to hundreds of objects unchanged:
+(needs Terraform 1.7). This scales to hundreds of objects unchanged. `import` blocks go in the root module only:
+address a resource in a child module as `module.<name>.<type>.<name>`.
 
 ```hcl
 locals {
@@ -122,12 +125,15 @@ import {
 
 ## 3. Remove v0 Entries From State (state write)
 
-Back up the state first and confirm the copy can be restored. Then:
+Back up the state first and confirm the copy can be restored. With local state, `state rm` also leaves
+`terraform.tfstate.<unix-seconds>.backup` files, one per second of activity. These are full copies of the v0 state:
+store or delete them like state.
+Then:
 
 `state rm` needs no provider, so it also works before `init`. `init` is there for the plan in step 4.
 
 ```sh
-terraform init            # after removing only the gcore lock entry; installs the pinned v2 release
+terraform init            # after removing only the gcore lock entry; skip it for a local build (dev_overrides)
 cut -f1 v0-identities.tsv | while IFS= read -r a; do terraform state rm "$a"; done
 ```
 
@@ -166,7 +172,7 @@ passed as a variable, and the binary plan holds them too. Drop them with `jq 'de
 the JSON, and delete the binary plan after the apply.
 
 Work out the expected number of imports before the plan. It is not always the number of v0 addresses: each
-`gcore_waap_policy` becomes one import per policy.
+`gcore_waap_policy` becomes one import per policy, and each `gcore_waap_domain` with a `settings` block becomes two.
 
 Don't run `-refresh-only` between the import plan and the adopting apply. It closes the instance
 create-only adoption window (see the mapping).
@@ -186,7 +192,11 @@ plan that only imports can send no request at all. Count request lines only:
 grep -oE '(GET|POST|PUT|PATCH|DELETE) /[^ ]* HTTP/' tf.log | cut -d' ' -f1 | sort | uniq -c
 ```
 
+For CDN and WAAP types, expect two GETs per import: the import, then a refresh. Cloud imports read more. An
+instance import, for example, also reads its interfaces and its SSH key, so instances that share a key repeat the
+same URL. A request is an SDK retry only when it carries an `x-stainless-retry-count` header above 0.
 A search for bare method names also matches `allow:` response headers and option values.
+The log does not show the requests of list data sources, such as `gcore_waap_domain_policies`. They only read.
 The log contains the `Authorization` header, so redact or delete it.
 
 Delete `migration.tf` and plan again. It must still exit 0. Keep the per-type `lifecycle` workarounds, such as
@@ -211,7 +221,8 @@ For CDN and WAAP objects, save the API's JSON for each object before step 3 and 
 IDs, `cname`, origin group sources, rule order and every option must be the same. Fields that the API updates by
 itself, such as `updated`, can differ. The endpoints are `/cdn/origin_groups/<id>`, `/cdn/resources/<id>`,
 `/cdn/resources/<resource_id>/rules/<id>`, `/waap/v1/domains/<id>`, `/waap/v1/domains/<id>/rule-sets` for the
-policy modes, and `/waap/v1/domains/<id>/advanced-rules/<id>`.
+policy modes, `/waap/v1/domains/<id>/settings`, `/waap/v1/domains/<id>/advanced-rules/<id>` and
+`/waap/v1/domains/<id>/custom-rules/<id>`.
 
 ## Recovery
 

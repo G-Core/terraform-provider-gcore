@@ -60,9 +60,12 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_cdn_origingroup` | `gcore_cdn_origin_group` | `<origin_group_id>` | Rehearsed from 0.34.0, after rc.3 |
 | `gcore_cdn_resource` | `gcore_cdn_resource` | `<resource_id>` | Rehearsed from 0.34.0, after rc.3 |
 | `gcore_cdn_rule` | `gcore_cdn_resource_rule` | `<resource_id>/<rule_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_cdn_sslcert` | `gcore_cdn_certificate` | `<ssl_id>` | Source-read |
 | `gcore_waap_domain` | `gcore_waap_domain` | `<domain_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_waap_domain.settings` | `gcore_waap_domain_settings` | `<domain_id>` | Rehearsed from 0.34.0, after rc.3 |
 | `gcore_waap_policy` | one `gcore_waap_domain_policy` per policy | `<domain_id>/<policy_id>` | Rehearsed from 0.34.0, after rc.3 |
 | `gcore_waap_advanced_rule` | `gcore_waap_domain_advanced_rule` | `<domain_id>/<rule_id>` | Rehearsed from 0.34.0, after rc.3 |
+| `gcore_waap_custom_rule` | `gcore_waap_domain_custom_rule` | `<domain_id>/<rule_id>` | Rehearsed from 0.34.0, after rc.3 |
 
 ## Data Sources
 
@@ -294,6 +297,8 @@ A v0 `dynamic` block becomes a conditional value, for example
 A `null` option is the same as an option left out. Option names and their fields keep their v0 names.
 In v2, `enabled` and the value field are required in nearly every option. A module that passes
 `lookup(x, "enabled", null)` still works while the caller sets both. An option without one of them fails at plan.
+v0 let some options leave a field out, for example `waap { value = true }`. Add the missing field with the live
+value from `GET /cdn/resources/<id>`: here `waap = { enabled = true, value = true }`.
 
 **An option left out of the configuration is not managed.** v2 does not turn it off and does not read it into the
 plan: the object keeps the option's live setting, and the plan shows nothing. v0 turned off an option that was
@@ -302,8 +307,9 @@ documented v2 behaviour, not a migration diff. To turn an option off, keep it wi
 Do not copy live options into the configuration only to make it complete.
 
 The rehearsal covered `allowed_http_methods`, `cors`, `edge_cache_settings`, `fastedge`, `force_return`, `gzip_on`,
-`host_header`, `http3_enabled`, `ignore_query_string`, `ip_address_acl`, `redirect_http_to_https`,
-`response_headers_hiding_policy`, `rewrite`, `sni`, `stale`, `static_request_headers`, `tls_versions` and `waap`.
+`host_header`, `http3_enabled`, `ignore_query_string`, `ip_address_acl`, `proxy_read_timeout`,
+`redirect_http_to_https`, `response_headers_hiding_policy`, `rewrite`, `sni`, `stale`, `static_request_headers`,
+`static_response_headers`, `tls_versions`, `waap` and `websockets`.
 The other options follow the same conversion rule but are source-read.
 
 Value changes inside options:
@@ -331,6 +337,8 @@ does not matter.
 The v0 `auth { s3_* }` block becomes an S3 entry in `sources` with `origin_type = "s3"` and a `config` object.
 The S3 keys are write-only in v2 and import cannot read them. This case is untested.
 
+A group that leaves `proxy_next_upstream` out, and a source that leaves `backup` out, import without a diff.
+
 Other resources reference the group by `.id`, as in v0.
 
 ### CDN resource
@@ -344,6 +352,15 @@ v2 has no `origin` argument. A v0 resource that set `origin` in place of `origin
 origin group that v0 created for it, from v0 state. This case is untested.
 
 The resource does not list its rules. Rules are `gcore_cdn_resource_rule` resources.
+
+`gcore_cdn_sslcert` becomes `gcore_cdn_certificate`, with the same `name`, `automated` and `validate_root_ca`
+arguments, and `ssl_data` references its `.id` as before. The adoption of a certificate is untested.
+
+An uploaded certificate needs more than the rename. v0 `cert` becomes `ssl_certificate_wo` and `private_key`
+becomes `ssl_private_key_wo`. Both are write-only: v2 sends them to the API and never stores them in state, and
+they need Terraform 1.11. Leave `ssl_certificate_wo_version` unset for the adoption. Imported state has no value
+for it, so setting it is expected to plan an update that sends the certificate again. Set it later, when you
+rotate the certificate.
 
 `waap_domain_id` is the ID of the WAAP domain that the CDN creates when `options.waap` is on. Use it for
 `gcore_waap_domain` (see below).
@@ -389,6 +406,22 @@ If the CDN resource is in a child module, add a module output for `waap_domain_i
 is a number: Terraform converts it, and the plan stays clean.
 
 v2 exports both `id` and `domain_id` with the same value, so references to `.id` can stay.
+
+**The v0 `settings` block moves to its own resource.** `gcore_waap_domain` in v2 has no `settings`. Declare a
+`gcore_waap_domain_settings` with the same `ddos` and `api` fields as attributes, and import it by the domain ID:
+
+```hcl
+resource "gcore_waap_domain_settings" "site" {
+  domain_id = gcore_waap_domain.site.domain_id
+  api = {
+    is_api = true
+  }
+}
+```
+
+So a v0 domain with a `settings` block becomes two imports with the same ID. v0 state has no separate entry for the
+settings: add this import by hand. Settings left out of the configuration keep their live values, and the import
+shows no diff for them. Without this resource the settings stay as they are, unmanaged.
 
 The resource creates and deletes nothing: it takes over the domain and sets `status`. Destroy leaves the domain
 in place. Manage each domain from one configuration only.
@@ -437,3 +470,31 @@ settings is an empty map:
 | `action { block { status_code, action_duration } }` | `action = { block = { status_code, action_duration } }` |
 
 `captcha`, `handshake` and `monitor` follow `allow`. `tag` follows `block`. Only the `allow` action is checked.
+
+### WAAP custom rule
+
+`gcore_waap_custom_rule` becomes `gcore_waap_domain_custom_rule`. `domain_id`, `name`, `enabled` and `description`
+keep their names, and the rule IDs are the same. `action` converts as for the advanced rule.
+
+v0 grouped all conditions in one `conditions` block. In v2, `conditions` is a list with one condition per entry.
+The fields inside each condition keep their names:
+
+| v0 | v2 |
+| --- | --- |
+| `conditions { url { url, match_type, negation } }` | `conditions = [{ url = { url, match_type, negation } }]` |
+| `conditions { url { ... } ip { ... } }` | `conditions = [{ url = { ... } }, { ip = { ... } }]` |
+
+**Take the order of the list from the API, not from the v0 block.** v0 sent the conditions of a rule in no fixed
+order, and v2 imports them as an ordered list. For a rule with more than one condition, read
+`GET /waap/v1/domains/<domain_id>/custom-rules/<rule_id>` and write the list in the order of its `conditions`.
+A different order plans an update.
+
+**Stop on `response_header` and `response_header_exists` conditions.** v0 accepts them, but the API no longer
+accepts them on create or update, and v2 has no attribute for them. v2 imports such a condition as an empty one,
+with the warning "Condition cannot be managed by Terraform", and the next apply that changes the rule removes it.
+Search the v0 configuration for both names before you remove any state entry. Do not adopt an affected rule, and
+do not drop the condition to get a clean plan. Tell the user, and let them choose: replace the condition first, or
+leave the rule outside Terraform.
+
+The rehearsal covered single-condition rules with the `url` and `organization` conditions and the `allow` action.
+The other conditions and actions, and rules with several conditions, are source-read.
