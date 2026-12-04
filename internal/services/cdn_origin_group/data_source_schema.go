@@ -131,7 +131,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 								"s3_access_key_id": schema.StringAttribute{
-									Description: "Access key ID for the S3 account. Masked as `SECRET_VALUE` in responses.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 4 to 255 characters.",
+									Description: "Access key ID for the S3 account. Returned as `*****`.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 4 to 255 characters.",
 									Computed:    true,
 								},
 								"s3_auth_type": schema.StringAttribute{
@@ -143,7 +143,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 									Computed:    true,
 								},
 								"s3_secret_access_key": schema.StringAttribute{
-									Description: "Secret access key for the S3 account. Masked as `SECRET_VALUE` in responses.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- From 16 to 255 characters.",
+									Description: "Secret access key for the S3 account. Returned as `*****`.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- From 16 to 255 characters.",
 									Computed:    true,
 								},
 								"s3_storage_hostname": schema.StringAttribute{
