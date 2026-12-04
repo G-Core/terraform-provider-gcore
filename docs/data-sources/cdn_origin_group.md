@@ -178,7 +178,7 @@ Read-Only:
 fastedge option's convention). The CDN dispatches requests to the local FastEdge runtime
 on the edge node using this identifier. The application must be in your account, be
 enabled, and have `wasi-http` API type.
-- `s3_access_key_id` (String) Access key ID for the S3 account. Returned as `*****`.
+- `s3_access_key_id` (String) Access key ID for the S3 account. Masked as `SECRET_VALUE` in responses.
 
 The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 `s3_type` is `gcore`: the CDN fills it and does not return it.
@@ -201,7 +201,7 @@ Restrictions:
 
 The parameter is required if `s3_type` is `amazon`. Not allowed if `s3_type` is
 `gcore`: the CDN fills it and does not return it.
-- `s3_secret_access_key` (String) Secret access key for the S3 account. Returned as `*****`.
+- `s3_secret_access_key` (String) Secret access key for the S3 account. Masked as `SECRET_VALUE` in responses.
 
 The parameter is required if `s3_type` is `amazon` or `other`. Not allowed if
 `s3_type` is `gcore`: the CDN fills it and does not return it.
