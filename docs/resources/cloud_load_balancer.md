@@ -201,7 +201,7 @@ output "private_lb_fip" {
 Available values: "L2", "L3".
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
-- `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
+- `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
 - `vip_ip_family` (String) IP family of the load balancer VIP. It selects the subnets of the default network, or of the `vip_port_id` network when it is set.
 Available values: "dual", "ipv4", "ipv6".
 - `vip_port_id` (String) Existing Reserved Fixed IP port ID for load balancer. Use it to place the VIP in a private network. If not specified, the default external network is used.

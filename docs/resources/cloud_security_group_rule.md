@@ -42,7 +42,7 @@ Available values: "egress", "ingress".
 
 ### Optional
 
-- `description` (String) Rule description
+- `description` (String) Rule description. Cannot contain characters above U+FFFF.
 - `ethertype` (String) Ether type
 Available values: "IPv4", "IPv6".
 - `port_range_max` (Number) The maximum port number in the range that is matched by the security group rule
