@@ -36,11 +36,6 @@ import (
 //     exposed as `tags`. A plan modifier on it used to break in-place tag
 //     updates with "Provider produced inconsistent result after apply"; the
 //     attribute being gone is the stronger version of that guard.
-//   - vip_network_id, vip_subnet_id: create-only inputs the API never returns,
-//     so they could not be refreshed or checked after import. A private VIP is
-//     placed with vip_port_id and a gcore_cloud_reserved_fixed_ip instead. They
-//     are skipped for terraform in codegen config, not deleted here, so this
-//     catches the config entry being dropped or turning into a no-op.
 //
 // This is a regression guard, not a schema policy: each of these was deleted
 // deliberately and has come back on its own. The deletions live in custom code
@@ -58,8 +53,6 @@ var forbiddenResourceAttributes = []string{
 	"task_id",
 	"tasks",
 	"updated_at",
-	"vip_network_id",
-	"vip_subnet_id",
 }
 
 // TestCloudLoadBalancerResourceSchemaOmitsServerOnlyAttributes fails if an
@@ -79,8 +72,8 @@ func TestCloudLoadBalancerResourceSchemaOmitsServerOnlyAttributes(t *testing.T) 
 
 // TestCloudLoadBalancerResourceDescriptionsOmitRemovedAttributes fails if an
 // attribute description still points users at a removed attribute. The
-// descriptions come from the OpenAPI spec, which keeps vip_network_id for the
-// Go and Python SDKs, so a regeneration can bring the stale text back.
+// descriptions come from the OpenAPI spec, so a regeneration can bring stale
+// text back.
 func TestCloudLoadBalancerResourceDescriptionsOmitRemovedAttributes(t *testing.T) {
 	t.Parallel()
 
@@ -164,47 +157,55 @@ func TestCloudLoadBalancerDataSourceExposesTags(t *testing.T) {
 	}
 }
 
-// TestCloudLoadBalancerVipPortIDStaysReplaceOnly pins the plan modifiers on
-// vip_port_id, the only way left to place the VIP.
+// TestCloudLoadBalancerVipPlacementStaysReplaceOnly pins the plan modifiers on
+// the attributes that place the VIP: vip_port_id, vip_network_id and
+// vip_subnet_id.
 //
 // RequiresReplaceIfConfigured: the API cannot move a load balancer to another
-// port, so a changed vip_port_id must destroy and recreate it.
-// UseStateForUnknown: vip_port_id is computed when omitted, so without it every
-// plan of a load balancer created without vip_port_id would show the attribute
-// as "known after apply".
-func TestCloudLoadBalancerVipPortIDStaysReplaceOnly(t *testing.T) {
+// port, network or subnet, so a changed value must destroy and recreate it.
+// UseStateForUnknown: each is computed when omitted (the API fills all three
+// from the port it creates), so without it every plan would show them as
+// "known after apply". Codegen emits only the first modifier for
+// computed_optional create-only fields; the second is custom code.
+func TestCloudLoadBalancerVipPlacementStaysReplaceOnly(t *testing.T) {
 	t.Parallel()
 
-	attribute, found := cloud_load_balancer.ResourceSchema(context.TODO()).Attributes["vip_port_id"]
-	if !found {
-		t.Fatal("vip_port_id is missing from the gcore_cloud_load_balancer resource schema")
-	}
+	for _, name := range []string{"vip_port_id", "vip_network_id", "vip_subnet_id"} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
 
-	port, ok := attribute.(resourceschema.StringAttribute)
-	if !ok {
-		t.Fatalf("vip_port_id is a %T, want resourceschema.StringAttribute", attribute)
-	}
+			attribute, found := cloud_load_balancer.ResourceSchema(context.TODO()).Attributes[name]
+			if !found {
+				t.Fatalf("%s is missing from the gcore_cloud_load_balancer resource schema", name)
+			}
 
-	if !port.Optional || !port.Computed {
-		t.Errorf("vip_port_id must be Optional and Computed, got Optional=%v Computed=%v", port.Optional, port.Computed)
-	}
+			attr, ok := attribute.(resourceschema.StringAttribute)
+			if !ok {
+				t.Fatalf("%s is a %T, want resourceschema.StringAttribute", name, attribute)
+			}
 
-	ctx := context.TODO()
-	var got []string
-	for _, m := range port.PlanModifiers {
-		got = append(got, fmt.Sprintf("%T (%s)", m, m.Description(ctx)))
-	}
-	for _, want := range []planmodifier.String{
-		stringplanmodifier.RequiresReplaceIfConfigured(),
-		stringplanmodifier.UseStateForUnknown(),
-	} {
-		// RequiresReplace and RequiresReplaceIfConfigured share one type, so
-		// the description is what tells them apart.
-		found := slices.ContainsFunc(port.PlanModifiers, func(m planmodifier.String) bool {
-			return fmt.Sprintf("%T", m) == fmt.Sprintf("%T", want) && m.Description(ctx) == want.Description(ctx)
+			if !attr.Optional || !attr.Computed {
+				t.Errorf("%s must be Optional and Computed, got Optional=%v Computed=%v", name, attr.Optional, attr.Computed)
+			}
+
+			ctx := context.TODO()
+			var got []string
+			for _, m := range attr.PlanModifiers {
+				got = append(got, fmt.Sprintf("%T (%s)", m, m.Description(ctx)))
+			}
+			for _, want := range []planmodifier.String{
+				stringplanmodifier.RequiresReplaceIfConfigured(),
+				stringplanmodifier.UseStateForUnknown(),
+			} {
+				// RequiresReplace and RequiresReplaceIfConfigured share one type, so
+				// the description is what tells them apart.
+				found := slices.ContainsFunc(attr.PlanModifiers, func(m planmodifier.String) bool {
+					return fmt.Sprintf("%T", m) == fmt.Sprintf("%T", want) && m.Description(ctx) == want.Description(ctx)
+				})
+				if !found {
+					t.Errorf("%s is missing the %q plan modifier; plan modifiers are %v", name, want.Description(ctx), got)
+				}
+			}
 		})
-		if !found {
-			t.Errorf("vip_port_id is missing the %q plan modifier; plan modifiers are %v", want.Description(ctx), got)
-		}
 	}
 }

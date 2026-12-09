@@ -248,8 +248,8 @@ temporary `migration.tf`. Do not declare members both inline and as separate res
 `load_balancer_id` from the pool's listener and load balancer lists. A configured value from those lists plans
 nothing. Any other value plans a replacement.
 
-**VIP network.** `2.0.0-rc.3` removed `vip_network_id` and `vip_subnet_id`. Drop them. Import fills `vip_port_id`,
-so leave it unset or set it to the imported value. Another value plans a replacement.
+**VIP network.** Import fills `vip_network_id`, `vip_subnet_id` and `vip_port_id`. Keep v0 `vip_network_id` and
+`vip_subnet_id`, or leave them unset. A value that differs from the imported one plans a replacement.
 
 **Listener create-only attributes.** Import reads `insert_x_forwarded` and `default_pool_id`. Set them to the
 listener's live values or omit them. Another value plans a replacement.

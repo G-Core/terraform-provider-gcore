@@ -48,7 +48,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"vip_ip_family": schema.StringAttribute{
-				Description: "IP family of the load balancer VIP. It selects the subnets of the default network, or of the `vip_port_id` network when it is set.\nAvailable values: \"dual\", \"ipv4\", \"ipv6\".",
+				Description: "IP family of the load balancer VIP. It selects the subnets of `vip_network_id`, of the `vip_port_id` network, or of the default network.\nAvailable values: \"dual\", \"ipv4\", \"ipv6\".",
 				Computed:    true,
 				Optional:    true,
 				Validators: []validator.String{
@@ -60,8 +60,20 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
 			},
+			"vip_network_id": schema.StringAttribute{
+				Description:   "ID of the network of the load balancer VIP. Set it to place the VIP in a private network. Do not set it together with `vip_port_id`. If neither is set, the default external network is used.",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+			},
 			"vip_port_id": schema.StringAttribute{
-				Description:   "Existing Reserved Fixed IP port ID for load balancer. Use it to place the VIP in a private network. If not specified, the default external network is used.",
+				Description:   "Existing Reserved Fixed IP port ID for load balancer. Do not set it together with `vip_network_id`. If neither is set, the default external network is used.",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+			},
+			"vip_subnet_id": schema.StringAttribute{
+				Description:   "ID of the subnet of the load balancer VIP in `vip_network_id`. If not specified, a subnet of `vip_network_id` is selected.",
 				Computed:      true,
 				Optional:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},

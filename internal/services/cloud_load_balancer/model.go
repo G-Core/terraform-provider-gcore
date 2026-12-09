@@ -15,7 +15,9 @@ type CloudLoadBalancerModel struct {
 	RegionID              types.Int64                                                        `tfsdk:"region_id" path:"region_id,optional"`
 	Flavor                types.String                                                       `tfsdk:"flavor" json:"flavor,optional,no_refresh"`
 	VipIPFamily           types.String                                                       `tfsdk:"vip_ip_family" json:"vip_ip_family,computed_optional"`
+	VipNetworkID          types.String                                                       `tfsdk:"vip_network_id" json:"vip_network_id,computed_optional"`
 	VipPortID             types.String                                                       `tfsdk:"vip_port_id" json:"vip_port_id,computed_optional"`
+	VipSubnetID           types.String                                                       `tfsdk:"vip_subnet_id" json:"vip_subnet_id,computed_optional"`
 	Name                  types.String                                                       `tfsdk:"name" json:"name,required"`
 	PreferredConnectivity types.String                                                       `tfsdk:"preferred_connectivity" json:"preferred_connectivity,computed_optional"`
 	Tags                  customfield.Map[types.String]                                      `tfsdk:"tags" json:"tags,computed_optional,no_refresh"`

@@ -25,7 +25,7 @@ Attaches a pre-allocated reserved fixed IP so the VIP address survives destroy/r
 
 ### Private load balancer
 
-Creates a load balancer on a private network with no public IP. The VIP is a reserved fixed IP in the private subnet, passed as `vip_port_id`.
+Creates a load balancer on a private network with no public IP. `vip_network_id` and `vip_subnet_id` place the VIP in the private subnet.
 
 {{tffile "examples/resources/gcore_cloud_load_balancer/private-lb.tf"}}
 

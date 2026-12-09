@@ -64,7 +64,7 @@ output "public_lb_with_fixed_ip" {
 
 ### Private load balancer
 
-Creates a load balancer on a private network with no public IP. The VIP is a reserved fixed IP in the private subnet, passed as `vip_port_id`.
+Creates a load balancer on a private network with no public IP. `vip_network_id` and `vip_subnet_id` place the VIP in the private subnet.
 
 ```terraform
 resource "gcore_cloud_network" "private_network" {
@@ -83,26 +83,14 @@ resource "gcore_cloud_network_subnet" "private_subnet" {
   network_id = gcore_cloud_network.private_network.id
 }
 
-# The load balancer VIP is a Reserved Fixed IP port in the private subnet.
-# The Reserved Fixed IP outlives the load balancer and can be reused.
-resource "gcore_cloud_reserved_fixed_ip" "private_lb_vip" {
-  project_id = 1
-  region_id  = 1
-
-  type       = "subnet"
-  network_id = gcore_cloud_network.private_network.id
-  subnet_id  = gcore_cloud_network_subnet.private_subnet.id
-
-  is_vip = false
-}
-
 resource "gcore_cloud_load_balancer" "private_lb" {
   project_id = 1
   region_id  = 1
 
-  name        = "My first private load balancer"
-  flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.private_lb_vip.port_id
+  name           = "My first private load balancer"
+  flavor         = "lb1-1-2"
+  vip_network_id = gcore_cloud_network.private_network.id
+  vip_subnet_id  = gcore_cloud_network_subnet.private_subnet.id
 }
 
 output "private_lb_ip" {
@@ -202,9 +190,11 @@ Available values: "L2", "L3".
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 - `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
-- `vip_ip_family` (String) IP family of the load balancer VIP. It selects the subnets of the default network, or of the `vip_port_id` network when it is set.
+- `vip_ip_family` (String) IP family of the load balancer VIP. It selects the subnets of `vip_network_id`, of the `vip_port_id` network, or of the default network.
 Available values: "dual", "ipv4", "ipv6".
-- `vip_port_id` (String) Existing Reserved Fixed IP port ID for load balancer. Use it to place the VIP in a private network. If not specified, the default external network is used.
+- `vip_network_id` (String) ID of the network of the load balancer VIP. Set it to place the VIP in a private network. Do not set it together with `vip_port_id`. If neither is set, the default external network is used.
+- `vip_port_id` (String) Existing Reserved Fixed IP port ID for load balancer. Do not set it together with `vip_network_id`. If neither is set, the default external network is used.
+- `vip_subnet_id` (String) ID of the subnet of the load balancer VIP in `vip_network_id`. If not specified, a subnet of `vip_network_id` is selected.
 
 ### Read-Only
 

@@ -143,11 +143,11 @@ func TestAccCloudLoadBalancer_import(t *testing.T) {
 	})
 }
 
-// TestAccCloudLoadBalancer_privateVipPort covers the only way to give a load
-// balancer a private VIP: a gcore_cloud_reserved_fixed_ip in the private subnet,
-// passed as vip_port_id. Unlike the create-only network/subnet inputs it
-// replaced, vip_port_id is returned by the API, so the plan after create and
-// after import is empty, and the reserved fixed IP outlives the load balancer.
+// TestAccCloudLoadBalancer_privateVipPort gives a load balancer a private VIP
+// from a gcore_cloud_reserved_fixed_ip in the private subnet, passed as
+// vip_port_id. The API reads back the port's network and subnet, so
+// vip_network_id and vip_subnet_id are filled and the plan after create and
+// after import is empty.
 func TestAccCloudLoadBalancer_privateVipPort(t *testing.T) {
 	rName := acctest.RandomName()
 
@@ -168,6 +168,16 @@ func TestAccCloudLoadBalancer_privateVipPort(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cloud_load_balancer.test",
 						tfjsonpath.New("vip_address"), knownvalue.NotNull()),
 					comparePortID,
+					statecheck.CompareValuePairs(
+						"gcore_cloud_load_balancer.test", tfjsonpath.New("vip_network_id"),
+						"gcore_cloud_network.test", tfjsonpath.New("id"),
+						compare.ValuesSame(),
+					),
+					statecheck.CompareValuePairs(
+						"gcore_cloud_load_balancer.test", tfjsonpath.New("vip_subnet_id"),
+						"gcore_cloud_network_subnet.test", tfjsonpath.New("id"),
+						compare.ValuesSame(),
+					),
 				},
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
@@ -181,6 +191,62 @@ func TestAccCloudLoadBalancer_privateVipPort(t *testing.T) {
 				ImportState:       true,
 				ImportStateKind:   resource.ImportBlockWithID,
 				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_load_balancer.test", "project_id", "region_id", "id"),
+			},
+		},
+	})
+}
+
+// TestAccCloudLoadBalancer_privateVipNetwork places a private VIP straight in a
+// network and subnet, with no reserved fixed IP. The API returns
+// vip_network_id and vip_subnet_id, so the plan after create and after import
+// is empty, and moving the VIP to another subnet replaces the load balancer.
+func TestAccCloudLoadBalancer_privateVipNetwork(t *testing.T) {
+	rName := acctest.RandomName()
+
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerDestroy),
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudLoadBalancerConfigWithVipNetwork(rName, "test"),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.ExpectKnownValue("gcore_cloud_load_balancer.test",
+						tfjsonpath.New("vip_address"), knownvalue.NotNull()),
+					statecheck.ExpectKnownValue("gcore_cloud_load_balancer.test",
+						tfjsonpath.New("vip_port_id"), knownvalue.NotNull()),
+					statecheck.CompareValuePairs(
+						"gcore_cloud_load_balancer.test", tfjsonpath.New("vip_network_id"),
+						"gcore_cloud_network.test", tfjsonpath.New("id"),
+						compare.ValuesSame(),
+					),
+					statecheck.CompareValuePairs(
+						"gcore_cloud_load_balancer.test", tfjsonpath.New("vip_subnet_id"),
+						"gcore_cloud_network_subnet.test", tfjsonpath.New("id"),
+						compare.ValuesSame(),
+					),
+				},
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PostApplyPostRefresh: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+				},
+			},
+			{
+				// An import block plans against the config, so this fails if
+				// importing the load balancer would replace it.
+				Config:            testAccCloudLoadBalancerConfigWithVipNetwork(rName, "test"),
+				ResourceName:      "gcore_cloud_load_balancer.test",
+				ImportState:       true,
+				ImportStateKind:   resource.ImportBlockWithID,
+				ImportStateIdFunc: acctest.BuildImportID("gcore_cloud_load_balancer.test", "project_id", "region_id", "id"),
+			},
+			{
+				Config: testAccCloudLoadBalancerConfigWithVipNetwork(rName, "other"),
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("gcore_cloud_load_balancer.test",
+							plancheck.ResourceActionDestroyBeforeCreate),
+					},
+				},
 			},
 		},
 	})
@@ -435,6 +501,35 @@ resource "gcore_cloud_load_balancer" "test" {
   flavor      = "lb1-1-2"
   vip_port_id = gcore_cloud_reserved_fixed_ip.%[4]s.port_id
 }`, acctest.ProjectID(), acctest.RegionID(), name, label)
+}
+
+// testAccCloudLoadBalancerConfigWithVipNetwork declares a network with two
+// subnets and places the load balancer VIP in the one `subnet` names.
+func testAccCloudLoadBalancerConfigWithVipNetwork(name, subnet string) string {
+	return testAccCloudLoadBalancerNetworkBlocks(name, "test", "10.0.0.0/24") + fmt.Sprintf(`
+
+resource "gcore_cloud_network_subnet" "other" {
+  project_id  = %[1]s
+  region_id   = %[2]s
+  name        = "%[3]s-other-subnet"
+  network_id  = gcore_cloud_network.test.id
+  cidr        = "10.1.0.0/24"
+  enable_dhcp = true
+}
+
+resource "gcore_cloud_load_balancer" "test" {
+  project_id     = %[1]s
+  region_id      = %[2]s
+  name           = %[3]q
+  flavor         = "lb1-1-2"
+  vip_network_id = gcore_cloud_network.test.id
+  vip_subnet_id  = gcore_cloud_network_subnet.%[4]s.id
+
+  depends_on = [
+    gcore_cloud_network_subnet.test,
+    gcore_cloud_network_subnet.other,
+  ]
+}`, acctest.ProjectID(), acctest.RegionID(), name, subnet)
 }
 
 // testAccCloudLoadBalancerConfigWithTwoVipPorts declares two reserved fixed IPs
