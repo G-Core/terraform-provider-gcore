@@ -65,6 +65,14 @@ resource "gcore_cloud_network_subnet" "test" {
   cidr       = "10.0.0.0/24"
 }
 
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+}
+
 resource "gcore_cloud_file_share" "test" {
   project_id = %[1]s
   region_id  = %[2]s
@@ -76,6 +84,8 @@ resource "gcore_cloud_file_share" "test" {
     network_id = gcore_cloud_network.test.id
     subnet_id  = gcore_cloud_network_subnet.test.id
   }
+
+  depends_on = [gcore_cloud_network_router.test]
 }
 
 data "gcore_cloud_file_share" "test" {

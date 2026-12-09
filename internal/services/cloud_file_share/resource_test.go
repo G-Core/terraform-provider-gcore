@@ -206,11 +206,11 @@ func TestAccCloudFileShare_autoSubnet(t *testing.T) {
 		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFileShareDestroy),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudFileShareConfigNetworkOnly(rName),
+				Config: testAccCloudFileShareConfigNetworkOnly(rName, true),
 				Check:  testAccWaitForNetworkSubnet("gcore_cloud_network.test"),
 			},
 			{
-				Config: testAccCloudFileShareConfigAutoSubnet(rName),
+				Config: testAccCloudFileShareConfigAutoSubnet(rName, true),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.CompareValuePairs(
 						"gcore_cloud_file_share.test", tfjsonpath.New("network").AtMapKey("subnet_id"),
@@ -220,7 +220,7 @@ func TestAccCloudFileShare_autoSubnet(t *testing.T) {
 				},
 			},
 			{
-				Config: testAccCloudFileShareConfigAutoSubnet(rName),
+				Config: testAccCloudFileShareConfigAutoSubnet(rName, true),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
@@ -444,14 +444,14 @@ func TestAccCloudFileShare_upgradeAutoSubnet(t *testing.T) {
 				ExternalProviders: map[string]resource.ExternalProvider{
 					"gcore": {Source: "G-Core/gcore", VersionConstraint: testAccCloudFileShareLegacyVersion},
 				},
-				Config: testAccCloudFileShareConfigNetworkOnly(rName),
+				Config: testAccCloudFileShareConfigNetworkOnly(rName, false),
 				Check:  testAccWaitForNetworkSubnet("gcore_cloud_network.test"),
 			},
 			{
 				ExternalProviders: map[string]resource.ExternalProvider{
 					"gcore": {Source: "G-Core/gcore", VersionConstraint: testAccCloudFileShareLegacyVersion},
 				},
-				Config: testAccCloudFileShareConfigAutoSubnet(rName),
+				Config: testAccCloudFileShareConfigAutoSubnet(rName, false),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_file_share.test",
 						tfjsonpath.New("network").AtMapKey("subnet_id"), knownvalue.Null()),
@@ -459,7 +459,7 @@ func TestAccCloudFileShare_upgradeAutoSubnet(t *testing.T) {
 			},
 			{
 				ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-				Config:                   testAccCloudFileShareConfigAutoSubnet(rName),
+				Config:                   testAccCloudFileShareConfigAutoSubnet(rName, false),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 				},
@@ -531,6 +531,14 @@ resource "gcore_cloud_network_subnet" "test" {
   cidr       = "10.0.0.0/24"
 }
 
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+}
+
 resource "gcore_cloud_file_share" "test" {
   project_id = %[1]s
   region_id  = %[2]s
@@ -542,6 +550,8 @@ resource "gcore_cloud_file_share" "test" {
     network_id = gcore_cloud_network.test.id
     subnet_id  = gcore_cloud_network_subnet.test.id
   }
+
+  depends_on = [gcore_cloud_network_router.test]
 }`, acctest.ProjectID(), acctest.RegionID(), name, size)
 }
 
@@ -579,10 +589,12 @@ func testAccWaitForNetworkSubnet(resourceName string) resource.TestCheckFunc {
 	})
 }
 
-// testAccCloudFileShareConfigNetworkOnly creates the network and subnet that
-// testAccCloudFileShareConfigAutoSubnet uses, without the file share.
-func testAccCloudFileShareConfigNetworkOnly(name string) string {
-	return fmt.Sprintf(`
+// testAccCloudFileShareNetworkBlocks returns the network and subnet that the
+// auto-subnet configs use. withRouter adds a router with an external gateway
+// on the subnet. Leave it out for the legacy provider, which still connects
+// the subnet to a hidden router that would conflict with it.
+func testAccCloudFileShareNetworkBlocks(name string, withRouter bool) string {
+	blocks := fmt.Sprintf(`
 resource "gcore_cloud_network" "test" {
   project_id = %[1]s
   region_id  = %[2]s
@@ -596,28 +608,37 @@ resource "gcore_cloud_network_subnet" "test" {
   network_id = gcore_cloud_network.test.id
   name       = "%[3]s-subnet"
   cidr       = "10.0.0.0/24"
-}`, acctest.ProjectID(), acctest.RegionID(), name)
+}
+`, acctest.ProjectID(), acctest.RegionID(), name)
+	if !withRouter {
+		return blocks
+	}
+	return blocks + fmt.Sprintf(`
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+}
+`, acctest.ProjectID(), acctest.RegionID(), name)
+}
+
+// testAccCloudFileShareConfigNetworkOnly creates the network and subnet that
+// testAccCloudFileShareConfigAutoSubnet uses, without the file share.
+func testAccCloudFileShareConfigNetworkOnly(name string, withRouter bool) string {
+	return testAccCloudFileShareNetworkBlocks(name, withRouter)
 }
 
 // testAccCloudFileShareConfigAutoSubnet omits subnet_id so the API picks the
-// network's only subnet. depends_on makes sure that subnet exists first.
-func testAccCloudFileShareConfigAutoSubnet(name string) string {
-	return fmt.Sprintf(`
-resource "gcore_cloud_network" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  name       = "%[3]s-network"
-  type       = "vxlan"
-}
-
-resource "gcore_cloud_network_subnet" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  network_id = gcore_cloud_network.test.id
-  name       = "%[3]s-subnet"
-  cidr       = "10.0.0.0/24"
-}
-
+// network's only subnet. depends_on makes sure that subnet, and the router
+// when there is one, exist first.
+func testAccCloudFileShareConfigAutoSubnet(name string, withRouter bool) string {
+	dependsOn := "gcore_cloud_network_subnet.test"
+	if withRouter {
+		dependsOn = "gcore_cloud_network_router.test"
+	}
+	return testAccCloudFileShareNetworkBlocks(name, withRouter) + fmt.Sprintf(`
 resource "gcore_cloud_file_share" "test" {
   project_id = %[1]s
   region_id  = %[2]s
@@ -629,8 +650,8 @@ resource "gcore_cloud_file_share" "test" {
     network_id = gcore_cloud_network.test.id
   }
 
-  depends_on = [gcore_cloud_network_subnet.test]
-}`, acctest.ProjectID(), acctest.RegionID(), name)
+  depends_on = [%[4]s]
+}`, acctest.ProjectID(), acctest.RegionID(), name, dependsOn)
 }
 
 // testAccCloudFileShareConfigNoNetwork keeps the network and subnet but drops
@@ -650,6 +671,14 @@ resource "gcore_cloud_network_subnet" "test" {
   network_id = gcore_cloud_network.test.id
   name       = "%[3]s-subnet"
   cidr       = "10.0.0.0/24"
+}
+
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
 }
 
 resource "gcore_cloud_file_share" "test" {
@@ -697,6 +726,17 @@ resource "gcore_cloud_network_subnet" "other" {
   cidr       = "10.0.1.0/24"
 }
 
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces = [
+    { subnet_id = gcore_cloud_network_subnet.test.id },
+    { subnet_id = gcore_cloud_network_subnet.other.id },
+  ]
+}
+
 resource "gcore_cloud_file_share" "test" {
   project_id = %[1]s
   region_id  = %[2]s
@@ -708,6 +748,8 @@ resource "gcore_cloud_file_share" "test" {
     network_id = gcore_cloud_network.%[4]s.id
     subnet_id  = gcore_cloud_network_subnet.%[4]s.id
   }
+
+  depends_on = [gcore_cloud_network_router.test]
 }`, acctest.ProjectID(), acctest.RegionID(), name, shareNetwork)
 }
 
@@ -805,6 +847,14 @@ resource "gcore_cloud_network_subnet" "test" {
   cidr       = "10.0.0.0/24"
 }
 
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+}
+
 resource "gcore_cloud_file_share" "test" {
   project_id = %[1]s
   region_id  = %[2]s
@@ -816,5 +866,7 @@ resource "gcore_cloud_file_share" "test" {
     network_id = gcore_cloud_network.test.id
     subnet_id  = gcore_cloud_network_subnet.test.id
   }
+
+  depends_on = [gcore_cloud_network_router.test]
 }`, acctest.ProjectID(), acctest.RegionID(), name)
 }

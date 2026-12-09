@@ -284,10 +284,12 @@ func TestAccCloudNetworkRouter_updateRoutes(t *testing.T) {
 				},
 			},
 			{
+				// The nexthop must be another host on the subnet: 10.0.0.1 is the
+				// gateway of the router's own interface, which the API rejects.
 				Config: testAccCloudNetworkRouterWithSubnetConfig(rName, `
   routes = [{
     destination = "192.168.100.0/24"
-    nexthop     = "10.0.0.1"
+    nexthop     = "10.0.0.10"
   }]`),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_network_router.test",

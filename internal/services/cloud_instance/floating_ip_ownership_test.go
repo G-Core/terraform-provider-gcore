@@ -263,6 +263,15 @@ resource "gcore_cloud_network_subnet" "test" {
   cidr        = %[4]q
   enable_dhcp = true
 }
+
+# A floating IP needs a router from the subnet to an external network.
+resource "gcore_cloud_network_router" "test" {
+  project_id            = %[1]s
+  region_id             = %[2]s
+  name                  = "%[3]s-router"
+  external_gateway_info = { enable_snat = true }
+  interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+}
 `, acctest.ProjectID(), acctest.RegionID(), prefix, cidr)
 }
 
@@ -287,6 +296,8 @@ resource "gcore_cloud_floating_ip" "test" {
   tags = {
     %[3]s
   }
+
+  depends_on = [gcore_cloud_network_router.test]
 }
 `, acctest.ProjectID(), acctest.RegionID(), acctest.OwnershipTagHCL())
 
@@ -413,6 +424,8 @@ resource "gcore_cloud_floating_ip" "test" {
   tags = {
     %[5]s
   }
+
+  depends_on = [gcore_cloud_network_router.test]
 }
 `, acctest.ProjectID(), acctest.RegionID(), prefix, imageID, acctest.OwnershipTagHCL())
 }
