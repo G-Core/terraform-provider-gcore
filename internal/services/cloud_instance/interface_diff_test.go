@@ -15,13 +15,6 @@ func subnetIface(subnetID, portID string) *interfaceIdentity {
 	}
 }
 
-func reservedIface(portID string) *interfaceIdentity {
-	return &interfaceIdentity{
-		Type:   types.StringValue("reserved_fixed_ip"),
-		PortID: types.StringValue(portID),
-	}
-}
-
 func optionalString(val string) types.String {
 	if val == "" {
 		return types.StringNull()
@@ -43,9 +36,9 @@ func TestMatchInterfaces(t *testing.T) {
 	}{
 		{
 			name:    "unchanged list pairs with itself",
-			wanted:  []*interfaceIdentity{external, subnetIface("s1", ""), reservedIface("p1")},
-			current: []*interfaceIdentity{external, subnetIface("s1", "a"), reservedIface("p1")},
-			want:    []int{0, 1, 2},
+			wanted:  []*interfaceIdentity{external, subnetIface("s1", "")},
+			current: []*interfaceIdentity{external, subnetIface("s1", "a")},
+			want:    []int{0, 1},
 		},
 		{
 			// The planned entries at index 1 still carry the port of the
@@ -54,12 +47,6 @@ func TestMatchInterfaces(t *testing.T) {
 			wanted:  []*interfaceIdentity{subnetIface("s1", "a"), subnetIface("s3", "b")},
 			current: []*interfaceIdentity{subnetIface("s1", "a"), subnetIface("s2", "b"), subnetIface("s3", "c")},
 			want:    []int{0, 2},
-		},
-		{
-			name:    "reserved port swapped in place",
-			wanted:  []*interfaceIdentity{reservedIface("p2")},
-			current: []*interfaceIdentity{reservedIface("p1")},
-			want:    []int{-1},
 		},
 		{
 			name:    "interface appended",
@@ -74,19 +61,7 @@ func TestMatchInterfaces(t *testing.T) {
 			want:    []int{1, 0},
 		},
 		{
-			// Import records a reserved port as type "subnet".
-			name:   "imported reserved port keeps its interface",
-			wanted: []*interfaceIdentity{reservedIface("p1")},
-			current: []*interfaceIdentity{{
-				Type:      types.StringValue("subnet"),
-				PortID:    types.StringValue("p1"),
-				SubnetID:  types.StringValue("s1"),
-				NetworkID: types.StringValue("n1"),
-			}},
-			want: []int{0},
-		},
-		{
-			// Import records an any_subnet interface as type "subnet" too.
+			// Import records an any_subnet interface as type "subnet".
 			name: "imported any_subnet keeps its interface",
 			wanted: []*interfaceIdentity{{
 				Type:      types.StringValue("any_subnet"),
@@ -111,33 +86,6 @@ func TestMatchInterfaces(t *testing.T) {
 			current: []*interfaceIdentity{
 				{Type: types.StringValue("subnet"), SubnetID: types.StringValue("s1"), NetworkID: types.StringValue("n1")},
 				{Type: types.StringValue("any_subnet"), NetworkID: types.StringValue("n1")},
-			},
-			want: []int{1, 0},
-		},
-		{
-			// Import records the reserved port as a subnet interface, so a
-			// subnet entry would claim it in the same-type round. The
-			// reserved entry pairs by port before that.
-			name: "imported reserved port is not claimed by a subnet interface",
-			wanted: []*interfaceIdentity{
-				{Type: types.StringValue("subnet"), SubnetID: types.StringValue("s1")},
-				reservedIface("p1"),
-			},
-			current: []*interfaceIdentity{
-				{Type: types.StringValue("subnet"), SubnetID: types.StringValue("s1"), PortID: types.StringValue("p1")},
-				{Type: types.StringValue("subnet"), SubnetID: types.StringValue("s1"), PortID: types.StringValue("p2")},
-			},
-			want: []int{1, 0},
-		},
-		{
-			name: "imported reserved port is not claimed by an any_subnet interface",
-			wanted: []*interfaceIdentity{
-				{Type: types.StringValue("any_subnet"), NetworkID: types.StringValue("n1")},
-				reservedIface("p1"),
-			},
-			current: []*interfaceIdentity{
-				{Type: types.StringValue("subnet"), SubnetID: types.StringValue("s1"), NetworkID: types.StringValue("n1"), PortID: types.StringValue("p1")},
-				{Type: types.StringValue("subnet"), SubnetID: types.StringValue("s2"), NetworkID: types.StringValue("n1"), PortID: types.StringValue("p2")},
 			},
 			want: []int{1, 0},
 		},

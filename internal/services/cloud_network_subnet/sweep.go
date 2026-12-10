@@ -16,7 +16,7 @@ func init() {
 	resource.AddTestSweepers("gcore_cloud_network_subnet", &resource.Sweeper{
 		Name:         "gcore_cloud_network_subnet",
 		F:            sweepCloudNetworkSubnets,
-		Dependencies: []string{"gcore_cloud_instance", "gcore_cloud_network_router"},
+		Dependencies: []string{"gcore_cloud_instance", "gcore_cloud_port", "gcore_cloud_network_router"},
 	})
 }
 

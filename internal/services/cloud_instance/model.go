@@ -60,7 +60,7 @@ type CloudInstanceInterfacesModel struct {
 	NetworkID      types.String                                   `tfsdk:"network_id" json:"network_id,optional"`
 	SubnetID       types.String                                   `tfsdk:"subnet_id" json:"subnet_id,optional"`
 	IPAddress      types.String                                   `tfsdk:"ip_address" json:"ip_address,computed_optional"`
-	PortID         types.String                                   `tfsdk:"port_id" json:"port_id,computed_optional"`
+	PortID         types.String                                   `tfsdk:"port_id" json:"port_id,computed"`
 }
 
 type CloudInstanceInterfacesSecurityGroupsModel struct {

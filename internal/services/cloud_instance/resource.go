@@ -953,21 +953,7 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	floatingIPs, err := floatingIPsOnInstancePorts(ctx, r.client, data)
-	if err != nil {
-		resp.Diagnostics.AddError(
-			"failed to list instance interfaces before delete",
-			fmt.Sprintf(
-				"%s\n\nThe instance was not deleted. Deleting it unassigns the floating IPs on its ports, "+
-					"and without this list they could not be re-attached to a port that outlives the instance. "+
-					"Retry the operation.",
-				err.Error(),
-			),
-		)
-		return
-	}
-
-	err = r.client.Cloud.InstancesRegional.DeleteAndPoll(
+	err := r.client.Cloud.InstancesRegional.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -977,8 +963,6 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-
-	resp.Diagnostics.Append(restoreFloatingIPs(ctx, r.client, data, floatingIPs, "Deleting the instance")...)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }

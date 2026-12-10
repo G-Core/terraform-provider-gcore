@@ -42,7 +42,7 @@ import (
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_network_router"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_network_subnet"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_placement_group"
-	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_reserved_fixed_ip"
+	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_port"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_secret"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_security_group"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_security_group_rule"

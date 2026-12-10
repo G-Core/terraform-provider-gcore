@@ -44,7 +44,7 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_router` | `gcore_cloud_network_router` | `p/r/<router_id>` | Rehearsed, with a workaround |
 | `gcore_k8sv2` | `gcore_cloud_k8s_cluster` | `p/r/<cluster_name>` | Rehearsed, with a workaround |
 | `gcore_k8sv2.security_group_rules` | `gcore_cloud_security_group_rule` | `p/r/<sg_id>/<rule_id>` | Rehearsed |
-| `gcore_reservedfixedip` | `gcore_cloud_reserved_fixed_ip` | `p/r/<port_id>` | Rehearsed |
+| `gcore_reservedfixedip` | `gcore_cloud_port` | `p/<port_id>` (no region) | Rehearsed from `2.0.0-rc.3` state; same port ID as v0 |
 | `gcore_floatingip` | `gcore_cloud_floating_ip` | `p/r/<floating_ip_id>` | Rehearsed, with a workaround |
 | `gcore_instancev2` | `gcore_cloud_instance` | `p/r/<instance_id>` | Rehearsed, with workarounds |
 | `gcore_volume` | `gcore_cloud_volume` | `p/r/<volume_id>` | Rehearsed on rc.2 |
@@ -143,8 +143,37 @@ failures. An interrupted create leaves the cluster without them, and v0 then pla
 
 ### Reserved fixed IP
 
-A type rename only. The import ID is the port ID, which is also the v0 resource ID. `fixed_ip_address` is still
-exported, so outputs and downstream `terraform_remote_state` consumers keep working.
+v2 has no reserved fixed IP type. A reserved fixed IP is a port, so adopt it as `gcore_cloud_port`. The import ID
+is `<project_id>/<port_id>`, without a region. The port ID is the v0 resource ID. A reserved fixed IP in a v2
+`2.0.0-rc` state uses the same steps: `state rm`, then import as `gcore_cloud_port`.
+A reserved fixed IP that is a load balancer `vip_port_id` moves the same way. Point `vip_port_id` at
+`gcore_cloud_port.<name>.id`. The port keeps its UUID, so the load balancer is not replaced.
+The provider docs of `gcore_cloud_port` have the full table in their migration section.
+
+| v0 `gcore_reservedfixedip` | v2 `gcore_cloud_port` |
+| --- | --- |
+| `type = "external"` | Omit `network_id` and `ip_assignments` |
+| `type = "subnet"`, `network_id`, `subnet_id` | `network_id`, `ip_assignments = [{ subnet_id = ... }]` |
+| `type = "any_subnet"`, `network_id` | `network_id` only |
+| `type = "ip_address"`, `subnet_id`, `fixed_ip_address` | `network_id`, `ip_assignments = [{ subnet_id = ..., ip_address = ... }]` |
+| `ip_family = "dual"` | One `ip_assignments` entry for an IPv4 subnet and one for an IPv6 subnet |
+| `type = "port"`, `port_id` | Import that port. If its `managed_by` is set, read it with `data "gcore_cloud_port"` instead |
+| `is_vip`, `allowed_address_pairs { ip_address, mac_address }` | `allowed_address_pairs = [{ ip_address = ... }]` on each port that may use the address. v2 has no `mac_address` |
+| `project_name`, `region_name` | Not supported. Use `project_id` and `region_id` |
+| `project_id`, `region_id` | Same, but required. v2 does not take them from the provider `cloud_project_id` and `cloud_region_id`, so write the values of the port |
+
+Outputs change. `fixed_ip_address` becomes the IPv4 entry of `ip_assignments`, and `port_id` becomes `id`.
+Rewrite outputs and downstream `terraform_remote_state` consumers, for example
+`one([for a in gcore_cloud_port.x.ip_assignments : a.ip_address if !strcontains(a.ip_address, ":")])`.
+
+The `ip_assignments` order after import is the API order. If the plan only reorders entries, write the config in
+the plan's order. A reorder applies in place and keeps the addresses, but it is still a PATCH: avoid it during
+adoption.
+
+**VIP flag.** The API does not delete a port whose old VIP flag is on. It returns `resource-in-use` with an empty
+`blocking_resources`. Before adoption, check `GET /cloud/v1/reserved_fixed_ips/<p>/<r>/<port_id>` for
+`is_vip`. If it is `true`, plan `is_vip = false` with the old provider, and confirm the shared address on the
+ports that use it.
 
 ### Floating IP
 
@@ -166,6 +195,7 @@ Terraform and then imported into v0.
 | `volume { volume_id, boot_index }` | `volumes = [{ volume_id, boot_index }]` |
 | `interface { name, type, network_id, subnet_id, security_groups = [id] }` | `interfaces = [{ interface_name, type, network_id, subnet_id, security_groups = [{ id }] }]` |
 | `interface { existing_fip_id }` | Not on the instance. Set `port_id` on a `gcore_cloud_floating_ip` (see below) |
+| `interface { type = "reserved_fixed_ip", port_id }` | `type = "subnet"` with the port's `network_id` and `subnet_id`. v2 has no `reserved_fixed_ip` interface |
 | `metadata_map` | `tags`. The API's system tags (`os_*`, `image_*`, `task_id`) are filtered out, so a user map imports clean |
 | `name_template = "…{metadata_key}…"` | Not supported. Render `name` in HCL (see below) |
 
@@ -187,6 +217,11 @@ Without `port_id` the plan detaches the IP (see the floating IP section).
 `any_subnet`. Keeping `any_subnet` gives a state-only `type`/`subnet_id` diff. Using `type = "subnet"` with the
 subnet ID removes it, for example `try(each.value.subnet_id, one(data.gcore_cloud_network.x.subnets))`.
 `one()` fails if the network has more than one subnet; then keep `any_subnet` and explain the diff.
+
+**Reserved fixed IP interfaces.** Import reports a reserved fixed IP port as `type = "subnet"` too, so that type
+with the port's network and subnet plans clean. Adopt the reserved fixed IP itself as `gcore_cloud_port` (see
+above). The instance keeps the port while the interface stays. A new or replaced interface gets a new port with a
+new address.
 
 **`name` and `name_template`.** `name` is Optional and not Computed. Omitting it plans `name -> null`, which Update
 skips (no rename). v2 `name_template` supports only `{ip_octets}`, `{two_ip_octets}` and `{one_ip_octet}`.
@@ -250,6 +285,9 @@ nothing. Any other value plans a replacement.
 
 **VIP network.** Import fills `vip_network_id`, `vip_subnet_id` and `vip_port_id`. Keep v0 `vip_network_id` and
 `vip_subnet_id`, or leave them unset. A value that differs from the imported one plans a replacement.
+
+**VIP port.** A v0 `vip_port_id` that names a `gcore_reservedfixedip` becomes `gcore_cloud_port.<name>.id`. Omit
+`security_group_ids` on that port: the load balancer added its own group, and a configured value plans a change.
 
 **Listener create-only attributes.** Import reads `insert_x_forwarded` and `default_pool_id`. Set them to the
 listener's live values or omit them. Another value plans a replacement.

@@ -33,32 +33,35 @@ output "public_lb_ip" {
 }
 ```
 
-### Public load balancer with reserved fixed IP
+### Public load balancer with its own port
 
-Attaches a pre-allocated reserved fixed IP so the VIP address survives destroy/recreate cycles.
+Uses a separate `gcore_cloud_port` as the VIP, so the VIP address survives destroy/recreate cycles.
 
 ```terraform
-# After destroying the load balancer, you can attach the Reserved Fixed IP to another load balancer or instance
-
-resource "gcore_cloud_reserved_fixed_ip" "public_lb_fixed_ip" {
+# The port keeps its public address after the load balancer is destroyed.
+# You can then use the port for another load balancer.
+resource "gcore_cloud_port" "public_lb_vip" {
   project_id = 1
   region_id  = 1
 
-  is_vip = false
-  type   = "external"
+  # The load balancer rejects a VIP port with security groups, and then adds its own group to the port.
+  security_group_ids = []
+  lifecycle {
+    ignore_changes = [security_group_ids]
+  }
 }
 
-resource "gcore_cloud_load_balancer" "public_lb_with_fixed_ip" {
+resource "gcore_cloud_load_balancer" "public_lb_with_port" {
   project_id = 1
   region_id  = 1
 
-  name        = "My first public load balancer with reserved fixed ip"
+  name        = "My first public load balancer with its own port"
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.public_lb_fixed_ip.port_id
+  vip_port_id = gcore_cloud_port.public_lb_vip.id
 }
 
-output "public_lb_with_fixed_ip" {
-  value = gcore_cloud_load_balancer.public_lb_with_fixed_ip.vip_address
+output "public_lb_with_port" {
+  value = gcore_cloud_load_balancer.public_lb_with_port.vip_address
 }
 ```
 
@@ -100,7 +103,7 @@ output "private_lb_ip" {
 
 ### Private load balancer in dual-stack mode
 
-Creates a private load balancer with both IPv4 and IPv6 addresses, using a dual-stack reserved fixed IP as `vip_port_id`.
+Creates a private load balancer with both IPv4 and IPv6 addresses, using a dual-stack `gcore_cloud_port` as `vip_port_id`.
 
 ```terraform
 resource "gcore_cloud_network" "private_network_dualstack" {
@@ -128,22 +131,23 @@ resource "gcore_cloud_network_subnet" "private_subnet_ipv6" {
   network_id = gcore_cloud_network.private_network_dualstack.id
 }
 
-# A dual-stack Reserved Fixed IP takes one IPv4 and one IPv6 address from the
-# network's subnets; the load balancer uses its port as the VIP.
-resource "gcore_cloud_reserved_fixed_ip" "private_lb_dualstack_vip" {
+# A dual-stack port takes one IPv4 and one IPv6 address from the
+# network's subnets; the load balancer uses the port as the VIP.
+resource "gcore_cloud_port" "private_lb_dualstack_vip" {
   project_id = 1
   region_id  = 1
 
-  type       = "any_subnet"
   network_id = gcore_cloud_network.private_network_dualstack.id
-  ip_family  = "dual"
-
-  is_vip = false
-
-  depends_on = [
-    gcore_cloud_network_subnet.private_subnet_ipv4,
-    gcore_cloud_network_subnet.private_subnet_ipv6,
+  ip_assignments = [
+    { subnet_id = gcore_cloud_network_subnet.private_subnet_ipv4.id },
+    { subnet_id = gcore_cloud_network_subnet.private_subnet_ipv6.id },
   ]
+
+  # The load balancer rejects a VIP port with security groups, and then adds its own group to the port.
+  security_group_ids = []
+  lifecycle {
+    ignore_changes = [security_group_ids]
+  }
 }
 
 resource "gcore_cloud_load_balancer" "private_lb_dualstack" {
@@ -152,7 +156,7 @@ resource "gcore_cloud_load_balancer" "private_lb_dualstack" {
 
   name        = "My first private dual stack load balancer"
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.private_lb_dualstack_vip.port_id
+  vip_port_id = gcore_cloud_port.private_lb_dualstack_vip.id
 }
 ```
 
@@ -193,7 +197,7 @@ Available values: "L2", "L3".
 - `vip_ip_family` (String) IP family of the load balancer VIP. It selects the subnets of `vip_network_id`, of the `vip_port_id` network, or of the default network.
 Available values: "dual", "ipv4", "ipv6".
 - `vip_network_id` (String) ID of the network of the load balancer VIP. Set it to place the VIP in a private network. Do not set it together with `vip_port_id`. If neither is set, the default external network is used.
-- `vip_port_id` (String) Existing Reserved Fixed IP port ID for load balancer. Do not set it together with `vip_network_id`. If neither is set, the default external network is used.
+- `vip_port_id` (String) ID of an existing `gcore_cloud_port` for the load balancer VIP. The port must not be attached to a device and must have no security groups: set `security_group_ids = []` on it. Do not set it together with `vip_network_id`. If neither is set, the default external network is used.
 - `vip_subnet_id` (String) ID of the subnet of the load balancer VIP in `vip_network_id`. If not specified, a subnet of `vip_network_id` is selected.
 
 ### Read-Only

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
@@ -21,10 +22,8 @@ import (
 // interfaces is a list, so Terraform pairs a planned interface with the state
 // interface at the same index. That pairing is wrong as soon as the list is
 // edited anywhere but its end: removing the second of three interfaces leaves
-// the third at index 1, still carrying the second one's port_id, and swapping
-// the port of a reserved fixed IP interface changes no index at all. Comparing
-// only the two lengths, as Update used to, then detached the wrong interface
-// or did nothing.
+// the third at index 1, still carrying the second one's port_id. Comparing
+// only the two lengths, as Update used to, then detached the wrong interface.
 //
 // The functions here pair interfaces by what they connect to instead. Both
 // ModifyPlan and Update use the same pairing, so the plan shows the port_id
@@ -103,9 +102,9 @@ func known(val types.String) bool {
 // value is still changing, so the interface is treated as new.
 //
 // strict also requires the two types to be equal. Without it an interface is
-// recognised across types, which import needs: it records a reserved fixed IP
-// port and an any_subnet interface as type "subnet", and neither may be
-// re-attached just because the configuration names it differently.
+// recognised across types, which import needs: it records an any_subnet
+// interface as type "subnet", and it may not be re-attached just because the
+// configuration names it differently.
 func (wanted *interfaceIdentity) provides(current *interfaceIdentity, strict bool) bool {
 	if wanted == nil || current == nil || !known(wanted.Type) || !known(current.Type) {
 		return false
@@ -118,8 +117,6 @@ func (wanted *interfaceIdentity) provides(current *interfaceIdentity, strict boo
 	}
 
 	switch wantedType {
-	case "reserved_fixed_ip":
-		return known(wanted.PortID) && wanted.PortID.Equal(current.PortID)
 	case "external":
 		return currentType == "external"
 	case "subnet":
@@ -136,31 +133,19 @@ func (wanted *interfaceIdentity) sameIP(current *interfaceIdentity) bool {
 	return known(wanted.IPAddress) && wanted.IPAddress.Equal(current.IPAddress)
 }
 
-func (wanted *interfaceIdentity) isReservedFixedIP() bool {
-	return wanted != nil && strings.EqualFold(wanted.Type.ValueString(), "reserved_fixed_ip")
-}
-
 // matchPass is one round of matchInterfaces. Each round pairs only the wanted
 // interfaces that earlier rounds left unpaired.
 type matchPass struct {
-	reservedOnly bool
-	strict       bool
-	sameIP       bool
+	strict bool
+	sameIP bool
 }
 
 // matchPasses run from the most exact pairing to the loosest.
-//
-// Reserved fixed IP interfaces go first. They name their port exactly, and
-// import records that port as type "subnet", so a subnet or any_subnet
-// interface on the same subnet could otherwise claim it in an earlier round
-// and leave the reserved interface to be attached again while its port is in
-// use.
 //
 // Within a type, an interface with the same IP address wins, so removing one of
 // two interfaces on a subnet detaches the one whose address left the
 // configuration.
 var matchPasses = []matchPass{
-	{reservedOnly: true},
 	{strict: true, sameIP: true},
 	{strict: true},
 	{sameIP: true},
@@ -189,7 +174,7 @@ func matchInterfaces(wanted, current []*interfaceIdentity) []int {
 		}
 
 		for i, w := range wanted {
-			if matches[i] >= 0 || (pass.reservedOnly && !w.isReservedFixedIP()) {
+			if matches[i] >= 0 {
 				continue
 			}
 			if i < len(current) && !claimed[i] && fits(w, current[i]) {
@@ -356,24 +341,20 @@ func (r *CloudInstanceResource) applyInterfaceChanges(ctx context.Context, insta
 		return diags
 	}
 
-	// Detaching a reserved fixed IP port keeps the port but makes the API
-	// unassign its floating IPs, the same as an instance delete. See
-	// floating_ip_preserve.go. The same list records the ports the instance
-	// has now, so a rollback can tell which ones this apply attached.
+	// The rollback needs the ports the instance has now, to tell which ones
+	// this apply attached.
 	before, err := listInstanceInterfaces(ctx, r.client, data)
 	if err != nil {
 		diags.AddError(
 			"failed to list instance interfaces before changing them",
 			fmt.Sprintf(
-				"%s\n\nNo interface was detached or attached. Detaching one unassigns the floating IPs on its port, "+
-					"and without this list they could not be re-attached to a port that outlives the detach. "+
-					"Retry the operation.",
+				"%s\n\nNo interface was detached or attached. Without this list a failed change could not be "+
+					"rolled back. Retry the operation.",
 				err.Error(),
 			),
 		)
 		return diags
 	}
-	floatingIPs := floatingIPsOnInterfaces(before)
 
 	rollback := &interfaceRollback{
 		r:           r,
@@ -396,12 +377,6 @@ func (r *CloudInstanceResource) applyInterfaceChanges(ctx context.Context, insta
 			return diags
 		}
 		rollback.detached = append(rollback.detached, detachedInterface{index: j, iface: stateIface})
-
-		diags.Append(restoreFloatingIPs(
-			ctx, r.client, data,
-			floatingIPsOnPort(floatingIPs, stateIface.PortID.ValueString()),
-			"Detaching the interface",
-		)...)
 	}
 
 	for _, pending := range toAttach {
@@ -419,6 +394,36 @@ func (r *CloudInstanceResource) applyInterfaceChanges(ctx context.Context, insta
 	}
 
 	return diags
+}
+
+// listInstanceInterfaces lists the instance's interfaces. A 404 means the
+// instance is gone and returns no interfaces and no error.
+func listInstanceInterfaces(ctx context.Context, client *gcore.Client, data *CloudInstanceModel) ([]cloud.NetworkInterfaceUnion, error) {
+	params := cloud.InstancesRegionalInterfaceListParams{}
+	if !data.ProjectID.IsNull() {
+		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+	}
+	if !data.RegionID.IsNull() {
+		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+	}
+
+	interfaces, err := client.Cloud.InstancesRegional.Interfaces.List(
+		ctx,
+		data.ID.ValueString(),
+		params,
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if isNotFound(err) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if interfaces == nil {
+		return nil, nil
+	}
+
+	return interfaces.Results, nil
 }
 
 // rollbackTimeout bounds the rollback after a failed interface change.
@@ -527,7 +532,6 @@ func (rb *interfaceRollback) removeNewPorts(ctx context.Context, b *strings.Buil
 // restoreDetached attaches again the interfaces this apply detached.
 func (rb *interfaceRollback) restoreDetached(ctx context.Context, b *strings.Builder) {
 	var restored, failed []string
-	newPort := false
 
 	// Detaches ran from the end of the list. Attaching in the original
 	// order keeps the instance's NICs as close to that order as possible.
@@ -547,18 +551,13 @@ func (rb *interfaceRollback) restoreDetached(ctx context.Context, b *strings.Bui
 		}
 
 		restored = append(restored, label)
-		if attachParams.OfReservedFixedIP == nil {
-			newPort = true
-		}
 	}
 
 	b.WriteString("\n\nBefore this error, the apply had detached interfaces from the instance to replace them.")
 	if len(restored) > 0 {
 		b.WriteString("\n\nThese were attached again: " + strings.Join(restored, "; ") + ".")
-		if newPort {
-			b.WriteString(" An interface that is not a reserved fixed IP gets a new port, so its IP address " +
-				"can differ, and a floating IP that was on the old port is no longer attached.")
-		}
+		b.WriteString(" Each of them got a new port, so its IP address can differ, and a floating IP " +
+			"that was on the old port is no longer attached.")
 	}
 	if len(failed) > 0 {
 		b.WriteString("\n\nThese could not be attached again and are missing from the instance: " +
@@ -710,18 +709,6 @@ func interfaceAttachParams(planIface *CloudInstanceInterfacesModel, i int, insta
 		}
 		if !planIface.IPFamily.IsNull() {
 			attachParams.OfAnySubnet.IPFamily = cloud.InterfaceIPFamily(planIface.IPFamily.ValueString())
-		}
-	case "reserved_fixed_ip":
-		if planIface.PortID.IsNull() {
-			return attachParams, "missing port_id", fmt.Sprintf("Interface at index %d with type 'reserved_fixed_ip' requires port_id", i)
-		}
-		attachParams.OfReservedFixedIP = &cloud.InstancesRegionalInterfaceAttachParamsBodyReservedFixedIP{
-			Type:          "reserved_fixed_ip",
-			PortID:        planIface.PortID.ValueString(),
-			InterfaceName: interfaceName,
-			SecurityGroups: securityGroupParams(sgIDs, func(id string) cloud.InstancesRegionalInterfaceAttachParamsBodyReservedFixedIPSecurityGroup {
-				return cloud.InstancesRegionalInterfaceAttachParamsBodyReservedFixedIPSecurityGroup{ID: id}
-			}),
 		}
 	default:
 		return attachParams, "invalid interface type", fmt.Sprintf("Interface at index %d has invalid type: %s", i, ifaceType)

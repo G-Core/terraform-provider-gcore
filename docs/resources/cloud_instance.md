@@ -192,9 +192,10 @@ output "addresses" {
 
 ### Instance with floating IP
 
-Reserve a fixed IP port, attach a floating IP to it with `gcore_cloud_floating_ip`, then create the instance on
-that port. The instance does not manage the floating IP: creating, updating, importing or deleting the instance
-leaves it attached to the port.
+Create the instance on a private subnet, then attach a floating IP to the port of its interface with
+`gcore_cloud_floating_ip`. The instance does not manage the floating IP: updating or importing the instance leaves
+it attached to the port. Deleting the instance or the interface deletes the port, so the floating IP is no longer
+attached.
 
 ```terraform
 # Create a private network and subnet
@@ -245,26 +246,7 @@ resource "gcore_cloud_volume" "boot_volume" {
   type_name  = "ssd_hiiops"
 }
 
-# Reserve a fixed IP on the private subnet
-resource "gcore_cloud_reserved_fixed_ip" "fixed_ip" {
-  project_id = 1
-  region_id  = 1
-  type       = "subnet"
-  network_id = gcore_cloud_network.network.id
-  subnet_id  = gcore_cloud_network_subnet.subnet.id
-}
-
-# Create a floating IP and attach it to the reserved port. This resource owns the attachment.
-resource "gcore_cloud_floating_ip" "floating_ip" {
-  project_id       = 1
-  region_id        = 1
-  fixed_ip_address = gcore_cloud_reserved_fixed_ip.fixed_ip.fixed_ip_address
-  port_id          = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
-
-  depends_on = [gcore_cloud_network_router.router]
-}
-
-# Create the instance on the reserved port. It is reachable through the floating IP.
+# Create the instance on the private subnet
 resource "gcore_cloud_instance" "instance_with_floating_ip" {
   project_id   = 1
   region_id    = 1
@@ -275,12 +257,20 @@ resource "gcore_cloud_instance" "instance_with_floating_ip" {
   volumes = [{ volume_id = gcore_cloud_volume.boot_volume.id }]
 
   interfaces = [{
-    type    = "reserved_fixed_ip"
-    port_id = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
+    type       = "subnet"
+    network_id = gcore_cloud_network.network.id
+    subnet_id  = gcore_cloud_network_subnet.subnet.id
   }]
+}
 
-  # The floating IP is not referenced above, so order the instance after it explicitly.
-  depends_on = [gcore_cloud_floating_ip.floating_ip]
+# Create a floating IP and attach it to the port of the instance. This resource owns the attachment.
+resource "gcore_cloud_floating_ip" "floating_ip" {
+  project_id       = 1
+  region_id        = 1
+  port_id          = gcore_cloud_instance.instance_with_floating_ip.interfaces[0].port_id
+  fixed_ip_address = gcore_cloud_instance.instance_with_floating_ip.interfaces[0].ip_address
+
+  depends_on = [gcore_cloud_network_router.router]
 }
 ```
 
@@ -288,53 +278,6 @@ resource "gcore_cloud_instance" "instance_with_floating_ip" {
 without an error if it is still in your configuration. A floating IP that `floating_ip = { source = "new" }` created
 was never recorded in state. It stays attached to the port and is still billed. To manage it, declare a
 `gcore_cloud_floating_ip` with the port's `port_id` and import the address into it.
-
-### Instance with reserved public IP
-
-Create an instance using a pre-allocated reserved fixed IP address.
-
-```terraform
-# Create an SSH key for instance access
-resource "gcore_cloud_ssh_key" "my_key" {
-  project_id = 1
-  name       = "my-keypair"
-  public_key = "ssh-ed25519 ...your public key... user@example.com"
-}
-
-# Create a boot volume from an image
-resource "gcore_cloud_volume" "boot_volume" {
-  project_id = 1
-  region_id  = 1
-  name       = "my-boot-volume"
-  source     = "image"
-  image_id   = "6dc4e521-0c72-462f-b2d4-306bcf15e227"
-  size       = 20
-  type_name  = "ssd_hiiops"
-}
-
-# Reserve a public IP address
-resource "gcore_cloud_reserved_fixed_ip" "external_fixed_ip" {
-  project_id = 1
-  region_id  = 1
-  type       = "external"
-}
-
-# Create an instance using the reserved public IP
-resource "gcore_cloud_instance" "instance_with_reserved_address" {
-  project_id   = 1
-  region_id    = 1
-  flavor       = "g1-standard-2-4"
-  name         = "my-instance"
-  ssh_key_name = gcore_cloud_ssh_key.my_key.name
-
-  volumes = [{ volume_id = gcore_cloud_volume.boot_volume.id }]
-
-  interfaces = [{
-    type    = "reserved_fixed_ip"
-    port_id = gcore_cloud_reserved_fixed_ip.external_fixed_ip.port_id
-  }]
-}
-```
 
 ### Instance with custom security group
 
@@ -556,7 +499,7 @@ Available values: "ACTIVE", "BUILD", "DELETED", "ERROR", "HARD_REBOOT", "MIGRATI
 Required:
 
 - `type` (String) A public IP address will be assigned to the instance.
-Available values: "external", "subnet", "any_subnet", "reserved_fixed_ip".
+Available values: "external", "subnet", "any_subnet".
 
 Optional:
 
@@ -565,9 +508,12 @@ Optional:
 - `ip_family` (String) Specify `ipv4`, `ipv6`, or `dual` to enable both.
 Available values: "dual", "ipv4", "ipv6".
 - `network_id` (String) The network where the instance will be connected.
-- `port_id` (String) Port ID for the interface. Required for reserved_fixed_ip type, computed for other types.
 - `security_groups` (Attributes List) Security group UUIDs applied to this interface. If omitted (or empty), the top-level `security_groups` value applies; if both are omitted, the project's default security group is applied. (see [below for nested schema](#nestedatt--interfaces--security_groups))
 - `subnet_id` (String) The instance will get an IP address from this subnet.
+
+Read-Only:
+
+- `port_id` (String) Port ID of the interface.
 
 <a id="nestedatt--interfaces--security_groups"></a>
 ### Nested Schema for `interfaces.security_groups`

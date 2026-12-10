@@ -31,30 +31,6 @@ const (
 	// It applies to test-prefixed names only. Resources with no name, such as
 	// floating IPs, are never swept without a token; see ShouldSweepToken.
 	EnvSweepUntokenized = "GCORE_SWEEP_UNTOKENIZED"
-
-	// EnvSweepAllReservedFixedIPs allows sweeping external reserved fixed IPs
-	// by state alone, with no ownership check at all.
-	//
-	// That family can carry no ownership marker: the name is computed by the
-	// API, there is no tags field, and an external address sits on the region's
-	// shared public network rather than a test one. Without this the sweeper
-	// reclaims nothing, so a run killed mid-test leaks a billable address
-	// permanently.
-	//
-	// Unlike EnvSweepUntokenized, which still narrows to test-prefixed names,
-	// this narrows to nothing beyond project, region, external and unattached.
-	// What makes that tolerable is scope rather than precision: the list call is
-	// project-scoped, so it can only reach a project dedicated to acceptance
-	// tests. Do not copy the pattern into an account-global sweeper, where the
-	// same reasoning does not hold.
-	//
-	// The residual cost is that it cannot tell a leaked address from one a
-	// concurrent run still holds. CI runs are serialised by a shared
-	// concurrency group, so the exposure is a local run overlapping a scheduled
-	// sweep, and the result is a confusing test failure rather than lost
-	// production capacity. Deletions name this variable in the log so that
-	// failure is diagnosable rather than mysterious.
-	EnvSweepAllReservedFixedIPs = "GCORE_SWEEP_ALL_RESERVED_FIXED_IPS"
 )
 
 // TagKey carries the run token for resources whose API exposes no name to put

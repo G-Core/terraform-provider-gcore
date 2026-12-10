@@ -53,14 +53,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"type": schema.StringAttribute{
-							Description: "A public IP address will be assigned to the instance.\nAvailable values: \"external\", \"subnet\", \"any_subnet\", \"reserved_fixed_ip\".",
+							Description: "A public IP address will be assigned to the instance.\nAvailable values: \"external\", \"subnet\", \"any_subnet\".",
 							Required:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(
 									"external",
 									"subnet",
 									"any_subnet",
-									"reserved_fixed_ip",
 								),
 							},
 						},
@@ -115,10 +114,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"ip_address": schema.StringAttribute{
 							Description: "You can specify a specific IP address from your subnet.",
-							Optional:    true,
-						},
-						"port_id": schema.StringAttribute{
-							Description: "Network ID the subnet belongs to. Port will be plugged in this network.",
 							Optional:    true,
 						},
 					},

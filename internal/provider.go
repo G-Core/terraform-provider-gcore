@@ -57,6 +57,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_network_router"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_network_subnet"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_placement_group"
+	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_port"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_project"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_quota"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_region"
@@ -64,7 +65,6 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_registry_artifact"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_registry_repository"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_registry_user"
-	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_reserved_fixed_ip"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_secret"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_security_group"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_security_group_rule"
@@ -260,7 +260,7 @@ func (p *GcoreProvider) Resources(ctx context.Context) []func() resource.Resourc
 		cloud_load_balancer_pool.NewResource,
 		cloud_load_balancer_pool_health_monitor.NewResource,
 		cloud_load_balancer_pool_member.NewResource,
-		cloud_reserved_fixed_ip.NewResource,
+		cloud_port.NewResource,
 		cloud_network.NewResource,
 		cloud_network_subnet.NewResource,
 		cloud_network_router.NewResource,
@@ -336,8 +336,8 @@ func (p *GcoreProvider) DataSources(ctx context.Context) []func() datasource.Dat
 		cloud_load_balancer_pool_health_monitor.NewCloudLoadBalancerPoolHealthMonitorDataSource,
 		cloud_load_balancer_pool_member.NewCloudLoadBalancerPoolMemberDataSource,
 		cloud_load_balancer_pool_member.NewCloudLoadBalancerPoolMembersDataSource,
-		cloud_reserved_fixed_ip.NewCloudReservedFixedIPDataSource,
-		cloud_reserved_fixed_ip.NewCloudReservedFixedIPsDataSource,
+		cloud_port.NewCloudPortDataSource,
+		cloud_port.NewCloudPortsDataSource,
 		cloud_network.NewCloudNetworkDataSource,
 		cloud_network.NewCloudNetworksDataSource,
 		cloud_network_subnet.NewCloudNetworkSubnetDataSource,

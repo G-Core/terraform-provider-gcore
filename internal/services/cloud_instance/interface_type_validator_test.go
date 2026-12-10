@@ -78,13 +78,13 @@ func TestInterfaceTypeValidatorNullInterfaces(t *testing.T) {
 	}
 }
 
-// A reserved_fixed_ip interface with a null port_id must still be rejected.
-func TestInterfaceTypeValidatorMissingPortID(t *testing.T) {
+// A subnet interface with a null subnet_id must still be rejected.
+func TestInterfaceTypeValidatorMissingSubnetID(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
 	listType, elem := interfaceElement(ctx, t, map[string]tftypes.Value{
-		"type": tftypes.NewValue(tftypes.String, "reserved_fixed_ip"),
+		"type": tftypes.NewValue(tftypes.String, "subnet"),
 	})
 	config := nullConfigWith(ctx, t, map[string]tftypes.Value{
 		"interfaces": tftypes.NewValue(listType, []tftypes.Value{elem}),
@@ -92,19 +92,19 @@ func TestInterfaceTypeValidatorMissingPortID(t *testing.T) {
 
 	resp := runInterfaceTypeValidator(ctx, config)
 	if !resp.Diagnostics.HasError() {
-		t.Fatal("expected an error for reserved_fixed_ip interface without port_id")
+		t.Fatal("expected an error for subnet interface without subnet_id")
 	}
 }
 
-// An unknown port_id (e.g. referencing a resource not created yet) is valid
+// An unknown subnet_id (e.g. referencing a resource not created yet) is valid
 // during planning.
-func TestInterfaceTypeValidatorUnknownPortID(t *testing.T) {
+func TestInterfaceTypeValidatorUnknownSubnetID(t *testing.T) {
 	t.Parallel()
 	ctx := context.Background()
 
 	listType, elem := interfaceElement(ctx, t, map[string]tftypes.Value{
-		"type":    tftypes.NewValue(tftypes.String, "reserved_fixed_ip"),
-		"port_id": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
+		"type":      tftypes.NewValue(tftypes.String, "subnet"),
+		"subnet_id": tftypes.NewValue(tftypes.String, tftypes.UnknownValue),
 	})
 	config := nullConfigWith(ctx, t, map[string]tftypes.Value{
 		"interfaces": tftypes.NewValue(listType, []tftypes.Value{elem}),
@@ -112,7 +112,7 @@ func TestInterfaceTypeValidatorUnknownPortID(t *testing.T) {
 
 	resp := runInterfaceTypeValidator(ctx, config)
 	if resp.Diagnostics.HasError() {
-		t.Fatalf("expected no error for unknown port_id, got: %v", resp.Diagnostics)
+		t.Fatalf("expected no error for unknown subnet_id, got: %v", resp.Diagnostics)
 	}
 }
 
@@ -124,8 +124,8 @@ func TestInterfaceTypeValidatorUnknownElement(t *testing.T) {
 	ctx := context.Background()
 
 	listType, knownElem := interfaceElement(ctx, t, map[string]tftypes.Value{
-		"type":    tftypes.NewValue(tftypes.String, "reserved_fixed_ip"),
-		"port_id": tftypes.NewValue(tftypes.String, "port-id"),
+		"type":      tftypes.NewValue(tftypes.String, "subnet"),
+		"subnet_id": tftypes.NewValue(tftypes.String, "subnet-id"),
 	})
 	unknownElem := tftypes.NewValue(listType.ElementType, tftypes.UnknownValue)
 	config := nullConfigWith(ctx, t, map[string]tftypes.Value{

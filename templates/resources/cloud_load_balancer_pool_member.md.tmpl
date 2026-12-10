@@ -13,13 +13,13 @@ description: |-
 
 ### Instance member with private IP
 
-Adds a compute instance as a pool member using its reserved fixed IP address.
+Adds a compute instance as a pool member using the IP address of its interface.
 
 {{tffile "examples/resources/gcore_cloud_load_balancer_pool_member/instance-member.tf"}}
 
 ### Private member with subnet
 
-Adds a private IP address from a specific subnet as a pool member.
+Adds the address of a `gcore_cloud_port` in a specific subnet as a pool member.
 
 {{tffile "examples/resources/gcore_cloud_load_balancer_pool_member/private-member.tf"}}
 

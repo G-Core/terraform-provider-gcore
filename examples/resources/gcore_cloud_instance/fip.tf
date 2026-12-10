@@ -46,26 +46,7 @@ resource "gcore_cloud_volume" "boot_volume" {
   type_name  = "ssd_hiiops"
 }
 
-# Reserve a fixed IP on the private subnet
-resource "gcore_cloud_reserved_fixed_ip" "fixed_ip" {
-  project_id = 1
-  region_id  = 1
-  type       = "subnet"
-  network_id = gcore_cloud_network.network.id
-  subnet_id  = gcore_cloud_network_subnet.subnet.id
-}
-
-# Create a floating IP and attach it to the reserved port. This resource owns the attachment.
-resource "gcore_cloud_floating_ip" "floating_ip" {
-  project_id       = 1
-  region_id        = 1
-  fixed_ip_address = gcore_cloud_reserved_fixed_ip.fixed_ip.fixed_ip_address
-  port_id          = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
-
-  depends_on = [gcore_cloud_network_router.router]
-}
-
-# Create the instance on the reserved port. It is reachable through the floating IP.
+# Create the instance on the private subnet
 resource "gcore_cloud_instance" "instance_with_floating_ip" {
   project_id   = 1
   region_id    = 1
@@ -76,10 +57,18 @@ resource "gcore_cloud_instance" "instance_with_floating_ip" {
   volumes = [{ volume_id = gcore_cloud_volume.boot_volume.id }]
 
   interfaces = [{
-    type    = "reserved_fixed_ip"
-    port_id = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
+    type       = "subnet"
+    network_id = gcore_cloud_network.network.id
+    subnet_id  = gcore_cloud_network_subnet.subnet.id
   }]
+}
 
-  # The floating IP is not referenced above, so order the instance after it explicitly.
-  depends_on = [gcore_cloud_floating_ip.floating_ip]
+# Create a floating IP and attach it to the port of the instance. This resource owns the attachment.
+resource "gcore_cloud_floating_ip" "floating_ip" {
+  project_id       = 1
+  region_id        = 1
+  port_id          = gcore_cloud_instance.instance_with_floating_ip.interfaces[0].port_id
+  fixed_ip_address = gcore_cloud_instance.instance_with_floating_ip.interfaces[0].ip_address
+
+  depends_on = [gcore_cloud_network_router.router]
 }

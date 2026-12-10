@@ -54,14 +54,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"type": schema.StringAttribute{
-							Description: "A public IP address will be assigned to the instance.\nAvailable values: \"external\", \"subnet\", \"any_subnet\", \"reserved_fixed_ip\".",
+							Description: "A public IP address will be assigned to the instance.\nAvailable values: \"external\", \"subnet\", \"any_subnet\".",
 							Required:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(
 									"external",
 									"subnet",
 									"any_subnet",
-									"reserved_fixed_ip",
 								),
 							},
 						},
@@ -107,8 +106,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
 						},
 						"port_id": schema.StringAttribute{
-							Description:   "Port ID for the interface. Required for reserved_fixed_ip type, computed for other types.",
-							Optional:      true,
+							Description:   "Port ID of the interface.",
 							Computed:      true,
 							PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
 						},
@@ -568,7 +566,7 @@ func (r *CloudInstanceResource) ConfigValidators(_ context.Context) []resource.C
 type interfaceTypeValidator struct{}
 
 func (v *interfaceTypeValidator) Description(_ context.Context) string {
-	return "validates interface type requirements: subnet requires subnet_id, any_subnet requires network_id, reserved_fixed_ip requires port_id"
+	return "validates interface type requirements: subnet requires subnet_id, any_subnet requires network_id"
 }
 
 func (v *interfaceTypeValidator) MarkdownDescription(ctx context.Context) string {
@@ -626,14 +624,6 @@ func (v *interfaceTypeValidator) ValidateResource(ctx context.Context, req resou
 					path.Root("interfaces").AtListIndex(i).AtName("network_id"),
 					"Missing Required Attribute",
 					fmt.Sprintf("Interface at index %d with type 'any_subnet' requires network_id to be specified.", i),
-				)
-			}
-		case "reserved_fixed_ip":
-			if isNull("port_id") {
-				resp.Diagnostics.AddAttributeError(
-					path.Root("interfaces").AtListIndex(i).AtName("port_id"),
-					"Missing Required Attribute",
-					fmt.Sprintf("Interface at index %d with type 'reserved_fixed_ip' requires port_id to be specified.", i),
 				)
 			}
 		}

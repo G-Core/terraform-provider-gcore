@@ -21,7 +21,7 @@ gcore_cloud_load_balancer_pool_member
 gcore_cloud_network
 gcore_cloud_network_router
 gcore_cloud_network_subnet
-gcore_cloud_reserved_fixed_ip
+gcore_cloud_port
 gcore_cloud_security_group
 gcore_cloud_security_group_rule
 gcore_cloud_ssh_key

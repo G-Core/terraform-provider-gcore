@@ -37,9 +37,10 @@ Create an instance with both IPv4 and IPv6 addresses on a single interface.
 
 ### Instance with floating IP
 
-Reserve a fixed IP port, attach a floating IP to it with `gcore_cloud_floating_ip`, then create the instance on
-that port. The instance does not manage the floating IP: creating, updating, importing or deleting the instance
-leaves it attached to the port.
+Create the instance on a private subnet, then attach a floating IP to the port of its interface with
+`gcore_cloud_floating_ip`. The instance does not manage the floating IP: updating or importing the instance leaves
+it attached to the port. Deleting the instance or the interface deletes the port, so the floating IP is no longer
+attached.
 
 {{tffile "examples/resources/gcore_cloud_instance/fip.tf"}}
 
@@ -47,12 +48,6 @@ leaves it attached to the port.
 without an error if it is still in your configuration. A floating IP that `floating_ip = { source = "new" }` created
 was never recorded in state. It stays attached to the port and is still billed. To manage it, declare a
 `gcore_cloud_floating_ip` with the port's `port_id` and import the address into it.
-
-### Instance with reserved public IP
-
-Create an instance using a pre-allocated reserved fixed IP address.
-
-{{tffile "examples/resources/gcore_cloud_instance/reserved-address.tf"}}
 
 ### Instance with custom security group
 

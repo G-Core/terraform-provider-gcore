@@ -1,0 +1,197 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+A port belongs to a project and has a UUID. All port requests use the project route
+`/cloud/v1/projects/{project_id}/ports`, without a region. Set `region_id` to choose the region where
+the port is created. A change of `project_id`, `region_id` or `network_id` replaces the port.
+A change of the other arguments updates the port in place and keeps its UUID and its other addresses.
+
+`project_id` and `region_id` are required. The port does not use the `cloud_project_id` and `cloud_region_id`
+of the provider, or the `GCORE_CLOUD_PROJECT_ID` and `GCORE_CLOUD_REGION_ID` environment variables.
+
+## Example Usage
+
+### Port with one public address
+
+Without `network_id` and `ip_assignments`, the port gets one IPv4 address from the public network of the region.
+
+{{tffile "examples/resources/gcore_cloud_port/public.tf"}}
+
+### Port in a private subnet
+
+The examples below use this network and these subnets.
+
+{{tffile "examples/resources/gcore_cloud_port/net-prereq.tf"}}
+
+Name the network and the subnet. The API picks a free address of the subnet.
+
+{{tffile "examples/resources/gcore_cloud_port/private.tf"}}
+
+### Several addresses from one subnet
+
+Each entry of `ip_assignments` gives one address. Repeat a subnet to get more addresses from it.
+Add an entry to allocate an address, and remove an entry to release one. A port must keep at least one entry.
+When you remove an entry without `ip_address`, the port releases the last address of that subnet.
+
+{{tffile "examples/resources/gcore_cloud_port/two-addresses.tf"}}
+
+### Chosen IPv4 and IPv6 addresses
+
+Set `ip_address` to choose a free address of the subnet. The port keeps the chosen addresses.
+
+{{tffile "examples/resources/gcore_cloud_port/dual-stack.tf"}}
+
+### Security groups and port security
+
+Security groups apply to this port only. A change replaces the whole list. A port in the public network
+of a region always has port security, and it does not accept `port_security_enabled` or `allowed_address_pairs`.
+
+{{tffile "examples/resources/gcore_cloud_port/security.tf"}}
+
+### Shared virtual IP
+
+A virtual IP (VIP) is an address of one port that other ports may also use. Put the address in
+`allowed_address_pairs` of each port that may use it. To stop sharing the address with one port, remove
+the entry from that port and keep the other entries. The API rejects the delete of a port while its
+address is in the address pairs of another port, so remove the pairs first. References between the
+resources, as in this example, make Terraform do this in the right order.
+
+{{tffile "examples/resources/gcore_cloud_port/vip.tf"}}
+
+## Omitted and empty arguments
+
+`network_id`, `ip_assignments`, `security_group_ids`, `allowed_address_pairs`, `port_security_enabled`
+and `tags` are optional. An omitted argument takes the value of the API. For example, a new port gets the
+default security group of the project, and an imported port keeps its current settings. When you remove
+an argument from the configuration later, the port keeps its current value.
+
+To clear a setting, set it to an empty value:
+
+```terraform
+resource "gcore_cloud_port" "example" {
+  # ...
+  security_group_ids    = [] # removes all security groups
+  allowed_address_pairs = [] # removes all address pairs
+  tags                  = {} # removes all user tags
+}
+```
+
+`tags` holds the user tags. A change replaces the whole map: Terraform removes the tags that are not in the
+map. `system_tags` holds the read-only tags of the platform, and Terraform never changes them.
+
+## Ports that the platform manages
+
+Routers, load balancers and DHCP manage some ports. You can read such a port with the `gcore_cloud_port`
+data source, but the API rejects a change or a delete of the port. Do not manage it with this resource.
+
+## Migrate from gcore_cloud_reserved_fixed_ip
+
+`gcore_cloud_port` replaces the `gcore_cloud_reserved_fixed_ip` resource and data sources, which this release
+removes. A reserved fixed IP is a port, and it keeps its UUID. You do not need to delete or create anything.
+Terraform cannot move state between the two types, so you remove the old entry from state and import the port.
+
+1. Write down the port UUID and the addresses of each reserved fixed IP. The UUID is the `id` of the old resource.
+   Save a state backup: `terraform state pull > backup.tfstate`.
+2. Replace each `gcore_cloud_reserved_fixed_ip` block with a `gcore_cloud_port` block, as in the table below.
+   Update the references to the old resource. Do not apply yet.
+3. With the old provider version, remove the old entries from state. This does not delete the ports:
+   `terraform state rm 'gcore_cloud_reserved_fixed_ip.app'`.
+4. Change the provider version and run `terraform init -upgrade`.
+5. Import each port with the same UUID: `terraform import 'gcore_cloud_port.app' '<project_id>/<port_id>'`.
+   You can also add an `import` block with the same ID.
+6. Run `terraform plan`. It must not create, destroy or replace a port, and it must not change an address.
+   If it only reorders `ip_assignments`, write the entries in the order of the plan.
+
+### Arguments
+
+| `gcore_cloud_reserved_fixed_ip` | `gcore_cloud_port` |
+| --- | --- |
+| `type = "external"` | Omit `network_id` and `ip_assignments`. |
+| `type = "subnet"`, `network_id`, `subnet_id` | `network_id`, `ip_assignments = [{ subnet_id = ... }]` |
+| `type = "any_subnet"`, `network_id` | `network_id`. Omit `ip_assignments`. |
+| `type = "ip_address"`, `subnet_id`, `ip_address` | `network_id`, `ip_assignments = [{ subnet_id = ..., ip_address = ... }]` |
+| `ip_family = "dual"` | One `ip_assignments` entry for an IPv4 subnet and one for an IPv6 subnet |
+| `type = "port"`, `port_id` | No create. Import the port by its UUID, or read it with the `gcore_cloud_port` data source. |
+| `is_vip` | Removed. See [VIP sharing](#vip-sharing). |
+| `project_id`, `region_id` | Same, but required. Set them even if the old resource took them from the provider. |
+
+`gcore_cloud_port` has no `type` or `ip_family`. Optional arguments that you omit take the values of the imported port.
+
+### Attributes
+
+| `gcore_cloud_reserved_fixed_ip` | `gcore_cloud_port` |
+| --- | --- |
+| `id`, `port_id` | `id` |
+| `fixed_ip_address` | The IPv4 entry of `ip_assignments`, for example `ip_assignments[0].ip_address` |
+| `fixed_ipv6_address`, `subnet_v6_id` | The IPv6 entry of `ip_assignments` |
+| `network_id` | `network_id` |
+| `allowed_address_pairs` | `allowed_address_pairs`. You can now set it. |
+| `attachments` | `attached_to` |
+| `is_external` | Read the network with `gcore_cloud_network`, or filter `gcore_cloud_ports` with `public = true`. |
+| `name`, `status`, `region`, `creator_task_id` | Removed |
+
+To pick an address by IP version, use an expression:
+
+```terraform
+output "ipv4" {
+  value = one([for a in gcore_cloud_port.app.ip_assignments : a.ip_address if !strcontains(a.ip_address, ":")])
+}
+```
+
+### VIP sharing
+
+A reserved fixed IP with `is_vip = true` shared its address through API calls that are now removed. With ports,
+put the address in `allowed_address_pairs` of each port that may use it. See the
+[shared virtual IP example](#shared-virtual-ip). Import the address owner and the target ports first. Then add the
+`allowed_address_pairs` entries that the API already reports, so the plan is empty.
+
+The API does not delete a port while its old VIP flag is on. It returns `resource-in-use` and lists no blocking
+resource. If a reserved fixed IP has `is_vip = true`, set `is_vip = false` and apply with the old provider before
+step 3. Then check the `allowed_address_pairs` of the ports that shared the address.
+
+### Data sources
+
+Replace `data "gcore_cloud_reserved_fixed_ip"` with `data "gcore_cloud_port"` and its `port_id`. Replace
+`data "gcore_cloud_reserved_fixed_ips"` with `data "gcore_cloud_ports"`. The list covers all regions of the project.
+Set `region_ids` to keep the old scope of one region.
+
+### Load balancer VIP ports
+
+A reserved fixed IP that is the `vip_port_id` of a load balancer moves like any other reserved fixed IP. The port
+keeps its UUID, so the load balancer keeps its `vip_port_id` and Terraform does not replace it. In step 2, set
+`vip_port_id = gcore_cloud_port.<name>.id` in the load balancer. The load balancer has added its own security group to
+the port, so omit `security_group_ids` and the port keeps the value of the API.
+
+A new VIP port must have no security groups: set `security_group_ids = []`. The load balancer then adds its own
+group to the port, so also set `lifecycle { ignore_changes = [security_group_ids] }`. A private load balancer needs no
+port at all: `vip_network_id` and `vip_subnet_id` place the VIP. Use a port when the address must outlive the load
+balancer.
+
+A reserved fixed IP of `type = "port"` can be a port that a load balancer created. If the import works but
+`managed_by` is set, the API rejects every change and delete. Keep such a port out of `gcore_cloud_port` resources.
+Read it with the data source instead.
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+
+The import reads the port and changes nothing. It sets `project_id`, `region_id`, `network_id` and every
+setting of the port in state. The import ID must hold the project: a bare `<port_id>` fails.
+
+An import has no configuration to take the order of `ip_assignments` from, so the entries follow the order
+of the API. Run `terraform plan` after the import. If it only reorders `ip_assignments`, write the entries in
+the order of the plan. An apply that only changes the order keeps every address.
+{{ end }}

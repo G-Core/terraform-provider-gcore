@@ -113,41 +113,6 @@ resource "gcore_cloud_baremetal_server" "windows_server" {
 }
 ```
 
-### Baremetal server with reserved public IP
-
-Create a baremetal server using a pre-allocated reserved fixed IP address.
-
-```terraform
-# Create an SSH key for baremetal server access
-resource "gcore_cloud_ssh_key" "my_key" {
-  project_id = 1
-  name       = "my-keypair"
-  public_key = "ssh-ed25519 ...your public key... user@example.com"
-}
-
-# Reserve a public IP address
-resource "gcore_cloud_reserved_fixed_ip" "external_fixed_ip" {
-  project_id = 1
-  region_id  = 1
-  type       = "external"
-}
-
-# Create a baremetal server using the reserved public IP
-resource "gcore_cloud_baremetal_server" "server_with_reserved_address" {
-  project_id   = 1
-  region_id    = 1
-  flavor       = "bm1-infrastructure-small"
-  name         = "my-bare-metal"
-  image_id     = "0f25a566-91a4-4507-aa42-bdd732fb998d"
-  ssh_key_name = gcore_cloud_ssh_key.my_key.name
-
-  interfaces = [{
-    type    = "reserved_fixed_ip"
-    port_id = gcore_cloud_reserved_fixed_ip.external_fixed_ip.port_id
-  }]
-}
-```
-
 ### Baremetal server with floating IP
 
 Create a baremetal server and attach a floating IP address for external access.
@@ -190,26 +155,7 @@ resource "gcore_cloud_ssh_key" "my_key" {
   public_key = "ssh-ed25519 ...your public key... user@example.com"
 }
 
-# Reserve a fixed IP on the private subnet
-resource "gcore_cloud_reserved_fixed_ip" "fixed_ip" {
-  project_id = 1
-  region_id  = 1
-  type       = "subnet"
-  network_id = gcore_cloud_network.network.id
-  subnet_id  = gcore_cloud_network_subnet.subnet.id
-}
-
-# Create a floating IP and associate it with the fixed IP
-resource "gcore_cloud_floating_ip" "floating_ip" {
-  project_id       = 1
-  region_id        = 1
-  fixed_ip_address = gcore_cloud_reserved_fixed_ip.fixed_ip.fixed_ip_address
-  port_id          = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
-
-  depends_on = [gcore_cloud_network_router.router]
-}
-
-# Create a baremetal server with floating IP for external access
+# Create a baremetal server on the private subnet with a new floating IP for external access
 resource "gcore_cloud_baremetal_server" "server_with_floating_ip" {
   project_id   = 1
   region_id    = 1
@@ -219,14 +165,15 @@ resource "gcore_cloud_baremetal_server" "server_with_floating_ip" {
   ssh_key_name = gcore_cloud_ssh_key.my_key.name
 
   interfaces = [{
-    type    = "reserved_fixed_ip"
-    port_id = gcore_cloud_reserved_fixed_ip.fixed_ip.port_id
+    type       = "subnet"
+    network_id = gcore_cloud_network.network.id
+    subnet_id  = gcore_cloud_network_subnet.subnet.id
 
-    floating_ip = {
-      source               = "existing"
-      existing_floating_id = gcore_cloud_floating_ip.floating_ip.id
-    }
+    floating_ip = { source = "new" }
   }]
+
+  # The floating IP needs the router to reach the subnet
+  depends_on = [gcore_cloud_network_router.router]
 }
 ```
 
@@ -316,7 +263,7 @@ Available values: "active", "building", "deleted", "error", "paused", "rescued",
 Required:
 
 - `type` (String) A public IP address will be assigned to the instance.
-Available values: "external", "subnet", "any_subnet", "reserved_fixed_ip".
+Available values: "external", "subnet", "any_subnet".
 
 Optional:
 
@@ -327,7 +274,6 @@ Optional:
 Available values: "dual", "ipv4", "ipv6".
 - `network_id` (String) The network where the instance will be connected.
 - `port_group` (Number) Specifies the trunk group to which this interface belongs. Applicable only for bare metal servers. Each unique port group is mapped to a separate trunk port. Use this to control how interfaces are grouped across trunks.
-- `port_id` (String) Network ID the subnet belongs to. Port will be plugged in this network.
 - `subnet_id` (String) The instance will get an IP address from this subnet.
 
 <a id="nestedatt--interfaces--floating_ip"></a>

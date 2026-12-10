@@ -67,7 +67,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
 			},
 			"vip_port_id": schema.StringAttribute{
-				Description:   "Existing Reserved Fixed IP port ID for load balancer. Do not set it together with `vip_network_id`. If neither is set, the default external network is used.",
+				Description:   "ID of an existing `gcore_cloud_port` for the load balancer VIP. The port must not be attached to a device and must have no security groups: set `security_group_ids = []` on it. Do not set it together with `vip_network_id`. If neither is set, the default external network is used.",
 				Computed:      true,
 				Optional:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},

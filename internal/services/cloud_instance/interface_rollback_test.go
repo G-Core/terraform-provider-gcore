@@ -17,8 +17,8 @@ import (
 )
 
 // fakeInterfaceAPI serves the instance interface endpoints that
-// applyInterfaceChanges calls. Attaching a port or subnet listed in failPorts
-// returns 400, the way the API answers for a port that is already in use.
+// applyInterfaceChanges calls. Attaching a subnet listed in failPorts returns
+// 400, the way the API answers for a port that is already in use.
 //
 // ports is the instance's port list. An attach adds to it, a subnet attach
 // with a new port named "port-<subnet>", and a detach removes from it.
@@ -104,33 +104,21 @@ func instanceWithInterfaces(ifaces ...*CloudInstanceInterfacesModel) *CloudInsta
 	}
 }
 
-func reservedModel(portID, ip string) *CloudInstanceInterfacesModel {
-	return &CloudInstanceInterfacesModel{
-		Type:      types.StringValue("reserved_fixed_ip"),
-		PortID:    types.StringValue(portID),
-		IPAddress: optionalString(ip),
-	}
-}
-
 func TestApplyInterfaceChangesRollsBackDetachWhenAttachFails(t *testing.T) {
 	t.Parallel()
 
-	api := &fakeInterfaceAPI{failPorts: map[string]bool{"port-b": true}}
+	api := &fakeInterfaceAPI{failPorts: map[string]bool{"subnet-b": true}, ports: []string{"port-a"}}
 	r := newRollbackTestResource(t, api)
 
-	state := instanceWithInterfaces(reservedModel("port-a", "10.0.0.5"))
-	plan := instanceWithInterfaces(&CloudInstanceInterfacesModel{
-		Type:      types.StringValue("reserved_fixed_ip"),
-		PortID:    types.StringValue("port-b"),
-		IPAddress: types.StringUnknown(),
-	})
+	state := instanceWithInterfaces(subnetModel("subnet-a", "port-a", "10.0.0.5"))
+	plan := instanceWithInterfaces(subnetModel("subnet-b", "", ""))
 
 	diags := r.applyInterfaceChanges(context.Background(), "instance", plan, state)
 
 	wantCalls := []string{
 		"detach_interface port-a",
-		"attach_interface port-b",
-		"attach_interface port-a",
+		"attach_interface subnet-b",
+		"attach_interface subnet-a",
 	}
 	if !reflect.DeepEqual(api.calls, wantCalls) {
 		t.Fatalf("calls = %q, want %q", api.calls, wantCalls)
@@ -140,24 +128,28 @@ func TestApplyInterfaceChangesRollsBackDetachWhenAttachFails(t *testing.T) {
 	}
 
 	detail := diags.Errors()[0].Detail()
-	for _, want := range []string{"port is already in use", "attached again: index 0 (reserved_fixed_ip, port port-a, IP 10.0.0.5)."} {
+	for _, want := range []string{
+		"port is already in use",
+		"attached again: index 0 (subnet, port port-a, IP 10.0.0.5).",
+		"got a new port",
+	} {
 		if !strings.Contains(detail, want) {
 			t.Errorf("detail does not contain %q:\n%s", want, detail)
 		}
 	}
-	if strings.Contains(detail, "new port") || strings.Contains(detail, "no network access") {
-		t.Errorf("detail reports a lost or replaced port after a clean rollback:\n%s", detail)
+	if strings.Contains(detail, "no network access") {
+		t.Errorf("detail reports a lost interface after a clean rollback:\n%s", detail)
 	}
 }
 
 func TestApplyInterfaceChangesReportsFailedRollback(t *testing.T) {
 	t.Parallel()
 
-	api := &fakeInterfaceAPI{failPorts: map[string]bool{"port-a": true, "port-b": true}}
+	api := &fakeInterfaceAPI{failPorts: map[string]bool{"subnet-a": true, "subnet-b": true}, ports: []string{"port-a"}}
 	r := newRollbackTestResource(t, api)
 
-	state := instanceWithInterfaces(reservedModel("port-a", "10.0.0.5"))
-	plan := instanceWithInterfaces(reservedModel("port-b", "10.0.0.6"))
+	state := instanceWithInterfaces(subnetModel("subnet-a", "port-a", "10.0.0.5"))
+	plan := instanceWithInterfaces(subnetModel("subnet-b", "", ""))
 
 	diags := r.applyInterfaceChanges(context.Background(), "instance", plan, state)
 	if !diags.HasError() {
@@ -172,44 +164,13 @@ func TestApplyInterfaceChangesReportsFailedRollback(t *testing.T) {
 	}
 }
 
-func TestApplyInterfaceChangesRollbackWarnsAboutNewPort(t *testing.T) {
-	t.Parallel()
-
-	api := &fakeInterfaceAPI{failPorts: map[string]bool{"port-b": true}}
-	r := newRollbackTestResource(t, api)
-
-	state := instanceWithInterfaces(&CloudInstanceInterfacesModel{
-		Type:      types.StringValue("subnet"),
-		SubnetID:  types.StringValue("subnet-a"),
-		PortID:    types.StringValue("port-a"),
-		IPAddress: types.StringValue("10.0.0.5"),
-	})
-	plan := instanceWithInterfaces(reservedModel("port-b", "10.0.0.6"))
-
-	diags := r.applyInterfaceChanges(context.Background(), "instance", plan, state)
-
-	wantCalls := []string{
-		"detach_interface port-a",
-		"attach_interface port-b",
-		"attach_interface subnet-a",
-	}
-	if !reflect.DeepEqual(api.calls, wantCalls) {
-		t.Fatalf("calls = %q, want %q", api.calls, wantCalls)
-	}
-
-	detail := diags.Errors()[0].Detail()
-	if !strings.Contains(detail, "gets a new port") {
-		t.Errorf("detail does not warn about the new port:\n%s", detail)
-	}
-}
-
 func TestApplyInterfaceChangesValidatesBeforeDetaching(t *testing.T) {
 	t.Parallel()
 
 	api := &fakeInterfaceAPI{}
 	r := newRollbackTestResource(t, api)
 
-	state := instanceWithInterfaces(reservedModel("port-a", "10.0.0.5"))
+	state := instanceWithInterfaces(subnetModel("subnet-a", "port-a", "10.0.0.5"))
 	plan := instanceWithInterfaces(&CloudInstanceInterfacesModel{
 		Type:     types.StringValue("subnet"),
 		SubnetID: types.StringNull(),
@@ -334,8 +295,8 @@ func TestApplyInterfaceChangesAttachSendsNameAndSecurityGroups(t *testing.T) {
 		{
 			name: "interface groups and name",
 			iface: &CloudInstanceInterfacesModel{
-				Type:           types.StringValue("reserved_fixed_ip"),
-				PortID:         types.StringValue("port-b"),
+				Type:           types.StringValue("subnet"),
+				SubnetID:       types.StringValue("subnet-b"),
 				InterfaceName:  types.StringValue("eth1"),
 				SecurityGroups: sgs("sg-1", "sg-2"),
 			},
@@ -390,13 +351,13 @@ func TestApplyInterfaceChangesAttachSendsNameAndSecurityGroups(t *testing.T) {
 func TestRollbackRestoresStateSecurityGroups(t *testing.T) {
 	t.Parallel()
 
-	api := &fakeInterfaceAPI{failPorts: map[string]bool{"port-b": true}, ports: []string{"port-a"}}
+	api := &fakeInterfaceAPI{failPorts: map[string]bool{"subnet-b": true}, ports: []string{"port-a"}}
 	r := newRollbackTestResource(t, api)
 
 	old := subnetModel("subnet-a", "port-a", "10.0.0.5")
 	old.SecurityGroups = &[]*CloudInstanceInterfacesSecurityGroupsModel{{ID: types.StringValue("sg-old")}}
 	state := instanceWithInterfaces(old)
-	plan := instanceWithInterfaces(reservedModel("port-b", ""))
+	plan := instanceWithInterfaces(subnetModel("subnet-b", "", ""))
 
 	_ = r.applyInterfaceChanges(context.Background(), "instance", plan, state)
 

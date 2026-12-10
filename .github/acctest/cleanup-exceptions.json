@@ -31,6 +31,12 @@
       ],
       "reason": "rules attach to a CDN resource fixture created in helpers_test.go, named with acctest.RandomName"
     },
+    "cloud_port": {
+      "creates": [
+        "gcore_cloud_instance"
+      ],
+      "reason": "the attached-port tests create an instance through the SDK, as another client would"
+    },
     "cloud_registry": {
       "creates": [
         "gcore_cloud_registry"

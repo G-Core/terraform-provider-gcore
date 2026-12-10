@@ -144,16 +144,16 @@ func TestAccCloudLoadBalancer_import(t *testing.T) {
 }
 
 // TestAccCloudLoadBalancer_privateVipPort gives a load balancer a private VIP
-// from a gcore_cloud_reserved_fixed_ip in the private subnet, passed as
-// vip_port_id. The API reads back the port's network and subnet, so
-// vip_network_id and vip_subnet_id are filled and the plan after create and
-// after import is empty.
+// from a gcore_cloud_port in the private subnet, passed as vip_port_id. The
+// API reads back the port's network and subnet, so vip_network_id and
+// vip_subnet_id are filled and the plan after create and after import is
+// empty.
 func TestAccCloudLoadBalancer_privateVipPort(t *testing.T) {
 	rName := acctest.RandomName()
 
 	comparePortID := statecheck.CompareValuePairs(
 		"gcore_cloud_load_balancer.test", tfjsonpath.New("vip_port_id"),
-		"gcore_cloud_reserved_fixed_ip.test", tfjsonpath.New("port_id"),
+		"gcore_cloud_port.test", tfjsonpath.New("id"),
 		compare.ValuesSame(),
 	)
 
@@ -197,7 +197,7 @@ func TestAccCloudLoadBalancer_privateVipPort(t *testing.T) {
 }
 
 // TestAccCloudLoadBalancer_privateVipNetwork places a private VIP straight in a
-// network and subnet, with no reserved fixed IP. The API returns
+// network and subnet, with no separate VIP port. The API returns
 // vip_network_id and vip_subnet_id, so the plan after create and after import
 // is empty, and moving the VIP to another subnet replaces the load balancer.
 func TestAccCloudLoadBalancer_privateVipNetwork(t *testing.T) {
@@ -253,7 +253,7 @@ func TestAccCloudLoadBalancer_privateVipNetwork(t *testing.T) {
 }
 
 // TestAccCloudLoadBalancer_privateVipPortDualStack places the VIP on a
-// dual-stack reserved fixed IP (one IPv4 and one IPv6 address from the
+// dual-stack port (one IPv4 and one IPv6 address from the
 // network's subnets).
 func TestAccCloudLoadBalancer_privateVipPortDualStack(t *testing.T) {
 	rName := acctest.RandomName()
@@ -270,7 +270,7 @@ func TestAccCloudLoadBalancer_privateVipPortDualStack(t *testing.T) {
 						tfjsonpath.New("vip_address"), knownvalue.NotNull()),
 					statecheck.CompareValuePairs(
 						"gcore_cloud_load_balancer.test", tfjsonpath.New("vip_port_id"),
-						"gcore_cloud_reserved_fixed_ip.test", tfjsonpath.New("port_id"),
+						"gcore_cloud_port.test", tfjsonpath.New("id"),
 						compare.ValuesSame(),
 					),
 				},
@@ -284,7 +284,7 @@ func TestAccCloudLoadBalancer_privateVipPortDualStack(t *testing.T) {
 
 // TestAccCloudLoadBalancer_vipPortChangeReplaces: the update API cannot move a
 // load balancer to another port, so pointing vip_port_id at a different
-// reserved fixed IP has to destroy and recreate it.
+// port has to destroy and recreate it.
 func TestAccCloudLoadBalancer_vipPortChangeReplaces(t *testing.T) {
 	rName := acctest.RandomName()
 
@@ -475,22 +475,27 @@ resource "gcore_cloud_network_subnet" %[4]q {
 }
 
 // testAccCloudLoadBalancerVipPortBlocks emits a network+subnet pair and a
-// reserved fixed IP in that subnet, all under the given resource label.
+// port in that subnet, all under the given resource label.
 func testAccCloudLoadBalancerVipPortBlocks(name, label, cidr string) string {
 	return testAccCloudLoadBalancerNetworkBlocks(name, label, cidr) + fmt.Sprintf(`
 
-resource "gcore_cloud_reserved_fixed_ip" %[3]q {
-  project_id = %[1]s
-  region_id  = %[2]s
-  type       = "subnet"
-  network_id = gcore_cloud_network.%[3]s.id
-  subnet_id  = gcore_cloud_network_subnet.%[3]s.id
-  is_vip     = false
-}`, acctest.ProjectID(), acctest.RegionID(), label)
+resource "gcore_cloud_port" %[3]q {
+  project_id     = %[1]s
+  region_id      = %[2]s
+  # the load balancer API rejects a VIP port with security groups, and the
+  # load balancer then adds its own group to the port
+  security_group_ids = []
+  lifecycle {
+    ignore_changes = [security_group_ids]
+  }
+  network_id     = gcore_cloud_network.%[3]s.id
+  ip_assignments = [{ subnet_id = gcore_cloud_network_subnet.%[3]s.id }]
+  tags           = { %[4]s }
+}`, acctest.ProjectID(), acctest.RegionID(), label, acctest.OwnershipTagHCL())
 }
 
 // testAccCloudLoadBalancerConfigWithVipPort places the load balancer VIP on a
-// reserved fixed IP in a private subnet.
+// port in a private subnet.
 func testAccCloudLoadBalancerConfigWithVipPort(name, label string) string {
 	return testAccCloudLoadBalancerVipPortBlocks(name, label, "10.0.0.0/24") + fmt.Sprintf(`
 
@@ -499,7 +504,7 @@ resource "gcore_cloud_load_balancer" "test" {
   region_id   = %[2]s
   name        = %[3]q
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.%[4]s.port_id
+  vip_port_id = gcore_cloud_port.%[4]s.id
 }`, acctest.ProjectID(), acctest.RegionID(), name, label)
 }
 
@@ -532,7 +537,7 @@ resource "gcore_cloud_load_balancer" "test" {
 }`, acctest.ProjectID(), acctest.RegionID(), name, subnet)
 }
 
-// testAccCloudLoadBalancerConfigWithTwoVipPorts declares two reserved fixed IPs
+// testAccCloudLoadBalancerConfigWithTwoVipPorts declares two ports
 // and points the load balancer at whichever one `label` names, so a step can
 // swap the VIP port without the ports themselves being replaced.
 func testAccCloudLoadBalancerConfigWithTwoVipPorts(name, label string) string {
@@ -544,12 +549,12 @@ resource "gcore_cloud_load_balancer" "test" {
   region_id   = %[2]s
   name        = %[3]q
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.%[4]s.port_id
+  vip_port_id = gcore_cloud_port.%[4]s.id
 }`, acctest.ProjectID(), acctest.RegionID(), name, label)
 }
 
 // testAccCloudLoadBalancerConfigDualStackVipPort builds a network with an IPv4
-// and an IPv6 subnet and a dual-stack reserved fixed IP as the VIP port.
+// and an IPv6 subnet and a dual-stack port as the VIP port.
 func testAccCloudLoadBalancerConfigDualStackVipPort(name string) string {
 	return testAccCloudLoadBalancerNetworkBlocks(name, "test", "10.0.0.0/24") + fmt.Sprintf(`
 
@@ -562,18 +567,21 @@ resource "gcore_cloud_network_subnet" "test_v6" {
   enable_dhcp = true
 }
 
-resource "gcore_cloud_reserved_fixed_ip" "test" {
+resource "gcore_cloud_port" "test" {
   project_id = %[1]s
   region_id  = %[2]s
-  type       = "any_subnet"
+  # the load balancer API rejects a VIP port with security groups, and the
+  # load balancer then adds its own group to the port
+  security_group_ids = []
+  lifecycle {
+    ignore_changes = [security_group_ids]
+  }
   network_id = gcore_cloud_network.test.id
-  ip_family  = "dual"
-  is_vip     = false
-
-  depends_on = [
-    gcore_cloud_network_subnet.test,
-    gcore_cloud_network_subnet.test_v6,
+  ip_assignments = [
+    { subnet_id = gcore_cloud_network_subnet.test.id },
+    { subnet_id = gcore_cloud_network_subnet.test_v6.id },
   ]
+  tags = { %[4]s }
 }
 
 resource "gcore_cloud_load_balancer" "test" {
@@ -581,8 +589,8 @@ resource "gcore_cloud_load_balancer" "test" {
   region_id   = %[2]s
   name        = %[3]q
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.test.port_id
-}`, acctest.ProjectID(), acctest.RegionID(), name)
+  vip_port_id = gcore_cloud_port.test.id
+}`, acctest.ProjectID(), acctest.RegionID(), name, acctest.OwnershipTagHCL())
 }
 
 func testAccCloudLoadBalancerConfigWithFlavor(name, flavor string) string {
@@ -722,7 +730,7 @@ func testAccCheckCloudLoadBalancerWithFloatingIPDestroy(s *terraform.State) erro
 }
 
 // testAccCloudLoadBalancerConfigSeparateFloatingIP builds a load balancer whose
-// VIP is a reserved fixed IP on a private subnet. A load balancer created
+// VIP is a port on a private subnet. A load balancer created
 // without vip_port_id gets its VIP straight on the external network and the API
 // then refuses to associate a floating IP with that port, so the private-VIP
 // shape is the one that needs a floating IP at all.
@@ -753,13 +761,18 @@ resource "gcore_cloud_network_router" "test" {
   interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
 }
 
-resource "gcore_cloud_reserved_fixed_ip" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  type       = "subnet"
-  network_id = gcore_cloud_network.test.id
-  subnet_id  = gcore_cloud_network_subnet.test.id
-  is_vip     = false
+resource "gcore_cloud_port" "test" {
+  project_id     = %[1]s
+  region_id      = %[2]s
+  # the load balancer API rejects a VIP port with security groups, and the
+  # load balancer then adds its own group to the port
+  security_group_ids = []
+  lifecycle {
+    ignore_changes = [security_group_ids]
+  }
+  network_id     = gcore_cloud_network.test.id
+  ip_assignments = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+  tags           = { %[4]s }
 }
 
 resource "gcore_cloud_load_balancer" "test" {
@@ -767,7 +780,7 @@ resource "gcore_cloud_load_balancer" "test" {
   region_id   = %[2]s
   name        = %[3]q
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.test.port_id
+  vip_port_id = gcore_cloud_port.test.id
 }
 
 resource "gcore_cloud_floating_ip" "test" {

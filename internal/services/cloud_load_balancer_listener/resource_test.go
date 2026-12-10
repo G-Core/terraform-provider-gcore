@@ -147,13 +147,18 @@ resource "gcore_cloud_network_subnet" "test" {
   cidr       = "10.30.0.0/24"
 }
 
-resource "gcore_cloud_reserved_fixed_ip" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  type       = "subnet"
-  network_id = gcore_cloud_network.test.id
-  subnet_id  = gcore_cloud_network_subnet.test.id
-  is_vip     = false
+resource "gcore_cloud_port" "test" {
+  project_id     = %[1]s
+  region_id      = %[2]s
+  # the load balancer API rejects a VIP port with security groups, and the
+  # load balancer then adds its own group to the port
+  security_group_ids = []
+  lifecycle {
+    ignore_changes = [security_group_ids]
+  }
+  network_id     = gcore_cloud_network.test.id
+  ip_assignments = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+  tags           = { %[5]s }
 }
 
 resource "gcore_cloud_load_balancer" "test" {
@@ -161,11 +166,11 @@ resource "gcore_cloud_load_balancer" "test" {
   region_id   = %[2]s
   name        = %[3]q
   flavor      = "lb1-1-2"
-  vip_port_id = gcore_cloud_reserved_fixed_ip.test.port_id
+  vip_port_id = gcore_cloud_port.test.id
 }
 `
 
-// testAccListenerConfig declares network, subnet, reserved fixed IP, load
+// testAccListenerConfig declares network, subnet, VIP port, load
 // balancer and pool, plus a listener that can use the pool as its default pool.
 func testAccListenerConfig(name, listenerAttrs string) string {
 	return fmt.Sprintf(testAccListenerBaseConfig+`
@@ -195,7 +200,7 @@ resource "gcore_cloud_load_balancer_listener" "test" {
   # listener must not be created concurrently.
   depends_on = [gcore_cloud_load_balancer_pool.test]
 }
-`, acctest.ProjectID(), acctest.RegionID(), name, listenerAttrs)
+`, acctest.ProjectID(), acctest.RegionID(), name, listenerAttrs, acctest.OwnershipTagHCL())
 }
 
 // testAccListenerWithChildPoolConfig declares a listener without
@@ -222,7 +227,7 @@ resource "gcore_cloud_load_balancer_pool" "test" {
   lb_algorithm = "ROUND_ROBIN"
   protocol     = "HTTP"
 }
-`, acctest.ProjectID(), acctest.RegionID(), name, listenerAttrs)
+`, acctest.ProjectID(), acctest.RegionID(), name, listenerAttrs, acctest.OwnershipTagHCL())
 }
 
 // testAccListenerOnlyConfig declares the listener of testAccListenerWithChildPoolConfig
@@ -239,7 +244,7 @@ resource "gcore_cloud_load_balancer_listener" "test" {
   admin_state_up   = true
   user_list        = []
 }
-`, acctest.ProjectID(), acctest.RegionID(), name)
+`, acctest.ProjectID(), acctest.RegionID(), name, "", acctest.OwnershipTagHCL())
 }
 
 func testAccCheckCloudLoadBalancerListenerDestroy(s *terraform.State) error {

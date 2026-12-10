@@ -65,19 +65,19 @@ func TestAccCloudFloatingIP_withTags(t *testing.T) {
 	})
 }
 
-// TestAccCloudFloatingIP_withReservedFixedIP is the regression guard for
+// TestAccCloudFloatingIP_withPort is the regression guard for
 // GCLOUD2-24423: creating a floating IP whose port_id/fixed_ip_address
-// reference a reserved fixed IP in the same apply must succeed in a single
+// reference a port in the same apply must succeed in a single
 // plan-apply cycle (no "Provider produced invalid plan" error).
-func TestAccCloudFloatingIP_withReservedFixedIP(t *testing.T) {
+func TestAccCloudFloatingIP_withPort(t *testing.T) {
 	rName := acctest.RandomName()
 	comparePortID := statecheck.CompareValuePairs(
-		"gcore_cloud_reserved_fixed_ip.test", tfjsonpath.New("port_id"),
+		"gcore_cloud_port.test", tfjsonpath.New("id"),
 		"gcore_cloud_floating_ip.test", tfjsonpath.New("port_id"),
 		compare.ValuesSame(),
 	)
 	compareFixedIP := statecheck.CompareValuePairs(
-		"gcore_cloud_reserved_fixed_ip.test", tfjsonpath.New("fixed_ip_address"),
+		"gcore_cloud_port.test", tfjsonpath.New("ip_assignments").AtSliceIndex(0).AtMapKey("ip_address"),
 		"gcore_cloud_floating_ip.test", tfjsonpath.New("fixed_ip_address"),
 		compare.ValuesSame(),
 	)
@@ -88,7 +88,7 @@ func TestAccCloudFloatingIP_withReservedFixedIP(t *testing.T) {
 		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudFloatingIPDestroy),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudFloatingIPConfigWithReservedFixedIP(rName),
+				Config: testAccCloudFloatingIPConfigWithPort(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cloud_floating_ip.test",
 						tfjsonpath.New("id"), knownvalue.NotNull()),
@@ -163,7 +163,7 @@ resource "gcore_cloud_floating_ip" "test" {
 }`, acctest.ProjectID(), acctest.RegionID(), acctest.OwnershipTagHCL())
 }
 
-func testAccCloudFloatingIPConfigWithReservedFixedIP(name string) string {
+func testAccCloudFloatingIPConfigWithPort(name string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_network" "test" {
   project_id = %[1]s
@@ -190,19 +190,19 @@ resource "gcore_cloud_network_router" "test" {
   interfaces            = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
 }
 
-resource "gcore_cloud_reserved_fixed_ip" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  type       = "subnet"
-  network_id = gcore_cloud_network.test.id
-  subnet_id  = gcore_cloud_network_subnet.test.id
+resource "gcore_cloud_port" "test" {
+  project_id     = %[1]s
+  region_id      = %[2]s
+  network_id     = gcore_cloud_network.test.id
+  ip_assignments = [{ subnet_id = gcore_cloud_network_subnet.test.id }]
+  tags           = { %[4]s }
 }
 
 resource "gcore_cloud_floating_ip" "test" {
   project_id       = %[1]s
   region_id        = %[2]s
-  port_id          = gcore_cloud_reserved_fixed_ip.test.port_id
-  fixed_ip_address = gcore_cloud_reserved_fixed_ip.test.fixed_ip_address
+  port_id          = gcore_cloud_port.test.id
+  fixed_ip_address = gcore_cloud_port.test.ip_assignments[0].ip_address
   tags = {
     %[4]s
   }

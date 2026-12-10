@@ -54,7 +54,6 @@ type CloudBaremetalServerInterfacesModel struct {
 	SubnetID      types.String                                   `tfsdk:"subnet_id" json:"subnet_id,optional"`
 	FloatingIP    *CloudBaremetalServerInterfacesFloatingIPModel `tfsdk:"floating_ip" json:"floating_ip,optional"`
 	IPAddress     types.String                                   `tfsdk:"ip_address" json:"ip_address,optional"`
-	PortID        types.String                                   `tfsdk:"port_id" json:"port_id,optional"`
 }
 
 type CloudBaremetalServerInterfacesFloatingIPModel struct {
