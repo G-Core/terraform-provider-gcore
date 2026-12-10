@@ -64,7 +64,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseNullForRemoval()},
 				Attributes: map[string]schema.Attribute{
 					"network_id": schema.StringAttribute{
-						Description:   "ID of the external network to connect the router to. If omitted when the router is created, the platform selects one. Adding a gateway to an existing router requires it.",
+						Description:   "ID of the external network to connect the router to. If omitted, the platform selects one.",
 						Computed:      true,
 						Optional:      true,
 						PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},

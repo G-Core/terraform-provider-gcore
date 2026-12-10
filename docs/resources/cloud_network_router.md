@@ -37,35 +37,10 @@ resource "gcore_cloud_network_router" "main" {
 Remove `external_gateway_info` from the configuration and apply. Terraform removes the gateway in place.
 This can interrupt outbound traffic. If floating IPs use the gateway, detach them before removing it.
 
-To add the gateway back, restore `external_gateway_info` with `network_id`. The platform picks the
-external network only when it creates a router. To get the network it picks, use the
-`gcore_cloud_networks` data source with `external = true`, `owned_by = "any"` and
-`order_by = "priority.desc"`, and take the first item.
-
-```terraform
-data "gcore_cloud_networks" "external" {
-  project_id = 1
-  region_id  = 1
-  external   = true
-  owned_by   = "any"
-  order_by   = "priority.desc"
-  max_items  = 1
-}
-
-resource "gcore_cloud_network_router" "main" {
-  project_id = 1
-  region_id  = 1
-  name       = "main-router"
-
-  external_gateway_info = {
-    network_id  = data.gcore_cloud_networks.external.items[0].id
-    enable_snat = true
-  }
-}
-```
+To add the gateway back, restore `external_gateway_info`. If you omit `network_id`, the platform picks
+the external network, the same as when it creates a router.
 
 If someone removes the gateway outside Terraform, the next plan shows an update that adds it back.
-This update also needs `network_id`.
 
 To keep an existing gateway when upgrading or importing, include the gateway configuration and match
 `enable_snat` to the router's current value. Review the plan before applying.
@@ -100,7 +75,7 @@ To keep an existing gateway when upgrading or importing, include the gateway con
 Optional:
 
 - `enable_snat` (Boolean) Is SNAT enabled. Defaults to true.
-- `network_id` (String) ID of the external network to connect the router to. If omitted when the router is created, the platform selects one. Adding a gateway to an existing router requires it.
+- `network_id` (String) ID of the external network to connect the router to. If omitted, the platform selects one.
 
 
 <a id="nestedatt--interfaces"></a>

@@ -35,21 +35,7 @@ func (m CloudNetworkRouterModel) MarshalJSONForUpdate(state CloudNetworkRouterMo
 	mCopy := m
 	mCopy.Interfaces = state.Interfaces
 
-	// The router PATCH endpoint requires the full external_gateway_info
-	// block whenever any subfield changes — network_id is server-required
-	// even when the user only toggles enable_snat. MarshalForPatch normally
-	// emits per-subfield diffs, which would send {"enable_snat":false} alone
-	// and the API rejects with `400 ... 'network_id': ['Field required']`.
-	// Force full-object emission by zeroing the state's gateway when it
-	// differs from the plan, so the encoder sees plan=non-null, state=null
-	// and emits every subfield.
-	stateCopy := state
-	if !m.ExternalGatewayInfo.IsNull() && !m.ExternalGatewayInfo.IsUnknown() &&
-		!m.ExternalGatewayInfo.Equal(state.ExternalGatewayInfo) {
-		stateCopy.ExternalGatewayInfo = customfield.NestedObject[CloudNetworkRouterExternalGatewayInfoModel]{}
-	}
-
-	return apijson.MarshalForPatch(mCopy, stateCopy)
+	return apijson.MarshalForPatch(mCopy, state)
 }
 
 // NormalizeExternalGateway sets external_gateway_info to null when the router

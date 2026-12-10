@@ -170,10 +170,9 @@ resource "gcore_cloud_network_router" "test" {
 				},
 			},
 			{
-				// the update can't let the platform pick the network, so the
-				// config sets it. The first external network by priority must
-				// match the network that the platform picked on create
-				Config: withNetworkID,
+				// the platform picks the network on update too. It must match
+				// the network that the platform picked on create
+				Config: withGateway,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
 					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)},
 				},
@@ -185,6 +184,19 @@ resource "gcore_cloud_network_router" "test" {
 			},
 			{
 				// a gateway removed outside Terraform must show up in the plan
+				PreConfig: func() { removeRouterGateway(t, routerID) },
+				Config:    withGateway,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)},
+				},
+				ConfigStateChecks: []statecheck.StateCheck{
+					compareIDSame.AddStateValue(address, tfjsonpath.New("id")),
+					compareNetworkSame.AddStateValue(address, tfjsonpath.New("external_gateway_info").AtMapKey("network_id")),
+				},
+			},
+			{
+				// a configured network_id still adds the gateway. The first
+				// external network by priority is the one that the platform picks
 				PreConfig: func() { removeRouterGateway(t, routerID) },
 				Config:    withNetworkID,
 				ConfigPlanChecks: resource.ConfigPlanChecks{

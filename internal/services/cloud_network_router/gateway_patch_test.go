@@ -10,18 +10,21 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_network_router"
 )
 
-func TestRouterGatewayRemovalPatch(t *testing.T) {
+func TestRouterGatewayPatch(t *testing.T) {
 	t.Parallel()
 
 	ctx := t.Context()
-	gateway, diags := customfield.NewObject(ctx, &cloud_network_router.CloudNetworkRouterExternalGatewayInfoModel{
-		NetworkID:  types.StringValue("external-network"),
-		EnableSnat: types.BoolValue(true),
-	})
-	if diags.HasError() {
-		t.Fatalf("build gateway: %v", diags)
+	gatewayModel := func(networkID types.String, enableSnat bool) cloud_network_router.CloudNetworkRouterModel {
+		gateway, diags := customfield.NewObject(ctx, &cloud_network_router.CloudNetworkRouterExternalGatewayInfoModel{
+			NetworkID:  networkID,
+			EnableSnat: types.BoolValue(enableSnat),
+		})
+		if diags.HasError() {
+			t.Fatalf("build gateway: %v", diags)
+		}
+		return cloud_network_router.CloudNetworkRouterModel{Name: types.StringValue("router"), ExternalGatewayInfo: gateway}
 	}
-	withGateway := cloud_network_router.CloudNetworkRouterModel{Name: types.StringValue("router"), ExternalGatewayInfo: gateway}
+	withGateway := gatewayModel(types.StringValue("external-network"), true)
 	withoutGateway := withGateway
 	withoutGateway.ExternalGatewayInfo = customfield.NullObject[cloud_network_router.CloudNetworkRouterExternalGatewayInfoModel](ctx)
 
@@ -33,6 +36,12 @@ func TestRouterGatewayRemovalPatch(t *testing.T) {
 		{"remove", withoutGateway, withGateway, "null"},
 		{"already absent", withoutGateway, withoutGateway, ""},
 		{"unchanged", withGateway, withGateway, ""},
+		// the platform picks the network, so the body must leave network_id out
+		{"add without network", gatewayModel(types.StringUnknown(), true), withoutGateway, `{"enable_snat":true}`},
+		{"add with network", withGateway, withoutGateway, `{"enable_snat":true,"network_id":"external-network"}`},
+		// the router keeps the value of a field that the body leaves out
+		{"change snat", gatewayModel(types.StringValue("external-network"), false), withGateway, `{"enable_snat":false}`},
+		{"change network", gatewayModel(types.StringValue("other-network"), true), withGateway, `{"network_id":"other-network"}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			patch, err := tc.plan.MarshalJSONForUpdate(tc.state)
