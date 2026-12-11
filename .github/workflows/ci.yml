@@ -43,22 +43,25 @@ jobs:
         with:
           go-repo-read-token: ${{ steps.app-token.outputs.token }}
 
-      # GCLOUD2-24419: link co-generated go SDK — gcore-go-staging@<branch> → @main → pinned release (staging-only).
+      # Link the co-generated go SDK: gcore-go-staging@<head> → @<base> → @main → pinned release (staging-only).
       - name: Link staging branch
         if: github.repository == 'G-Core/terraform-provider-gcore-staging'
         env:
           # On a pull request `ref_name` is `<number>/merge`, which no SDK
           # branch matches, so prefer the head branch name.
           GH_REF: ${{ github.head_ref || github.ref_name }}
+          # A PR stacked on a preview branch needs the SDK branch of its base.
+          GH_BASE_REF: ${{ github.base_ref }}
         run: |
-          for ref in "$GH_REF" main; do
+          for ref in "$GH_REF" "$GH_BASE_REF" main; do
+            [ -n "$ref" ] || continue
             if go list -m "github.com/G-Core/gcore-go-staging@$ref" >/dev/null 2>&1; then
               echo "Linking to gcore-go-staging@$ref"
               ./scripts/link "github.com/G-Core/gcore-go-staging@$ref"
               exit 0
             fi
           done
-          echo "No linkable gcore-go-staging branch (@$GH_REF or @main); building against pinned release."
+          echo "No linkable gcore-go-staging branch (head, base or main); building against pinned release."
 
       - name: Bootstrap
         run: ./scripts/bootstrap
@@ -99,22 +102,25 @@ jobs:
         with:
           go-repo-read-token: ${{ steps.app-token.outputs.token }}
 
-      # GCLOUD2-24419: link co-generated go SDK — gcore-go-staging@<branch> → @main → pinned release (staging-only).
+      # Link the co-generated go SDK: gcore-go-staging@<head> → @<base> → @main → pinned release (staging-only).
       - name: Link staging branch
         if: github.repository == 'G-Core/terraform-provider-gcore-staging'
         env:
           # On a pull request `ref_name` is `<number>/merge`, which no SDK
           # branch matches, so prefer the head branch name.
           GH_REF: ${{ github.head_ref || github.ref_name }}
+          # A PR stacked on a preview branch needs the SDK branch of its base.
+          GH_BASE_REF: ${{ github.base_ref }}
         run: |
-          for ref in "$GH_REF" main; do
+          for ref in "$GH_REF" "$GH_BASE_REF" main; do
+            [ -n "$ref" ] || continue
             if go list -m "github.com/G-Core/gcore-go-staging@$ref" >/dev/null 2>&1; then
               echo "Linking to gcore-go-staging@$ref"
               ./scripts/link "github.com/G-Core/gcore-go-staging@$ref"
               exit 0
             fi
           done
-          echo "No linkable gcore-go-staging branch (@$GH_REF or @main); building against pinned release."
+          echo "No linkable gcore-go-staging branch (head, base or main); building against pinned release."
 
       - name: Bootstrap
         run: ./scripts/bootstrap
