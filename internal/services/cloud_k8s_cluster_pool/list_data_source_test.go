@@ -27,7 +27,6 @@ const k8sClusterFlavorID = "g1-standard-2-4"
 // depends_on) to assert the pool is returned.
 func TestAccCloudK8SClusterPoolsDataSource_basic(t *testing.T) {
 	rName := acctest.RandomName()
-	version := acctest.LatestK8SVersion(t)
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -35,7 +34,7 @@ func TestAccCloudK8SClusterPoolsDataSource_basic(t *testing.T) {
 		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterPoolClusterDestroy),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClusterPoolsDataSourceConfig(rName, version),
+				Config: testAccCloudK8SClusterPoolsDataSourceConfig(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.gcore_cloud_k8s_cluster_pools.test",
 						tfjsonpath.New("items"), knownvalue.ListSizeExact(1)),
@@ -92,8 +91,8 @@ func testAccCheckCloudK8SClusterPoolClusterDestroy(s *terraform.State) error {
 	return nil
 }
 
-func testAccCloudK8SClusterPoolsDataSourceConfig(name, version string) string {
-	return fmt.Sprintf(`
+func testAccCloudK8SClusterPoolsDataSourceConfig(name string) string {
+	return acctest.K8SVersionConfig() + fmt.Sprintf(`
 resource "gcore_cloud_ssh_key" "test" {
   project_id = %[1]s
   name       = %[3]q
@@ -105,7 +104,7 @@ resource "gcore_cloud_k8s_cluster" "test" {
   region_id  = %[2]s
   name       = %[3]q
   keypair    = gcore_cloud_ssh_key.test.name
-  version    = %[4]q
+  version    = %[4]s
 
   pools = [
     {
@@ -127,5 +126,5 @@ data "gcore_cloud_k8s_cluster_pools" "test" {
   cluster_name = gcore_cloud_k8s_cluster.test.name
   depends_on   = [gcore_cloud_k8s_cluster.test]
 }
-`, acctest.ProjectID(), acctest.RegionID(), name, version, k8sClusterFlavorID)
+`, acctest.ProjectID(), acctest.RegionID(), name, acctest.K8SVersionRef, k8sClusterFlavorID)
 }

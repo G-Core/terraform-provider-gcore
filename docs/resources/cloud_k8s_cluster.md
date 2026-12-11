@@ -44,6 +44,13 @@ resource "gcore_cloud_network_router" "router" {
   interfaces = [{ subnet_id = gcore_cloud_network_subnet.subnet.id }]
 }
 
+# Read the versions the API currently accepts instead of hard-coding one.
+# The API lists the supported versions oldest first, so the last one is the newest.
+data "gcore_cloud_k8s_versions" "versions" {
+  project_id = 1
+  region_id  = 1
+}
+
 resource "gcore_cloud_k8s_cluster" "cluster" {
   project_id    = 1
   region_id     = 1
@@ -51,7 +58,7 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
   fixed_network = gcore_cloud_network.network.id
   fixed_subnet  = gcore_cloud_network_subnet.subnet.id
   keypair       = gcore_cloud_ssh_key.my_keypair.name
-  version       = "v1.31.9"
+  version       = data.gcore_cloud_k8s_versions.versions.items[length(data.gcore_cloud_k8s_versions.versions.items) - 1].version
 
   pools = [{
     name               = "my-k8s-pool"

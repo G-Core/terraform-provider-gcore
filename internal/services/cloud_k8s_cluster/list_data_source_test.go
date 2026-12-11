@@ -16,7 +16,6 @@ import (
 // list data source (deferred via depends_on) to assert it is returned.
 func TestAccCloudK8SClustersDataSource_basic(t *testing.T) {
 	rName := acctest.RandomName()
-	version := acctest.LatestK8SVersion(t)
 
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
@@ -24,7 +23,7 @@ func TestAccCloudK8SClustersDataSource_basic(t *testing.T) {
 		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudK8SClusterDestroy),
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudK8SClustersDataSourceConfig(rName, version),
+				Config: testAccCloudK8SClustersDataSourceConfig(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.gcore_cloud_k8s_clusters.test",
 						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("id"), knownvalue.NotNull()),
@@ -38,7 +37,7 @@ func TestAccCloudK8SClustersDataSource_basic(t *testing.T) {
 	})
 }
 
-func testAccCloudK8SClustersDataSourceConfig(name, version string) string {
+func testAccCloudK8SClustersDataSourceConfig(name string) string {
 	return fmt.Sprintf(`
 %[1]s
 
@@ -47,5 +46,5 @@ data "gcore_cloud_k8s_clusters" "test" {
   region_id  = %[3]s
   depends_on = [gcore_cloud_k8s_cluster.test]
 }
-`, testAccCloudK8SClusterConfig(name, version), acctest.ProjectID(), acctest.RegionID())
+`, testAccCloudK8SClusterConfig(name), acctest.ProjectID(), acctest.RegionID())
 }
