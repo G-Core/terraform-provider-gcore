@@ -48,6 +48,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_k8s_cluster_kubeconfig"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_k8s_cluster_pool"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_k8s_flavor"
+	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_k8s_version"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_load_balancer"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_load_balancer_listener"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cloud_load_balancer_pool"
@@ -387,6 +388,7 @@ func (p *GcoreProvider) DataSources(ctx context.Context) []func() datasource.Dat
 		cloud_instance.NewCloudInstanceDataSource,
 		cloud_instance.NewCloudInstancesDataSource,
 		cloud_instance_flavor.NewCloudInstanceFlavorsDataSource,
+		cloud_k8s_version.NewCloudK8SVersionsDataSource,
 		cloud_k8s_flavor.NewCloudK8SFlavorsDataSource,
 		cloud_k8s_cluster.NewCloudK8SClusterDataSource,
 		cloud_k8s_cluster.NewCloudK8SClustersDataSource,
