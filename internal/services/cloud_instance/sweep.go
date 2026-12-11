@@ -14,12 +14,13 @@ import (
 
 func init() {
 	resource.AddTestSweepers("gcore_cloud_instance", &resource.Sweeper{
-		Name:         "gcore_cloud_instance",
-		F:            sweepCloudInstances,
-		Dependencies: []string{"gcore_cloud_volume"},
+		Name: "gcore_cloud_instance",
+		F:    sweepCloudInstances,
 	})
 }
 
+// sweepCloudInstances deletes the instances of a test run. The delete keeps the volumes and the
+// ports of an instance, and their sweepers delete them afterwards.
 func sweepCloudInstances(_ string) error {
 	const resourceType = "gcore_cloud_instance"
 	defer sweep.Finish(resourceType)
@@ -33,17 +34,23 @@ func sweepCloudInstances(_ string) error {
 	// Collect first, delete second. Deleting while iterating an
 	// offset-paginated collection shifts it, so the next offset skips exactly
 	// as many items as were removed.
-	var doomed []cloud.InstanceRegional
-	iter := target.Client.Cloud.InstancesRegional.ListAutoPaging(ctx, cloud.InstancesRegionalListParams{
+	var doomed []cloud.Instance
+	iter := target.Client.Cloud.Instances.ListAutoPaging(ctx, cloud.InstanceListParams{
 		ProjectID: param.NewOpt(target.ProjectID),
-		RegionID:  param.NewOpt(target.RegionID),
+		RegionIDs: []int64{target.RegionID},
 	})
 	for iter.Next() {
 		instance := iter.Current()
 		sweep.RecordListed(resourceType, 1)
-		if sweep.ShouldSweep(resourceType, instance.Name) {
-			doomed = append(doomed, instance)
+		if !sweep.ShouldSweep(resourceType, instance.Name) {
+			continue
 		}
+		// A managed instance, such as a Kubernetes node, belongs to its service.
+		if instance.JSON.ManagedBy.Valid() {
+			sweep.RecordSkipped(resourceType, instance.Name, "managed by "+string(instance.ManagedBy.Type))
+			continue
+		}
+		doomed = append(doomed, instance)
 	}
 	if err := iter.Err(); err != nil {
 		if sweep.SkipSweepError(err) {
@@ -55,9 +62,8 @@ func sweepCloudInstances(_ string) error {
 
 	for _, instance := range doomed {
 		log.Printf("[INFO] Deleting cloud instance: %s (%s)", instance.Name, instance.ID)
-		if err := target.Client.Cloud.InstancesRegional.DeleteAndPoll(ctx, instance.ID, cloud.InstancesRegionalDeleteParams{
+		if err := target.Client.Cloud.Instances.DeleteAndPoll(ctx, instance.ID, cloud.InstanceDeleteParams{
 			ProjectID: param.NewOpt(target.ProjectID),
-			RegionID:  param.NewOpt(target.RegionID),
 		}); err != nil {
 			sweep.RecordFailure(resourceType, instance.Name, err)
 			continue

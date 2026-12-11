@@ -13,7 +13,7 @@ Pool members represent backend instances that receive load-balanced traffic from
 
 ### Instance member with private IP
 
-Adds a compute instance as a pool member using the IP address of its interface.
+Adds a compute instance as a pool member, using the address of its port.
 
 ```terraform
 resource "gcore_cloud_network" "instance_member_private_network" {
@@ -32,6 +32,18 @@ resource "gcore_cloud_network_subnet" "instance_member_private_subnet" {
   network_id = gcore_cloud_network.instance_member_private_network.id
 }
 
+resource "gcore_cloud_port" "instance_member" {
+  project_id = 1
+  region_id  = 1
+
+  network_id = gcore_cloud_network.instance_member_private_network.id
+  ip_assignments = [{
+    subnet_id  = gcore_cloud_network_subnet.instance_member_private_subnet.id
+    ip_address = "10.0.0.11"
+  }]
+  security_group_ids = ["your-security-group-id"]
+}
+
 resource "gcore_cloud_volume" "instance_member_volume" {
   project_id = 1
   region_id  = 1
@@ -47,22 +59,10 @@ resource "gcore_cloud_instance" "instance_member" {
   project_id = 1
   region_id  = 1
 
-  name_template = "ed-c16-{ip_octets}"
-  flavor        = "g1-standard-1-2"
-
-  volumes = [{
-    volume_id  = gcore_cloud_volume.instance_member_volume.id
-    boot_index = 0
-  }]
-
-  interfaces = [{
-    type            = "subnet"
-    interface_name  = "my-private-network-interface"
-    network_id      = gcore_cloud_network.instance_member_private_network.id
-    subnet_id       = gcore_cloud_network_subnet.instance_member_private_subnet.id
-    ip_address      = "10.0.0.11"
-    security_groups = [{ id = "your-security-group-id" }]
-  }]
+  name           = "my-backend"
+  flavor_name    = "g1-standard-1-2"
+  boot_volume_id = gcore_cloud_volume.instance_member_volume.id
+  interfaces     = [{ port_id = gcore_cloud_port.instance_member.id }]
 }
 
 resource "gcore_cloud_load_balancer_pool_member" "instance_member" {
@@ -71,10 +71,14 @@ resource "gcore_cloud_load_balancer_pool_member" "instance_member" {
 
   pool_id = gcore_cloud_load_balancer_pool.http.id
 
-  address       = gcore_cloud_instance.instance_member.interfaces[0].ip_address
+  address       = gcore_cloud_port.instance_member.ip_assignments[0].ip_address
   subnet_id     = gcore_cloud_network_subnet.instance_member_private_subnet.id
   protocol_port = 80
   weight        = 1
+
+  # The member is bound to the port's address, not to the instance. This keeps the
+  # member from being created before the instance is attached to that port.
+  depends_on = [gcore_cloud_instance.instance_member]
 }
 ```
 

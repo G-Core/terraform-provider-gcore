@@ -32,7 +32,7 @@ output "placement_group_id" {
 ### Placement group with two instances
 
 Creates a placement group and adds two instances to it. Each instance joins the group through its
-`servergroup_id`. The group's read-only `member_ids` lists the current members.
+`placement_group_id`. The group's read-only `member_ids` lists the current members.
 
 ```terraform
 resource "gcore_cloud_placement_group" "servergroup" {
@@ -43,62 +43,39 @@ resource "gcore_cloud_placement_group" "servergroup" {
   policy = "affinity"
 }
 
-resource "gcore_cloud_volume" "boot_volume" {
+resource "gcore_cloud_volume" "boot" {
+  count = 2
+
   project_id = 1
   region_id  = 1
 
-  name      = "my-boot-volume"
+  name      = "my-boot-volume-${count.index}"
+  source    = "image"
   type_name = "ssd_hiiops"
   size      = 5
   image_id  = "your-ubuntu-image-id"
 }
 
-resource "gcore_cloud_volume" "boot_volume2" {
+resource "gcore_cloud_port" "public" {
+  count = 2
+
   project_id = 1
   region_id  = 1
-
-  name      = "my-boot-volume2"
-  type_name = "ssd_hiiops"
-  size      = 5
-  image_id  = "your-ubuntu-image-id"
 }
 
+# Each instance joins the group through placement_group_id. A change of the group moves the
+# instance in place.
 resource "gcore_cloud_instance" "instance" {
+  count = 2
+
   project_id = 1
   region_id  = 1
 
-  flavor         = "g1-standard-2-4"
-  name           = "my-instance"
-  servergroup_id = gcore_cloud_placement_group.servergroup.id
-
-  volumes = [{
-    volume_id  = gcore_cloud_volume.boot_volume.id
-    boot_index = 0
-  }]
-
-  interfaces = [{
-    type = "external"
-    name = "my-external-interface"
-  }]
-}
-
-resource "gcore_cloud_instance" "instance2" {
-  project_id = 1
-  region_id  = 1
-
-  flavor         = "g1-standard-2-4"
-  name           = "my-instance2"
-  servergroup_id = gcore_cloud_placement_group.servergroup.id
-
-  volumes = [{
-    volume_id  = gcore_cloud_volume.boot_volume2.id
-    boot_index = 0
-  }]
-
-  interfaces = [{
-    type = "external"
-    name = "my-external-interface"
-  }]
+  name               = "my-instance-${count.index}"
+  flavor_name        = "g1-standard-2-4"
+  boot_volume_id     = gcore_cloud_volume.boot[count.index].id
+  interfaces         = [{ port_id = gcore_cloud_port.public[count.index].id }]
+  placement_group_id = gcore_cloud_placement_group.servergroup.id
 }
 
 output "placement_group_members" {
@@ -108,25 +85,19 @@ output "placement_group_members" {
 
 ## Moving instances between groups
 
-Changing `servergroup_id` on an instance updates it in place. Terraform removes the instance from
-the group it is in and adds it to the new one. Removing `servergroup_id` takes the instance out of
-its group. If the new group doesn't exist, the apply fails and the instance stays in its group.
+Changing `placement_group_id` on an instance updates it in place: the instance leaves its group and
+joins the new one. Removing `placement_group_id` takes the instance out of its group.
+The instance reads its group from the API, so the next plan shows a move made outside Terraform.
 
-Changes outside Terraform do not change `servergroup_id` in state. When you change `servergroup_id`,
-the provider reads the actual membership and checks that the target group is in the instance's region.
-
-Destroying a placement group that still has instances doesn't fail. The API deletes the group and
-the instances keep running, but their `servergroup_id` still holds the deleted group's ID, and no
-plan shows the difference. Terraform warns when it plans to destroy or replace a group with
-members. Remove `servergroup_id` from those instances first, or destroy them in the same apply.
-Changing any input replaces the group. Instances that set `servergroup_id` from the
-group's `id` move to the new group in the same apply.
+Changing any input replaces the group. Instances that set `placement_group_id` from the
+group's `id` move to the new group in the same apply. Terraform warns when it plans to destroy or
+replace a group with members.
 
 ## Upgrade from 2.0.0-rc.3 to 2.0.0
 
 Set `region_id` to the group's current region, even if the provider already has a default region.
 Use `id` instead of `servergroup_id`, and use `member_ids` instead of `instances` when reading membership.
-Remove references to the old `region` field. Use `servergroup_id` on `gcore_cloud_instance` to change membership.
+Remove references to the old `region` field. Use `placement_group_id` on `gcore_cloud_instance` to change membership.
 Existing placement group state can stay in place. Run `terraform plan` to check that it does not propose replacement.
 
 Before (2.0.0-rc.3):

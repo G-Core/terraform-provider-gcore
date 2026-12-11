@@ -65,7 +65,7 @@ func (d *CloudInstanceDataSource) Read(ctx context.Context, req datasource.ReadR
 		}
 
 		env := CloudInstancesResultsListDataSourceEnvelope{}
-		page, err := d.client.Cloud.InstancesRegional.List(ctx, params)
+		page, err := d.client.Cloud.Instances.List(ctx, params)
 		if err != nil {
 			resp.Diagnostics.AddError("failed to make http request", err.Error())
 			return
@@ -94,7 +94,7 @@ func (d *CloudInstanceDataSource) Read(ctx context.Context, req datasource.ReadR
 	}
 
 	res := new(http.Response)
-	_, err := d.client.Cloud.InstancesRegional.Get(
+	_, err := d.client.Cloud.Instances.Get(
 		ctx,
 		data.InstanceID.ValueString(),
 		params,

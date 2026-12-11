@@ -2,6 +2,7 @@ package cloud_instance_flavor_test
 
 import (
 	"fmt"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -12,10 +13,12 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/acctest"
 )
 
-// Instance flavors are region-global and always present, so the list data
-// source is read directly without creating any resource.
+// Instance flavors are always present, so the list data source is read
+// directly without creating any resource.
 
 func TestAccCloudInstanceFlavorsDataSource_basic(t *testing.T) {
+	regionID, _ := strconv.ParseInt(acctest.RegionID(), 10, 64)
+
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
@@ -24,13 +27,13 @@ func TestAccCloudInstanceFlavorsDataSource_basic(t *testing.T) {
 				Config: testAccCloudInstanceFlavorsDataSourceConfig(),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("data.gcore_cloud_instance_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("flavor_id"), knownvalue.NotNull()),
-					statecheck.ExpectKnownValue("data.gcore_cloud_instance_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("flavor_name"), knownvalue.NotNull()),
+						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("name"), knownvalue.NotNull()),
 					statecheck.ExpectKnownValue("data.gcore_cloud_instance_flavors.test",
 						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("vcpus"), knownvalue.NotNull()),
 					statecheck.ExpectKnownValue("data.gcore_cloud_instance_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("ram"), knownvalue.NotNull()),
+						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("ram_mib"), knownvalue.NotNull()),
+					statecheck.ExpectKnownValue("data.gcore_cloud_instance_flavors.test",
+						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("region_id"), knownvalue.Int64Exact(regionID)),
 				},
 			},
 		},
@@ -59,7 +62,7 @@ func testAccCloudInstanceFlavorsDataSourceConfig() string {
 	return fmt.Sprintf(`
 data "gcore_cloud_instance_flavors" "test" {
   project_id = %[1]s
-  region_id  = %[2]s
+  region_ids = [%[2]s]
 }
 `, acctest.ProjectID(), acctest.RegionID())
 }
@@ -68,7 +71,7 @@ func testAccCloudInstanceFlavorsDataSourceConfigMaxItems(n int) string {
 	return fmt.Sprintf(`
 data "gcore_cloud_instance_flavors" "test" {
   project_id = %[1]s
-  region_id  = %[2]s
+  region_ids = [%[2]s]
   max_items  = %[3]d
 }
 `, acctest.ProjectID(), acctest.RegionID(), n)

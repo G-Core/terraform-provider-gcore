@@ -1,33 +1,21 @@
-# Create an SSH key for instance access
-resource "gcore_cloud_ssh_key" "my_key" {
-  project_id = 1
-  name       = "my-keypair"
-  public_key = "ssh-ed25519 ...your public key... user@example.com"
-}
-
-# Create a boot volume from an image
-resource "gcore_cloud_volume" "boot_volume" {
+# Create a port with a public IPv4 address, then an instance on it.
+# The port keeps its address when the instance is replaced or deleted.
+resource "gcore_cloud_port" "public" {
   project_id = 1
   region_id  = 1
-  name       = "my-boot-volume"
-  source     = "image"
-  image_id   = "6dc4e521-0c72-462f-b2d4-306bcf15e227"
-  size       = 20
-  type_name  = "ssd_hiiops"
 }
 
-# Create an instance with a single external interface
-resource "gcore_cloud_instance" "instance_with_one_interface" {
-  project_id   = 1
-  region_id    = 1
-  flavor       = "g1-standard-2-4"
-  name         = "my-instance"
-  ssh_key_name = gcore_cloud_ssh_key.my_key.name
+resource "gcore_cloud_instance" "basic" {
+  project_id = 1
+  region_id  = 1
 
-  volumes = [{ volume_id = gcore_cloud_volume.boot_volume.id }]
+  name           = "my-instance"
+  flavor_name    = "g1-standard-2-4"
+  boot_volume_id = gcore_cloud_volume.boot.id
+  ssh_key_id     = gcore_cloud_ssh_key.my_key.id
+  interfaces     = [{ port_id = gcore_cloud_port.public.id }]
+}
 
-  interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
-  }]
+output "public_ip" {
+  value = gcore_cloud_port.public.ip_assignments[0].ip_address
 }

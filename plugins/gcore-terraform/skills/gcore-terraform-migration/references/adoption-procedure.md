@@ -67,9 +67,9 @@ State is not evidence for two facts, so read them from the API (GET only):
   `port_id = ""` for an attached IP. Check `GET /cloud/v1/floatingips/<p>/<r>/<id>` for `port_id`.
 - **Pool order.** v0 state keeps configuration order, but the v2 import returns API order. Take the order from
   `GET /cloud/v2/k8s/clusters/<p>/<r>/<name>`, under `pools[].name`.
-- **Instance interface order.** v0 state doesn't record the attach order. Take it from
-  `GET /cloud/v1/instances/<p>/<r>/<id>/interfaces` for every VM with more than one interface, along with its
-  `port_id`s and IPs.
+- **Instance interfaces.** v0 state doesn't record the attach order or the ports. Take them from
+  `GET /cloud/v1/instances/<p>/<r>/<id>/interfaces` for every VM: the order, the `port_id`s and the IPs. Each port
+  becomes a `gcore_cloud_port` import.
 - **Cluster keypair.** Take `keypair` from `GET /cloud/v2/k8s/clusters/<p>/<r>/<name>`. It is often an SSH key
   UUID, not a name, and the v2 attribute forces replacement.
 
@@ -119,7 +119,7 @@ locals {
 import {
   for_each = local.v0_ids
   to       = gcore_cloud_instance.vm[each.key]
-  id       = "<project>/<region>/${each.value.instance}"
+  id       = "<project>/${each.value.instance}"
 }
 ```
 
@@ -174,7 +174,7 @@ the JSON, and delete the binary plan after the apply.
 Work out the expected number of imports before the plan. It is not always the number of v0 addresses: each
 `gcore_waap_policy` becomes one import per policy, and each `gcore_waap_domain` with a `settings` block becomes two.
 
-Don't run `-refresh-only` between the import plan and the adopting apply. It closes the instance
+Don't run `-refresh-only` between the import plan and the adopting apply. It closes the volume
 create-only adoption window (see the mapping).
 
 ## 5. Apply The Reviewed Plan (state write, API calls)

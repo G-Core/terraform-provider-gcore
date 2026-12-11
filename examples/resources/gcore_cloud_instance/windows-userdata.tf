@@ -1,41 +1,47 @@
-variable "second_user_userdata" {
-  description = "PowerShell script to create a second Windows user"
-  type        = string
-  default     = <<EOF
-<powershell>
-# Be sure to set the username and password on these two lines. Of course this is not a good
-# security practice to include a password at command line.
-$User = "SecondUser"
-$Password = ConvertTo-SecureString "s3cR3tP@ssw0rd" -AsPlainText -Force
-New-LocalUser $User -Password $Password
-Add-LocalGroupMember -Group "Remote Desktop Users" -Member $User
-Add-LocalGroupMember -Group "Administrators" -Member $User
-</powershell>
-EOF
+# Create a Windows instance and add a second user with a PowerShell script in user_data.
+# The password sets the Admin user. Keep passwords out of the configuration in production.
+variable "windows_password" {
+  type      = string
+  sensitive = true
 }
 
-resource "gcore_cloud_volume" "boot_volume_windows_userdata" {
-  project_id = 1
-  region_id  = 1
-  name       = "my-windows-boot-volume"
-  source     = "image"
-  image_id   = "a2c1681c-94e0-4aab-8fa3-09a8e662d4c0"
-  size       = 50
-  type_name  = "ssd_hiiops"
+variable "second_user_password" {
+  type      = string
+  sensitive = true
 }
 
-resource "gcore_cloud_instance" "windows_with_userdata" {
+resource "gcore_cloud_volume" "windows_boot" {
   project_id = 1
   region_id  = 1
-  flavor     = "g1w-standard-4-8"
-  name       = "my-windows-instance"
-  password   = "my-s3cR3tP@ssw0rd"
-  user_data  = base64encode(var.second_user_userdata)
 
-  volumes = [{ volume_id = gcore_cloud_volume.boot_volume_windows_userdata.id }]
+  name      = "my-windows-boot-volume"
+  source    = "image"
+  image_id  = "a2c1681c-94e0-4aab-8fa3-09a8e662d4c0"
+  size      = 50
+  type_name = "ssd_hiiops"
+}
 
-  interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
-  }]
+resource "gcore_cloud_port" "windows" {
+  project_id = 1
+  region_id  = 1
+}
+
+resource "gcore_cloud_instance" "windows_with_user_data" {
+  project_id = 1
+  region_id  = 1
+
+  name                = "my-windows-instance"
+  flavor_name         = "g1w-standard-4-8"
+  boot_volume_id      = gcore_cloud_volume.windows_boot.id
+  password_wo         = var.windows_password
+  password_wo_version = 1
+  interfaces          = [{ port_id = gcore_cloud_port.windows.id }]
+  user_data = base64encode(<<-EOT
+    <powershell>
+    $Password = ConvertTo-SecureString "${var.second_user_password}" -AsPlainText -Force
+    New-LocalUser "SecondUser" -Password $Password
+    Add-LocalGroupMember -Group "Remote Desktop Users" -Member "SecondUser"
+    </powershell>
+  EOT
+  )
 }

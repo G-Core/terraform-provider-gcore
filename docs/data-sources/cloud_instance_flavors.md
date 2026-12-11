@@ -3,19 +3,43 @@
 page_title: "gcore_cloud_instance_flavors Data Source - Gcore"
 subcategory: ""
 description: |-
-  Instance flavors define available CPU, memory, and disk configurations for creating cloud instances.
+  Instance flavors define the CPU, memory, and OS type of an instance, in all regions of the project.
 ---
 
 # gcore_cloud_instance_flavors (Data Source)
 
-Instance flavors define available CPU, memory, and disk configurations for creating cloud instances.
+Instance flavors define the CPU, memory, and OS type of an instance, in all regions of the project.
 
 ## Example Usage
 
 ```terraform
 data "gcore_cloud_instance_flavors" "example_cloud_instance_flavors" {
   project_id = 1
-  region_id = 7
+  architectures = ["aarch64"]
+  available = true
+  compatible_with_boot_volume_id = "compatible_with_boot_volume_id"
+  compatible_with_image_id = "compatible_with_image_id"
+  compatible_with_snapshot_id = "compatible_with_snapshot_id"
+  name = {
+    contains = ["string"]
+    exact = ["string"]
+    prefix = ["string"]
+    suffix = ["string"]
+  }
+  os_types = ["linux"]
+  ram_mib = {
+    gt = 0
+    gte = 0
+    lt = 0
+    lte = 0
+  }
+  region_ids = [0]
+  vcpus = {
+    gt = 0
+    gte = 0
+    lt = 0
+    lte = 0
+  }
 }
 ```
 
@@ -24,33 +48,69 @@ data "gcore_cloud_instance_flavors" "example_cloud_instance_flavors" {
 
 ### Optional
 
-- `disabled` (Boolean) Flag for filtering disabled flavors in the region. Defaults to true
-- `exclude_linux` (Boolean) Set to true to exclude flavors dedicated to linux images
-- `exclude_windows` (Boolean) Set to true to exclude flavors dedicated to windows images
-- `include_prices` (Boolean, Deprecated) Set to true if the response should include flavor prices
+- `architectures` (List of String) Filter by flavor architecture type(s).
+- `available` (Boolean) Set to true to return only the available flavors. Set to false to return only the flavors that are disabled in their region or out of stock there. Omit it to return all flavors.
+- `compatible_with_boot_volume_id` (String) Return only the flavors that can boot from this volume, from its image metadata. An unknown volume matches no flavor. A non-bootable volume or one without image metadata is a 400. At most one `compatible_with_`* parameter per request.
+- `compatible_with_image_id` (String) Return only the flavors that can boot this image: its region, OS type and CPU architecture. An unknown image matches no flavor. At most one `compatible_with_`* parameter per request.
+- `compatible_with_snapshot_id` (String) Return only the flavors that can boot from this snapshot, resolved through its parent volume's image metadata. An unknown snapshot matches no flavor. A parent volume with no image metadata is a 400. At most one `compatible_with_`* parameter per request.
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
+- `name` (Attributes) Operator flavor name filter, e.g. name[prefix]=g2-. (see [below for nested schema](#nestedatt--name))
+- `order_by` (String) Sort field and direction.
+Available values: "name.asc", "name.desc", "ram_mib.asc", "ram_mib.desc", "region_id.asc", "region_id.desc", "vcpus.asc", "vcpus.desc".
+- `os_types` (List of String) Filter by flavor operating system(s).
+- `project_id` (Number) Project ID.
+- `ram_mib` (Attributes) Range filter on RAM size in MiB. (see [below for nested schema](#nestedatt--ram_mib))
+- `region_ids` (List of Number) Filter by region ID(s). Omit = all regions.
+- `vcpus` (Attributes) Range filter on virtual CPU count. (see [below for nested schema](#nestedatt--vcpus))
 
 ### Read-Only
 
 - `items` (Attributes List) The items returned by the data source (see [below for nested schema](#nestedatt--items))
+
+<a id="nestedatt--name"></a>
+### Nested Schema for `name`
+
+Optional:
+
+- `contains` (List of String) Case-insensitive substring, e.g. `[contains]=web`. Repeat the key to match any substring.
+- `exact` (List of String) Case-insensitive exact match, e.g. `[exact]=web-1`. Repeat the key to match any of several.
+- `prefix` (List of String) Case-insensitive starts-with, e.g. `[prefix]=prod-`. Repeat the key to match any prefix.
+- `suffix` (List of String) Case-insensitive ends-with, e.g. `[suffix]=-db`. Repeat the key to match any suffix.
+
+
+<a id="nestedatt--ram_mib"></a>
+### Nested Schema for `ram_mib`
+
+Optional:
+
+- `gt` (Number) Strictly greater than, e.g. `[gt]=1`.
+- `gte` (Number) Greater than or equal, e.g. `[gte]=2`.
+- `lt` (Number) Strictly less than, e.g. `[lt]=8`.
+- `lte` (Number) Less than or equal, e.g. `[lte]=4`.
+
+
+<a id="nestedatt--vcpus"></a>
+### Nested Schema for `vcpus`
+
+Optional:
+
+- `gt` (Number) Strictly greater than, e.g. `[gt]=1`.
+- `gte` (Number) Greater than or equal, e.g. `[gte]=2`.
+- `lt` (Number) Strictly less than, e.g. `[lt]=8`.
+- `lte` (Number) Less than or equal, e.g. `[lte]=4`.
+
 
 <a id="nestedatt--items"></a>
 ### Nested Schema for `items`
 
 Read-Only:
 
-- `architecture` (String) Flavor architecture type
-- `currency_code` (String) Currency code. The value is null if the price is not available.
-- `disabled` (Boolean) Disabled flavor flag
-- `flavor_id` (String) Flavor ID is the same as name
-- `flavor_name` (String) Flavor name
-- `hardware_description` (Map of String) Additional hardware description
-- `os_type` (String) Flavor operating system
-- `price_per_hour` (Number) Price per hour. The value is null if the price is not available.
-- `price_per_month` (Number) Price per month. The value is null if the price is not available.
-- `price_status` (String) Price status for the UI. The value is null if the price is not available.
-Available values: "error", "hide", "show".
-- `ram` (Number) RAM size in MiB
-- `vcpus` (Number) Virtual CPU count
+- `architecture` (String) Flavor architecture type.
+Available values: "aarch64", "unknown", "x86_64".
+- `available` (Boolean) Whether a new server of this flavor can be created in this region now. The value is false when the flavor is disabled in the region or is out of stock there.
+- `name` (String) Flavor name.
+- `os_type` (String) Flavor operating system.
+Available values: "linux", "unknown", "windows".
+- `ram_mib` (Number) RAM size in MiB.
+- `region_id` (Number) Region ID.
+- `vcpus` (Number) Virtual CPU count.

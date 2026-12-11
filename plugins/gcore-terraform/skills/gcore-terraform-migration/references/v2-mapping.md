@@ -46,7 +46,7 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_k8sv2.security_group_rules` | `gcore_cloud_security_group_rule` | `p/r/<sg_id>/<rule_id>` | Rehearsed |
 | `gcore_reservedfixedip` | `gcore_cloud_port` | `p/<port_id>` (no region) | Rehearsed from `2.0.0-rc.3` state; same port ID as v0 |
 | `gcore_floatingip` | `gcore_cloud_floating_ip` | `p/r/<floating_ip_id>` | Rehearsed, with a workaround |
-| `gcore_instancev2` | `gcore_cloud_instance` | `p/r/<instance_id>` | Rehearsed, with workarounds |
+| `gcore_instancev2` | `gcore_cloud_instance` plus `gcore_cloud_port` | instance `p/<instance_id>` (no region), port `p/<port_id>` | Source-read; global API live-tested from v2 state, not rehearsed from v0 |
 | `gcore_volume` | `gcore_cloud_volume` | `p/r/<volume_id>` | Rehearsed on rc.2 |
 | `gcore_securitygroup` | `gcore_cloud_security_group` plus `gcore_cloud_security_group_rule` | group `p/r/<id>`, rule `p/r/<group_id>/<rule_id>` | Source-read |
 | `gcore_keypair` | `gcore_cloud_ssh_key` | `p/<ssh_key_id>` (no region) | Rehearsed from 0.8.3 and 0.34.0 |
@@ -185,66 +185,49 @@ answer with an API read. v0 state does not record such attachments.
 
 ### Instance
 
-Rehearsed from `0.31.3` with four shapes: private-only, private plus public, public-only, and a VM created outside
-Terraform and then imported into v0.
+The v2 instance uses the global instance API. It references its volumes and ports by ID and does not create them.
+The earlier rehearsal from `0.31.3` used the region API schema with inline volumes and interfaces, so it no longer
+applies. Rehearse again before a live adoption.
 
 | v0 | v2 |
 | --- | --- |
-| `flavor_id` | `flavor` |
-| `keypair_name` | `ssh_key_name`. Import resolves the key UUID to its name, so it matches without adoption |
-| `volume { volume_id, boot_index }` | `volumes = [{ volume_id, boot_index }]` |
-| `interface { name, type, network_id, subnet_id, security_groups = [id] }` | `interfaces = [{ interface_name, type, network_id, subnet_id, security_groups = [{ id }] }]` |
+| `flavor_id` | `flavor_name` |
+| `keypair_name` | `ssh_key_id`, the UUID of the key. Forces replacement, so use the key the VM was created with |
+| `volume { volume_id, boot_index = 0 }` | `boot_volume_id`. Import the volume as `gcore_cloud_volume` |
+| other `volume { volume_id }` | `data_volume_ids`, in place. Import each volume as `gcore_cloud_volume` |
+| `interface { ... }` | `interfaces = [{ port_id }]`. Import each port as `gcore_cloud_port` with `p/<port_id>` |
+| `interface { security_groups = [id] }` | `security_group_ids` on the port |
 | `interface { existing_fip_id }` | Not on the instance. Set `port_id` on a `gcore_cloud_floating_ip` (see below) |
-| `interface { type = "reserved_fixed_ip", port_id }` | `type = "subnet"` with the port's `network_id` and `subnet_id`. v2 has no `reserved_fixed_ip` interface |
-| `metadata_map` | `tags`. The API's system tags (`os_*`, `image_*`, `task_id`) are filtered out, so a user map imports clean |
-| `name_template = "…{metadata_key}…"` | Not supported. Render `name` in HCL (see below) |
+| `interface { type = "reserved_fixed_ip", port_id }` | `interfaces = [{ port_id }]` with the same port. Import the reserved fixed IP as `gcore_cloud_port` with `p/<port_id>` |
+| `server_group` | `placement_group_id`, in place |
+| `metadata_map` | `tags`. The API's system tags (`os_*`, `image_*`, `task_id`) are in `system_tags`, so a user map imports clean |
+| `name_template` | Not supported. Render `name` in HCL |
+| `user_data`, `password` | `user_data`, `password_wo`. Not read on import, see below |
+| `project_id`, `region_id` | Same, but required. v2 does not take them from the provider `cloud_project_id` and `cloud_region_id`, so write the values of the instance |
 
-**Interface order.** This is the main hazard. v0 `interface` is a set, sorted by `order` before create.
-Configurations that never set `order` attach NICs in set-hash order, so the HCL order says nothing.
-v2 imports interfaces in API order and compares them by list position. On a mismatch, the plan swaps type, name
-and network between entries. Update ignores changes that keep the same interface count, so apply sends nothing,
-but **state then pairs each port with the wrong interface**. A later removal of one interface detaches the other.
-Read the order per VM from `GET /cloud/v1/instances/<p>/<r>/<id>/interfaces` and order `interfaces` to match.
-With `for_each`, a per-entry flag works, for example `fe_first = true` choosing `concat(fe, be)` over
-`concat(be, fe)`. Don't assume one rule for every VM.
+**Ports.** v0 created a port for each interface. Read the port IDs and IPs per VM from the data source
+`gcore_cloud_instance` (`interfaces[].port_id`) or `GET /cloud/v1/instances/<p>/<r>/<id>/interfaces`, and import each
+one. Declare each port with its live network, subnet and IP, and check that the port plans no change.
+
+**Interface order.** `interfaces` is the NIC order. The API keeps the create order and rejects a reorder with a 400
+("The interfaces keep the order of the create"). Order `interfaces` to match the API order, or the plan shows an
+update that fails at apply. With `for_each`, a per-entry flag works, for example `fe_first = true` choosing
+`concat(fe, be)` over `concat(be, fe)`. Don't assume one rule for every VM.
 
 **Floating IP.** The v2 instance does not attach, detach or read floating IPs. For each v0 `existing_fip_id`, set
 `port_id` and `fixed_ip_address` on the matching `gcore_cloud_floating_ip` to the interface's port, for example
-`gcore_cloud_instance.x.interfaces[0].port_id` and `.ip_address`. Take the index from the interface order above.
+`gcore_cloud_port.x.id` and `gcore_cloud_port.x.ip_assignments[0].ip_address`.
 Without `port_id` the plan detaches the IP (see the floating IP section).
 
-**Interface type.** Import reports a private port as `type = "subnet"` with its `subnet_id`, even if v0 used
-`any_subnet`. Keeping `any_subnet` gives a state-only `type`/`subnet_id` diff. Using `type = "subnet"` with the
-subnet ID removes it, for example `try(each.value.subnet_id, one(data.gcore_cloud_network.x.subnets))`.
-`one()` fails if the network has more than one subnet; then keep `any_subnet` and explain the diff.
+**`name`.** `name` is Optional and Computed: omitting it keeps the live name. v2 has no `name_template`. Render the
+name instead, for example `name = replace(var.template, "{instance_role}", each.key)`.
 
-**Reserved fixed IP interfaces.** Import reports a reserved fixed IP port as `type = "subnet"` too, so that type
-with the port's network and subnet plans clean. Adopt the reserved fixed IP itself as `gcore_cloud_port` (see
-above). The instance keeps the port while the interface stays. A new or replaced interface gets a new port with a
-new address.
+**Not read on import.** No API response returns `user_data` or the password. After an import, a configured
+`user_data` or `password_wo_version` plans a replacement. Add them to `lifecycle { ignore_changes = [...] }`.
+The instance has no import adoption.
 
-**`name` and `name_template`.** `name` is Optional and not Computed. Omitting it plans `name -> null`, which Update
-skips (no rename). v2 `name_template` supports only `{ip_octets}`, `{two_ip_octets}` and `{one_ip_octet}`.
-A v0 template with metadata placeholders such as `{instance_role}` can't carry over. If it stays in the
-configuration, v2 adopts it into state after import, and a VM added later is created with the literal template.
-Render the name instead, for example `name = replace(var.template, "{instance_role}", each.key)`, and leave
-`name_template` unset. **Do this before the adopting apply.** After adoption, removing `name_template` plans a
-replacement.
-
-**Import adoption.** `name_template`, `ssh_key_name`, `user_data`, `username`, `servergroup_id`, `configuration`
-and `allow_app_ports` are create-only. Right after an import, a configured value is written to state without
-being checked. The plan warns "Adopting create-only attributes into state after import". The window lasts until
-the first apply after the import, and one apply longer for `import` blocks. A `-refresh-only` run in between
-consumes it, and the next plan then shows a replacement. Prefer configurations that need no adoption.
-
-**v0 import workarounds.** VMs created outside Terraform and imported into v0 often needed `keypair_name = ""`,
-`name_template = ""` or a synthesized `interface_name = "interface_<port_id>"` to plan clean. In v2 these become
-an adopted `""` or a `+ interface_name` diff, because the API has none. Set them to `null`.
-
-**State-only diffs after import.** Import does not read per-interface `security_groups`, and leaves
-`volumes[].boot_index` null on purpose. Configured values show as `null -> value`. Update handles per-interface
-security groups only when it attaches a new interface, and `boot_index` not at all, so nothing is sent. The API
-check is that the port already has exactly those groups.
+**v0 import workarounds.** VMs created outside Terraform and imported into v0 often needed `keypair_name = ""` or
+`name_template = ""`. In v2, omit `ssh_key_id`; there is no `name_template`.
 
 ### Volume
 
@@ -255,8 +238,7 @@ omitted one keeps the imported type. A different value is an API change. Between
 volume is retyped in place. Any other pair plans a replacement. Reject both, and set `type_name` to the live type.
 
 **Import adoption.** Import doesn't read `source`, `image_id`, `snapshot_id`, `instance_id_to_attach_to` or
-`attachment_tag`. They are create-only, and they adopt the same way as the instance's create-only attributes (see
-the instance section): the plan warns "Adopting create-only attributes into state after import", and the values
+`attachment_tag`. They are create-only, and they adopt after import: the plan warns "Adopting create-only attributes into state after import", and the values
 are written to state, not sent to the API. The apply fails if `image_id` contradicts the volume's image metadata,
 or `instance_id_to_attach_to` its attachments. `source`, `snapshot_id` and `attachment_tag` are trusted as
 configured. Do not put `source` in `ignore_changes`: the plan then refuses the adoption.

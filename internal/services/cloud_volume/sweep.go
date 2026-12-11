@@ -17,8 +17,9 @@ func init() {
 		Name: "gcore_cloud_volume",
 		F:    sweepCloudVolumes,
 		// Snapshots must be swept first: a volume cannot be deleted while
-		// snapshots created from it still exist.
-		Dependencies: []string{"gcore_cloud_volume_snapshot"},
+		// snapshots created from it still exist. An attached volume cannot be
+		// deleted either, and instances keep their volumes on delete.
+		Dependencies: []string{"gcore_cloud_volume_snapshot", "gcore_cloud_instance"},
 	})
 }
 

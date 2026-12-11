@@ -6,62 +6,39 @@ resource "gcore_cloud_placement_group" "servergroup" {
   policy = "affinity"
 }
 
-resource "gcore_cloud_volume" "boot_volume" {
+resource "gcore_cloud_volume" "boot" {
+  count = 2
+
   project_id = 1
   region_id  = 1
 
-  name      = "my-boot-volume"
+  name      = "my-boot-volume-${count.index}"
+  source    = "image"
   type_name = "ssd_hiiops"
   size      = 5
   image_id  = "your-ubuntu-image-id"
 }
 
-resource "gcore_cloud_volume" "boot_volume2" {
+resource "gcore_cloud_port" "public" {
+  count = 2
+
   project_id = 1
   region_id  = 1
-
-  name      = "my-boot-volume2"
-  type_name = "ssd_hiiops"
-  size      = 5
-  image_id  = "your-ubuntu-image-id"
 }
 
+# Each instance joins the group through placement_group_id. A change of the group moves the
+# instance in place.
 resource "gcore_cloud_instance" "instance" {
+  count = 2
+
   project_id = 1
   region_id  = 1
 
-  flavor         = "g1-standard-2-4"
-  name           = "my-instance"
-  servergroup_id = gcore_cloud_placement_group.servergroup.id
-
-  volumes = [{
-    volume_id  = gcore_cloud_volume.boot_volume.id
-    boot_index = 0
-  }]
-
-  interfaces = [{
-    type = "external"
-    name = "my-external-interface"
-  }]
-}
-
-resource "gcore_cloud_instance" "instance2" {
-  project_id = 1
-  region_id  = 1
-
-  flavor         = "g1-standard-2-4"
-  name           = "my-instance2"
-  servergroup_id = gcore_cloud_placement_group.servergroup.id
-
-  volumes = [{
-    volume_id  = gcore_cloud_volume.boot_volume2.id
-    boot_index = 0
-  }]
-
-  interfaces = [{
-    type = "external"
-    name = "my-external-interface"
-  }]
+  name               = "my-instance-${count.index}"
+  flavor_name        = "g1-standard-2-4"
+  boot_volume_id     = gcore_cloud_volume.boot[count.index].id
+  interfaces         = [{ port_id = gcore_cloud_port.public[count.index].id }]
+  placement_group_id = gcore_cloud_placement_group.servergroup.id
 }
 
 output "placement_group_members" {

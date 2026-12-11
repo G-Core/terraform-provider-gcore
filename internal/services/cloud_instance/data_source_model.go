@@ -8,287 +8,406 @@ import (
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 type CloudInstanceDataSourceModel struct {
-	ID                  types.String                                                                         `tfsdk:"id" path:"instance_id,computed"`
-	InstanceID          types.String                                                                         `tfsdk:"instance_id" path:"instance_id,optional"`
-	ProjectID           types.Int64                                                                          `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID            types.Int64                                                                          `tfsdk:"region_id" path:"region_id,optional"`
-	CreatedAt           timetypes.RFC3339                                                                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
-	CreatorTaskID       types.String                                                                         `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
-	InstanceDescription types.String                                                                         `tfsdk:"instance_description" json:"instance_description,computed"`
-	Name                types.String                                                                         `tfsdk:"name" json:"name,computed"`
-	Region              types.String                                                                         `tfsdk:"region" json:"region,computed"`
-	SSHKeyName          types.String                                                                         `tfsdk:"ssh_key_name" json:"ssh_key_name,computed"`
-	Status              types.String                                                                         `tfsdk:"status" json:"status,computed"`
-	TaskState           types.String                                                                         `tfsdk:"task_state" json:"task_state,computed"`
-	VmState             types.String                                                                         `tfsdk:"vm_state" json:"vm_state,computed"`
-	Addresses           customfield.Map[customfield.NestedObjectList[CloudInstanceAddressesDataSourceModel]] `tfsdk:"addresses" json:"addresses,computed"`
-	BlackholePorts      customfield.NestedObjectList[CloudInstanceBlackholePortsDataSourceModel]             `tfsdk:"blackhole_ports" json:"blackhole_ports,computed"`
-	DDOSProfile         customfield.NestedObject[CloudInstanceDDOSProfileDataSourceModel]                    `tfsdk:"ddos_profile" json:"ddos_profile,computed"`
-	FixedIPAssignments  customfield.NestedObjectList[CloudInstanceFixedIPAssignmentsDataSourceModel]         `tfsdk:"fixed_ip_assignments" json:"fixed_ip_assignments,computed"`
-	Flavor              customfield.NestedObject[CloudInstanceFlavorDataSourceModel]                         `tfsdk:"flavor" json:"flavor,computed"`
-	InstanceIsolation   customfield.NestedObject[CloudInstanceInstanceIsolationDataSourceModel]              `tfsdk:"instance_isolation" json:"instance_isolation,computed"`
-	SecurityGroups      customfield.NestedObjectList[CloudInstanceSecurityGroupsDataSourceModel]             `tfsdk:"security_groups" json:"security_groups,computed"`
-	Tags                customfield.NestedObjectList[CloudInstanceTagsDataSourceModel]                       `tfsdk:"tags" json:"tags,computed"`
-	Volumes             customfield.NestedObjectList[CloudInstanceVolumesDataSourceModel]                    `tfsdk:"volumes" json:"volumes,computed"`
-	FindOneBy           *CloudInstanceFindOneByDataSourceModel                                               `tfsdk:"find_one_by"`
+	ID               types.String                                                         `tfsdk:"id" path:"instance_id,computed"`
+	InstanceID       types.String                                                         `tfsdk:"instance_id" path:"instance_id,optional"`
+	ProjectID        types.Int64                                                          `tfsdk:"project_id" path:"project_id,required"`
+	BootVolumeID     types.String                                                         `tfsdk:"boot_volume_id" json:"boot_volume_id,computed"`
+	CreatedAt        timetypes.RFC3339                                                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
+	FlavorName       types.String                                                         `tfsdk:"flavor_name" json:"flavor_name,computed"`
+	Name             types.String                                                         `tfsdk:"name" json:"name,computed"`
+	PlacementGroupID types.String                                                         `tfsdk:"placement_group_id" json:"placement_group_id,computed"`
+	RegionID         types.Int64                                                          `tfsdk:"region_id" json:"region_id,computed"`
+	SSHKeyID         types.String                                                         `tfsdk:"ssh_key_id" json:"ssh_key_id,computed"`
+	Status           types.String                                                         `tfsdk:"status" json:"status,computed"`
+	UpdatedAt        timetypes.RFC3339                                                    `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
+	DataVolumeIDs    customfield.List[types.String]                                       `tfsdk:"data_volume_ids" json:"data_volume_ids,computed"`
+	SystemTags       customfield.Map[types.String]                                        `tfsdk:"system_tags" json:"system_tags,computed"`
+	Tags             customfield.Map[types.String]                                        `tfsdk:"tags" json:"tags,computed"`
+	Interfaces       customfield.NestedObjectList[CloudInstanceInterfacesDataSourceModel] `tfsdk:"interfaces" json:"interfaces,computed"`
+	ManagedBy        customfield.NestedObject[CloudInstanceManagedByDataSourceModel]      `tfsdk:"managed_by" json:"managed_by,computed"`
+	FindOneBy        *CloudInstanceFindOneByDataSourceModel                               `tfsdk:"find_one_by"`
 }
 
-func (m *CloudInstanceDataSourceModel) toReadParams(_ context.Context) (params cloud.InstancesRegionalGetParams, diags diag.Diagnostics) {
-	params = cloud.InstancesRegionalGetParams{}
+func (m *CloudInstanceDataSourceModel) toReadParams(_ context.Context) (params cloud.InstanceGetParams, diags diag.Diagnostics) {
+	params = cloud.InstanceGetParams{}
 
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
-	}
-	if !m.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
 	}
 
 	return
 }
 
-func (m *CloudInstanceDataSourceModel) toListParams(_ context.Context) (params cloud.InstancesRegionalListParams, diags diag.Diagnostics) {
-	mFindOneByTagValue := []string{}
-	if m.FindOneBy.TagValue != nil {
-		for _, item := range *m.FindOneBy.TagValue {
-			mFindOneByTagValue = append(mFindOneByTagValue, item.ValueString())
+func (m *CloudInstanceDataSourceModel) toListParams(_ context.Context) (params cloud.InstanceListParams, diags diag.Diagnostics) {
+	mFindOneByIDs := []string{}
+	if m.FindOneBy.IDs != nil {
+		for _, item := range *m.FindOneBy.IDs {
+			mFindOneByIDs = append(mFindOneByIDs, item.ValueString())
+		}
+	}
+	mFindOneByManagedByResourceIDs := []string{}
+	if m.FindOneBy.ManagedByResourceIDs != nil {
+		for _, item := range *m.FindOneBy.ManagedByResourceIDs {
+			mFindOneByManagedByResourceIDs = append(mFindOneByManagedByResourceIDs, item.ValueString())
+		}
+	}
+	mFindOneByManagedByResourceNames := []string{}
+	if m.FindOneBy.ManagedByResourceNames != nil {
+		for _, item := range *m.FindOneBy.ManagedByResourceNames {
+			mFindOneByManagedByResourceNames = append(mFindOneByManagedByResourceNames, item.ValueString())
+		}
+	}
+	mFindOneByNetworkIDs := []string{}
+	if m.FindOneBy.NetworkIDs != nil {
+		for _, item := range *m.FindOneBy.NetworkIDs {
+			mFindOneByNetworkIDs = append(mFindOneByNetworkIDs, item.ValueString())
+		}
+	}
+	mFindOneByRegionIDs := []int64{}
+	if m.FindOneBy.RegionIDs != nil {
+		for _, item := range *m.FindOneBy.RegionIDs {
+			mFindOneByRegionIDs = append(mFindOneByRegionIDs, item.ValueInt64())
+		}
+	}
+	mFindOneBySecurityGroupIDs := []string{}
+	if m.FindOneBy.SecurityGroupIDs != nil {
+		for _, item := range *m.FindOneBy.SecurityGroupIDs {
+			mFindOneBySecurityGroupIDs = append(mFindOneBySecurityGroupIDs, item.ValueString())
+		}
+	}
+	mFindOneByStatuses := []string{}
+	if m.FindOneBy.Statuses != nil {
+		for _, item := range *m.FindOneBy.Statuses {
+			mFindOneByStatuses = append(mFindOneByStatuses, string(item.ValueString()))
+		}
+	}
+	mFindOneBySubnetIDs := []string{}
+	if m.FindOneBy.SubnetIDs != nil {
+		for _, item := range *m.FindOneBy.SubnetIDs {
+			mFindOneBySubnetIDs = append(mFindOneBySubnetIDs, item.ValueString())
 		}
 	}
 
-	params = cloud.InstancesRegionalListParams{
-		TagValue: mFindOneByTagValue,
+	params = cloud.InstanceListParams{
+		IDs:                    mFindOneByIDs,
+		ManagedByResourceIDs:   mFindOneByManagedByResourceIDs,
+		ManagedByResourceNames: mFindOneByManagedByResourceNames,
+		NetworkIDs:             mFindOneByNetworkIDs,
+		RegionIDs:              mFindOneByRegionIDs,
+		SecurityGroupIDs:       mFindOneBySecurityGroupIDs,
+		Statuses:               mFindOneByStatuses,
+		SubnetIDs:              mFindOneBySubnetIDs,
 	}
 
 	if !m.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(m.ProjectID.ValueInt64())
 	}
-	if !m.RegionID.IsNull() {
-		params.RegionID = param.NewOpt(m.RegionID.ValueInt64())
+	if m.FindOneBy.CreatedAt != nil {
+		paramsCreatedAt := cloud.InstanceListParamsCreatedAt{}
+		if !m.FindOneBy.CreatedAt.Gt.IsNull() {
+			mFindOneByCreatedAtGt, errs := m.FindOneBy.CreatedAt.Gt.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsCreatedAt.Gt = param.NewOpt(mFindOneByCreatedAtGt)
+		}
+		if !m.FindOneBy.CreatedAt.Gte.IsNull() {
+			mFindOneByCreatedAtGte, errs := m.FindOneBy.CreatedAt.Gte.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsCreatedAt.Gte = param.NewOpt(mFindOneByCreatedAtGte)
+		}
+		if !m.FindOneBy.CreatedAt.Lt.IsNull() {
+			mFindOneByCreatedAtLt, errs := m.FindOneBy.CreatedAt.Lt.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsCreatedAt.Lt = param.NewOpt(mFindOneByCreatedAtLt)
+		}
+		if !m.FindOneBy.CreatedAt.Lte.IsNull() {
+			mFindOneByCreatedAtLte, errs := m.FindOneBy.CreatedAt.Lte.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsCreatedAt.Lte = param.NewOpt(mFindOneByCreatedAtLte)
+		}
+		params.CreatedAt = paramsCreatedAt
 	}
-	if !m.FindOneBy.AvailableFloating.IsNull() {
-		params.AvailableFloating = param.NewOpt(m.FindOneBy.AvailableFloating.ValueBool())
+	if m.FindOneBy.FlavorName != nil {
+		paramsFlavorName := cloud.InstanceListParamsFlavorName{}
+		mFindOneByFlavorNameContains := []string{}
+		if m.FindOneBy.FlavorName.Contains != nil {
+			for _, item := range *m.FindOneBy.FlavorName.Contains {
+				if !item.IsNull() {
+					mFindOneByFlavorNameContains = append(mFindOneByFlavorNameContains, item.ValueString())
+				}
+			}
+		}
+		paramsFlavorName.Contains = mFindOneByFlavorNameContains
+		mFindOneByFlavorNameExact := []string{}
+		if m.FindOneBy.FlavorName.Exact != nil {
+			for _, item := range *m.FindOneBy.FlavorName.Exact {
+				if !item.IsNull() {
+					mFindOneByFlavorNameExact = append(mFindOneByFlavorNameExact, item.ValueString())
+				}
+			}
+		}
+		paramsFlavorName.Exact = mFindOneByFlavorNameExact
+		mFindOneByFlavorNamePrefix := []string{}
+		if m.FindOneBy.FlavorName.Prefix != nil {
+			for _, item := range *m.FindOneBy.FlavorName.Prefix {
+				if !item.IsNull() {
+					mFindOneByFlavorNamePrefix = append(mFindOneByFlavorNamePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsFlavorName.Prefix = mFindOneByFlavorNamePrefix
+		mFindOneByFlavorNameSuffix := []string{}
+		if m.FindOneBy.FlavorName.Suffix != nil {
+			for _, item := range *m.FindOneBy.FlavorName.Suffix {
+				if !item.IsNull() {
+					mFindOneByFlavorNameSuffix = append(mFindOneByFlavorNameSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsFlavorName.Suffix = mFindOneByFlavorNameSuffix
+		params.FlavorName = paramsFlavorName
 	}
-	if !m.FindOneBy.ChangesBefore.IsNull() {
-		mFindOneByChangesBefore, errs := m.FindOneBy.ChangesBefore.ValueRFC3339Time()
-		diags.Append(errs...)
-		params.ChangesBefore = param.NewOpt(mFindOneByChangesBefore)
+	if m.FindOneBy.IPAddress != nil {
+		paramsIPAddress := cloud.InstanceListParamsIPAddress{}
+		mFindOneByIPAddressContains := []string{}
+		if m.FindOneBy.IPAddress.Contains != nil {
+			for _, item := range *m.FindOneBy.IPAddress.Contains {
+				if !item.IsNull() {
+					mFindOneByIPAddressContains = append(mFindOneByIPAddressContains, item.ValueString())
+				}
+			}
+		}
+		paramsIPAddress.Contains = mFindOneByIPAddressContains
+		mFindOneByIPAddressExact := []string{}
+		if m.FindOneBy.IPAddress.Exact != nil {
+			for _, item := range *m.FindOneBy.IPAddress.Exact {
+				if !item.IsNull() {
+					mFindOneByIPAddressExact = append(mFindOneByIPAddressExact, item.ValueString())
+				}
+			}
+		}
+		paramsIPAddress.Exact = mFindOneByIPAddressExact
+		params.IPAddress = paramsIPAddress
 	}
-	if !m.FindOneBy.ChangesSince.IsNull() {
-		mFindOneByChangesSince, errs := m.FindOneBy.ChangesSince.ValueRFC3339Time()
-		diags.Append(errs...)
-		params.ChangesSince = param.NewOpt(mFindOneByChangesSince)
+	if !m.FindOneBy.Managed.IsNull() {
+		params.Managed = param.NewOpt(m.FindOneBy.Managed.ValueBool())
 	}
-	if !m.FindOneBy.ExcludeFlavorPrefix.IsNull() {
-		params.ExcludeFlavorPrefix = param.NewOpt(m.FindOneBy.ExcludeFlavorPrefix.ValueString())
+	if !m.FindOneBy.ManagedBy.IsNull() {
+		params.ManagedBy = cloud.InstanceListParamsManagedBy(m.FindOneBy.ManagedBy.ValueString())
 	}
-	if !m.FindOneBy.ExcludeSecgroup.IsNull() {
-		params.ExcludeSecgroup = param.NewOpt(m.FindOneBy.ExcludeSecgroup.ValueString())
-	}
-	if !m.FindOneBy.FlavorID.IsNull() {
-		params.FlavorID = param.NewOpt(m.FindOneBy.FlavorID.ValueString())
-	}
-	if !m.FindOneBy.FlavorPrefix.IsNull() {
-		params.FlavorPrefix = param.NewOpt(m.FindOneBy.FlavorPrefix.ValueString())
-	}
-	if !m.FindOneBy.IncludeAI.IsNull() {
-		params.IncludeAI = param.NewOpt(m.FindOneBy.IncludeAI.ValueBool())
-	}
-	if !m.FindOneBy.IncludeBaremetal.IsNull() {
-		params.IncludeBaremetal = param.NewOpt(m.FindOneBy.IncludeBaremetal.ValueBool())
-	}
-	if !m.FindOneBy.IncludeK8S.IsNull() {
-		params.IncludeK8S = param.NewOpt(m.FindOneBy.IncludeK8S.ValueBool())
-	}
-	if !m.FindOneBy.IP.IsNull() {
-		params.IP = param.NewOpt(m.FindOneBy.IP.ValueString())
-	}
-	if !m.FindOneBy.Name.IsNull() {
-		params.Name = param.NewOpt(m.FindOneBy.Name.ValueString())
-	}
-	if !m.FindOneBy.OnlyIsolated.IsNull() {
-		params.OnlyIsolated = param.NewOpt(m.FindOneBy.OnlyIsolated.ValueBool())
-	}
-	if !m.FindOneBy.OnlyWithFixedExternalIP.IsNull() {
-		params.OnlyWithFixedExternalIP = param.NewOpt(m.FindOneBy.OnlyWithFixedExternalIP.ValueBool())
+	if m.FindOneBy.Name != nil {
+		paramsName := cloud.InstanceListParamsName{}
+		mFindOneByNameContains := []string{}
+		if m.FindOneBy.Name.Contains != nil {
+			for _, item := range *m.FindOneBy.Name.Contains {
+				if !item.IsNull() {
+					mFindOneByNameContains = append(mFindOneByNameContains, item.ValueString())
+				}
+			}
+		}
+		paramsName.Contains = mFindOneByNameContains
+		mFindOneByNameExact := []string{}
+		if m.FindOneBy.Name.Exact != nil {
+			for _, item := range *m.FindOneBy.Name.Exact {
+				if !item.IsNull() {
+					mFindOneByNameExact = append(mFindOneByNameExact, item.ValueString())
+				}
+			}
+		}
+		paramsName.Exact = mFindOneByNameExact
+		mFindOneByNamePrefix := []string{}
+		if m.FindOneBy.Name.Prefix != nil {
+			for _, item := range *m.FindOneBy.Name.Prefix {
+				if !item.IsNull() {
+					mFindOneByNamePrefix = append(mFindOneByNamePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Prefix = mFindOneByNamePrefix
+		mFindOneByNameSuffix := []string{}
+		if m.FindOneBy.Name.Suffix != nil {
+			for _, item := range *m.FindOneBy.Name.Suffix {
+				if !item.IsNull() {
+					mFindOneByNameSuffix = append(mFindOneByNameSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsName.Suffix = mFindOneByNameSuffix
+		params.Name = paramsName
 	}
 	if !m.FindOneBy.OrderBy.IsNull() {
-		params.OrderBy = cloud.InstancesRegionalListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
+		params.OrderBy = cloud.InstanceListParamsOrderBy(m.FindOneBy.OrderBy.ValueString())
 	}
-	if !m.FindOneBy.ProfileName.IsNull() {
-		params.ProfileName = param.NewOpt(m.FindOneBy.ProfileName.ValueString())
+	if m.FindOneBy.TagKey != nil {
+		paramsTagKey := cloud.InstanceListParamsTagKey{}
+		mFindOneByTagKeyContains := []string{}
+		if m.FindOneBy.TagKey.Contains != nil {
+			for _, item := range *m.FindOneBy.TagKey.Contains {
+				if !item.IsNull() {
+					mFindOneByTagKeyContains = append(mFindOneByTagKeyContains, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Contains = mFindOneByTagKeyContains
+		mFindOneByTagKeyExact := []string{}
+		if m.FindOneBy.TagKey.Exact != nil {
+			for _, item := range *m.FindOneBy.TagKey.Exact {
+				if !item.IsNull() {
+					mFindOneByTagKeyExact = append(mFindOneByTagKeyExact, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Exact = mFindOneByTagKeyExact
+		mFindOneByTagKeyPrefix := []string{}
+		if m.FindOneBy.TagKey.Prefix != nil {
+			for _, item := range *m.FindOneBy.TagKey.Prefix {
+				if !item.IsNull() {
+					mFindOneByTagKeyPrefix = append(mFindOneByTagKeyPrefix, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Prefix = mFindOneByTagKeyPrefix
+		mFindOneByTagKeySuffix := []string{}
+		if m.FindOneBy.TagKey.Suffix != nil {
+			for _, item := range *m.FindOneBy.TagKey.Suffix {
+				if !item.IsNull() {
+					mFindOneByTagKeySuffix = append(mFindOneByTagKeySuffix, item.ValueString())
+				}
+			}
+		}
+		paramsTagKey.Suffix = mFindOneByTagKeySuffix
+		params.TagKey = paramsTagKey
 	}
-	if !m.FindOneBy.ProtectionStatus.IsNull() {
-		params.ProtectionStatus = cloud.InstancesRegionalListParamsProtectionStatus(m.FindOneBy.ProtectionStatus.ValueString())
+	if m.FindOneBy.TagValue != nil {
+		paramsTagValue := cloud.InstanceListParamsTagValue{}
+		mFindOneByTagValueContains := []string{}
+		if m.FindOneBy.TagValue.Contains != nil {
+			for _, item := range *m.FindOneBy.TagValue.Contains {
+				if !item.IsNull() {
+					mFindOneByTagValueContains = append(mFindOneByTagValueContains, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Contains = mFindOneByTagValueContains
+		mFindOneByTagValueExact := []string{}
+		if m.FindOneBy.TagValue.Exact != nil {
+			for _, item := range *m.FindOneBy.TagValue.Exact {
+				if !item.IsNull() {
+					mFindOneByTagValueExact = append(mFindOneByTagValueExact, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Exact = mFindOneByTagValueExact
+		mFindOneByTagValuePrefix := []string{}
+		if m.FindOneBy.TagValue.Prefix != nil {
+			for _, item := range *m.FindOneBy.TagValue.Prefix {
+				if !item.IsNull() {
+					mFindOneByTagValuePrefix = append(mFindOneByTagValuePrefix, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Prefix = mFindOneByTagValuePrefix
+		mFindOneByTagValueSuffix := []string{}
+		if m.FindOneBy.TagValue.Suffix != nil {
+			for _, item := range *m.FindOneBy.TagValue.Suffix {
+				if !item.IsNull() {
+					mFindOneByTagValueSuffix = append(mFindOneByTagValueSuffix, item.ValueString())
+				}
+			}
+		}
+		paramsTagValue.Suffix = mFindOneByTagValueSuffix
+		params.TagValue = paramsTagValue
 	}
-	if !m.FindOneBy.Status.IsNull() {
-		params.Status = cloud.InstancesRegionalListParamsStatus(m.FindOneBy.Status.ValueString())
+	if m.FindOneBy.Tags != nil {
+		mFindOneByTags := map[string][]string{}
+		for key, value := range *m.FindOneBy.Tags {
+			paramsValue := []string{}
+			if value != nil {
+				for _, item := range *value {
+					if !item.IsNull() {
+						paramsValue = append(paramsValue, item.ValueString())
+					}
+				}
+			}
+			mFindOneByTags[key] = paramsValue
+		}
+		params.Tags = mFindOneByTags
 	}
-	if !m.FindOneBy.TagKeyValue.IsNull() {
-		params.TagKeyValue = param.NewOpt(m.FindOneBy.TagKeyValue.ValueString())
-	}
-	if !m.FindOneBy.TypeDDOSProfile.IsNull() {
-		params.TypeDDOSProfile = cloud.InstancesRegionalListParamsTypeDDOSProfile(m.FindOneBy.TypeDDOSProfile.ValueString())
-	}
-	if !m.FindOneBy.Uuid.IsNull() {
-		params.Uuid = param.NewOpt(m.FindOneBy.Uuid.ValueString())
-	}
-	if !m.FindOneBy.WithDDOS.IsNull() {
-		params.WithDDOS = param.NewOpt(m.FindOneBy.WithDDOS.ValueBool())
-	}
-	if !m.FindOneBy.WithInterfacesName.IsNull() {
-		params.WithInterfacesName = param.NewOpt(m.FindOneBy.WithInterfacesName.ValueBool())
+	if m.FindOneBy.UpdatedAt != nil {
+		paramsUpdatedAt := cloud.InstanceListParamsUpdatedAt{}
+		if !m.FindOneBy.UpdatedAt.Gt.IsNull() {
+			mFindOneByUpdatedAtGt, errs := m.FindOneBy.UpdatedAt.Gt.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsUpdatedAt.Gt = param.NewOpt(mFindOneByUpdatedAtGt)
+		}
+		if !m.FindOneBy.UpdatedAt.Gte.IsNull() {
+			mFindOneByUpdatedAtGte, errs := m.FindOneBy.UpdatedAt.Gte.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsUpdatedAt.Gte = param.NewOpt(mFindOneByUpdatedAtGte)
+		}
+		if !m.FindOneBy.UpdatedAt.Lt.IsNull() {
+			mFindOneByUpdatedAtLt, errs := m.FindOneBy.UpdatedAt.Lt.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsUpdatedAt.Lt = param.NewOpt(mFindOneByUpdatedAtLt)
+		}
+		if !m.FindOneBy.UpdatedAt.Lte.IsNull() {
+			mFindOneByUpdatedAtLte, errs := m.FindOneBy.UpdatedAt.Lte.ValueRFC3339Time()
+			diags.Append(errs...)
+			paramsUpdatedAt.Lte = param.NewOpt(mFindOneByUpdatedAtLte)
+		}
+		params.UpdatedAt = paramsUpdatedAt
 	}
 
 	return
 }
 
-type CloudInstanceAddressesDataSourceModel struct {
-	Addr          types.String `tfsdk:"addr" json:"addr,required"`
-	Type          types.String `tfsdk:"type" json:"type,required"`
-	InterfaceName types.String `tfsdk:"interface_name" json:"interface_name,optional"`
-	SubnetID      types.String `tfsdk:"subnet_id" json:"subnet_id,optional"`
-	SubnetName    types.String `tfsdk:"subnet_name" json:"subnet_name,optional"`
+type CloudInstanceInterfacesDataSourceModel struct {
+	IPAssignments customfield.NestedObjectList[CloudInstanceInterfacesIPAssignmentsDataSourceModel] `tfsdk:"ip_assignments" json:"ip_assignments,computed"`
+	MacAddress    types.String                                                                      `tfsdk:"mac_address" json:"mac_address,computed"`
+	NetworkID     types.String                                                                      `tfsdk:"network_id" json:"network_id,computed"`
+	PortID        types.String                                                                      `tfsdk:"port_id" json:"port_id,computed"`
 }
 
-type CloudInstanceBlackholePortsDataSourceModel struct {
-	AlarmEnd      timetypes.RFC3339 `tfsdk:"alarm_end" json:"AlarmEnd,computed" format:"date-time"`
-	AlarmStart    timetypes.RFC3339 `tfsdk:"alarm_start" json:"AlarmStart,computed" format:"date-time"`
-	AlarmState    types.String      `tfsdk:"alarm_state" json:"AlarmState,computed"`
-	AlertDuration types.String      `tfsdk:"alert_duration" json:"AlertDuration,computed"`
-	DestinationIP types.String      `tfsdk:"destination_ip" json:"DestinationIP,computed"`
-	ID            types.Int64       `tfsdk:"id" json:"ID,computed"`
+type CloudInstanceInterfacesIPAssignmentsDataSourceModel struct {
+	FloatingIP customfield.NestedObject[CloudInstanceInterfacesIPAssignmentsFloatingIPDataSourceModel] `tfsdk:"floating_ip" json:"floating_ip,computed"`
+	IPAddress  types.String                                                                            `tfsdk:"ip_address" json:"ip_address,computed"`
+	SubnetID   types.String                                                                            `tfsdk:"subnet_id" json:"subnet_id,computed"`
 }
 
-type CloudInstanceDDOSProfileDataSourceModel struct {
-	ID                         types.Int64                                                                      `tfsdk:"id" json:"id,computed"`
-	Fields                     customfield.NestedObjectList[CloudInstanceDDOSProfileFieldsDataSourceModel]      `tfsdk:"fields" json:"fields,computed"`
-	Options                    customfield.NestedObject[CloudInstanceDDOSProfileOptionsDataSourceModel]         `tfsdk:"options" json:"options,computed"`
-	ProfileTemplate            customfield.NestedObject[CloudInstanceDDOSProfileProfileTemplateDataSourceModel] `tfsdk:"profile_template" json:"profile_template,computed"`
-	ProfileTemplateDescription types.String                                                                     `tfsdk:"profile_template_description" json:"profile_template_description,computed"`
-	Protocols                  customfield.NestedObjectList[CloudInstanceDDOSProfileProtocolsDataSourceModel]   `tfsdk:"protocols" json:"protocols,computed"`
-	Site                       types.String                                                                     `tfsdk:"site" json:"site,computed"`
-	Status                     customfield.NestedObject[CloudInstanceDDOSProfileStatusDataSourceModel]          `tfsdk:"status" json:"status,computed"`
-}
-
-type CloudInstanceDDOSProfileFieldsDataSourceModel struct {
-	ID               types.Int64          `tfsdk:"id" json:"id,computed"`
-	BaseField        types.Int64          `tfsdk:"base_field" json:"base_field,computed"`
-	Default          types.String         `tfsdk:"default" json:"default,computed"`
-	Description      types.String         `tfsdk:"description" json:"description,computed"`
-	FieldType        types.String         `tfsdk:"field_type" json:"field_type,computed"`
-	FieldValue       jsontypes.Normalized `tfsdk:"field_value" json:"field_value,computed"`
-	Name             types.String         `tfsdk:"name" json:"name,computed"`
-	Required         types.Bool           `tfsdk:"required" json:"required,computed"`
-	ValidationSchema jsontypes.Normalized `tfsdk:"validation_schema" json:"validation_schema,computed"`
-}
-
-type CloudInstanceDDOSProfileOptionsDataSourceModel struct {
-	Active types.Bool `tfsdk:"active" json:"active,computed"`
-	Bgp    types.Bool `tfsdk:"bgp" json:"bgp,computed"`
-}
-
-type CloudInstanceDDOSProfileProfileTemplateDataSourceModel struct {
-	ID          types.Int64                                                                                `tfsdk:"id" json:"id,computed"`
-	Description types.String                                                                               `tfsdk:"description" json:"description,computed"`
-	Fields      customfield.NestedObjectList[CloudInstanceDDOSProfileProfileTemplateFieldsDataSourceModel] `tfsdk:"fields" json:"fields,computed"`
-	Name        types.String                                                                               `tfsdk:"name" json:"name,computed"`
-}
-
-type CloudInstanceDDOSProfileProfileTemplateFieldsDataSourceModel struct {
-	ID               types.Int64          `tfsdk:"id" json:"id,computed"`
-	Default          types.String         `tfsdk:"default" json:"default,computed"`
-	Description      types.String         `tfsdk:"description" json:"description,computed"`
-	FieldType        types.String         `tfsdk:"field_type" json:"field_type,computed"`
-	Name             types.String         `tfsdk:"name" json:"name,computed"`
-	Required         types.Bool           `tfsdk:"required" json:"required,computed"`
-	ValidationSchema jsontypes.Normalized `tfsdk:"validation_schema" json:"validation_schema,computed"`
-}
-
-type CloudInstanceDDOSProfileProtocolsDataSourceModel struct {
-	Port      types.String                   `tfsdk:"port" json:"port,computed"`
-	Protocols customfield.List[types.String] `tfsdk:"protocols" json:"protocols,computed"`
-}
-
-type CloudInstanceDDOSProfileStatusDataSourceModel struct {
-	ErrorDescription types.String `tfsdk:"error_description" json:"error_description,computed"`
-	Status           types.String `tfsdk:"status" json:"status,computed"`
-}
-
-type CloudInstanceFixedIPAssignmentsDataSourceModel struct {
-	External  types.Bool   `tfsdk:"external" json:"external,computed"`
+type CloudInstanceInterfacesIPAssignmentsFloatingIPDataSourceModel struct {
+	ID        types.String `tfsdk:"id" json:"id,computed"`
 	IPAddress types.String `tfsdk:"ip_address" json:"ip_address,computed"`
-	SubnetID  types.String `tfsdk:"subnet_id" json:"subnet_id,computed"`
 }
 
-type CloudInstanceFlavorDataSourceModel struct {
-	Architecture        types.String                                                                    `tfsdk:"architecture" json:"architecture,computed"`
-	FlavorID            types.String                                                                    `tfsdk:"flavor_id" json:"flavor_id,computed"`
-	FlavorName          types.String                                                                    `tfsdk:"flavor_name" json:"flavor_name,computed"`
-	HardwareDescription customfield.NestedObject[CloudInstanceFlavorHardwareDescriptionDataSourceModel] `tfsdk:"hardware_description" json:"hardware_description,computed"`
-	OsType              types.String                                                                    `tfsdk:"os_type" json:"os_type,computed"`
-	Ram                 types.Int64                                                                     `tfsdk:"ram" json:"ram,computed"`
-	Vcpus               types.Int64                                                                     `tfsdk:"vcpus" json:"vcpus,computed"`
-	ResourceClass       types.String                                                                    `tfsdk:"resource_class" json:"resource_class,computed"`
-}
-
-type CloudInstanceFlavorHardwareDescriptionDataSourceModel struct {
-	Ram     types.String `tfsdk:"ram" json:"ram,computed"`
-	Vcpus   types.String `tfsdk:"vcpus" json:"vcpus,computed"`
-	CPU     types.String `tfsdk:"cpu" json:"cpu,computed"`
-	Disk    types.String `tfsdk:"disk" json:"disk,computed"`
-	License types.String `tfsdk:"license" json:"license,computed"`
-	Network types.String `tfsdk:"network" json:"network,computed"`
-	GPU     types.String `tfsdk:"gpu" json:"gpu,computed"`
-}
-
-type CloudInstanceInstanceIsolationDataSourceModel struct {
-	Reason types.String `tfsdk:"reason" json:"reason,computed"`
-}
-
-type CloudInstanceSecurityGroupsDataSourceModel struct {
-	Name types.String `tfsdk:"name" json:"name,computed"`
-}
-
-type CloudInstanceTagsDataSourceModel struct {
-	Key      types.String `tfsdk:"key" json:"key,computed"`
-	ReadOnly types.Bool   `tfsdk:"read_only" json:"read_only,computed"`
-	Value    types.String `tfsdk:"value" json:"value,computed"`
-}
-
-type CloudInstanceVolumesDataSourceModel struct {
-	ID                  types.String `tfsdk:"id" json:"id,computed"`
-	DeleteOnTermination types.Bool   `tfsdk:"delete_on_termination" json:"delete_on_termination,computed"`
+type CloudInstanceManagedByDataSourceModel struct {
+	ResourceID   types.String `tfsdk:"resource_id" json:"resource_id,computed"`
+	ResourceName types.String `tfsdk:"resource_name" json:"resource_name,computed"`
+	Type         types.String `tfsdk:"type" json:"type,computed"`
 }
 
 type CloudInstanceFindOneByDataSourceModel struct {
-	AvailableFloating       types.Bool        `tfsdk:"available_floating" query:"available_floating,optional"`
-	ChangesBefore           timetypes.RFC3339 `tfsdk:"changes_before" query:"changes-before,optional" format:"date-time"`
-	ChangesSince            timetypes.RFC3339 `tfsdk:"changes_since" query:"changes-since,optional" format:"date-time"`
-	ExcludeFlavorPrefix     types.String      `tfsdk:"exclude_flavor_prefix" query:"exclude_flavor_prefix,optional"`
-	ExcludeSecgroup         types.String      `tfsdk:"exclude_secgroup" query:"exclude_secgroup,optional"`
-	FlavorID                types.String      `tfsdk:"flavor_id" query:"flavor_id,optional"`
-	FlavorPrefix            types.String      `tfsdk:"flavor_prefix" query:"flavor_prefix,optional"`
-	IncludeAI               types.Bool        `tfsdk:"include_ai" query:"include_ai,computed_optional"`
-	IncludeBaremetal        types.Bool        `tfsdk:"include_baremetal" query:"include_baremetal,computed_optional"`
-	IncludeK8S              types.Bool        `tfsdk:"include_k8s" query:"include_k8s,computed_optional"`
-	IP                      types.String      `tfsdk:"ip" query:"ip,optional"`
-	Name                    types.String      `tfsdk:"name" query:"name,optional"`
-	OnlyIsolated            types.Bool        `tfsdk:"only_isolated" query:"only_isolated,computed_optional"`
-	OnlyWithFixedExternalIP types.Bool        `tfsdk:"only_with_fixed_external_ip" query:"only_with_fixed_external_ip,optional"`
-	OrderBy                 types.String      `tfsdk:"order_by" query:"order_by,computed_optional"`
-	ProfileName             types.String      `tfsdk:"profile_name" query:"profile_name,optional"`
-	ProtectionStatus        types.String      `tfsdk:"protection_status" query:"protection_status,optional"`
-	Status                  types.String      `tfsdk:"status" query:"status,optional"`
-	TagKeyValue             types.String      `tfsdk:"tag_key_value" query:"tag_key_value,optional"`
-	TagValue                *[]types.String   `tfsdk:"tag_value" query:"tag_value,optional"`
-	TypeDDOSProfile         types.String      `tfsdk:"type_ddos_profile" query:"type_ddos_profile,optional"`
-	Uuid                    types.String      `tfsdk:"uuid" query:"uuid,optional"`
-	WithDDOS                types.Bool        `tfsdk:"with_ddos" query:"with_ddos,computed_optional"`
-	WithInterfacesName      types.Bool        `tfsdk:"with_interfaces_name" query:"with_interfaces_name,computed_optional"`
+	CreatedAt              *CloudInstancesCreatedAtDataSourceModel  `tfsdk:"created_at" query:"created_at,optional"`
+	FlavorName             *CloudInstancesFlavorNameDataSourceModel `tfsdk:"flavor_name" query:"flavor_name,optional"`
+	IDs                    *[]types.String                          `tfsdk:"ids" query:"ids,optional"`
+	IPAddress              *CloudInstancesIPAddressDataSourceModel  `tfsdk:"ip_address" query:"ip_address,optional"`
+	Managed                types.Bool                               `tfsdk:"managed" query:"managed,optional"`
+	ManagedBy              types.String                             `tfsdk:"managed_by" query:"managed_by,optional"`
+	ManagedByResourceIDs   *[]types.String                          `tfsdk:"managed_by_resource_ids" query:"managed_by_resource_ids,optional"`
+	ManagedByResourceNames *[]types.String                          `tfsdk:"managed_by_resource_names" query:"managed_by_resource_names,optional"`
+	Name                   *CloudInstancesNameDataSourceModel       `tfsdk:"name" query:"name,optional"`
+	NetworkIDs             *[]types.String                          `tfsdk:"network_ids" query:"network_ids,optional"`
+	OrderBy                types.String                             `tfsdk:"order_by" query:"order_by,computed_optional"`
+	RegionIDs              *[]types.Int64                           `tfsdk:"region_ids" query:"region_ids,optional"`
+	SecurityGroupIDs       *[]types.String                          `tfsdk:"security_group_ids" query:"security_group_ids,optional"`
+	Statuses               *[]types.String                          `tfsdk:"statuses" query:"statuses,optional"`
+	SubnetIDs              *[]types.String                          `tfsdk:"subnet_ids" query:"subnet_ids,optional"`
+	TagKey                 *CloudInstancesTagKeyDataSourceModel     `tfsdk:"tag_key" query:"tag_key,optional"`
+	TagValue               *CloudInstancesTagValueDataSourceModel   `tfsdk:"tag_value" query:"tag_value,optional"`
+	Tags                   *map[string]*[]types.String              `tfsdk:"tags" query:"tags,optional"`
+	UpdatedAt              *CloudInstancesUpdatedAtDataSourceModel  `tfsdk:"updated_at" query:"updated_at,optional"`
 }

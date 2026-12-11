@@ -93,7 +93,7 @@ func TestAccCloudPlacementGroup_import(t *testing.T) {
 }
 
 // TestAccCloudPlacementGroup_membersFromInstances covers the only membership
-// path: instances join the group through servergroup_id, and the group reports
+// path: instances join the group through placement_group_id, and the group reports
 // them in its read-only member_ids attribute. The instances reference the group
 // ID, so destroy removes them before the group; CheckDestroy confirms nothing
 // leaks.
@@ -107,7 +107,7 @@ func TestAccCloudPlacementGroup_membersFromInstances(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupMembersDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupMembersDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: config,
@@ -131,7 +131,7 @@ func TestAccCloudPlacementGroup_membersFromInstances(t *testing.T) {
 	})
 }
 
-// TestAccCloudPlacementGroup_moveMember changes an instance's servergroup_id
+// TestAccCloudPlacementGroup_moveMember changes an instance's placement_group_id
 // from one group to another and then removes it. Each change must update the
 // instance in place, and the groups must report the new membership on refresh.
 // A move to a group that does not exist must fail before the instance leaves
@@ -156,14 +156,14 @@ func TestAccCloudPlacementGroup_moveMember(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupMembersDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupMembersDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: inGroup("gcore_cloud_placement_group.a.id"),
 			},
 			{
 				Config:      inGroup(`"11111111-1111-4111-8111-111111111111"`),
-				ExpectError: regexp.MustCompile(`placement group not found`),
+				ExpectError: regexp.MustCompile(`placement group\s+'[0-9a-f-]+'\s+does\s+not\s+exist`),
 			},
 			{
 				// the failed move left the instance in a
@@ -202,7 +202,7 @@ func TestAccCloudPlacementGroup_moveMember(t *testing.T) {
 }
 
 // TestAccCloudPlacementGroup_moveAfterOutOfBandChange moves an instance from a
-// to c outside Terraform, then sets servergroup_id to b. state still names a,
+// to c outside Terraform, then sets placement_group_id to b. state still names a,
 // so the move must leave the group the API reports.
 func TestAccCloudPlacementGroup_moveAfterOutOfBandChange(t *testing.T) {
 	rName := acctest.RandomName()
@@ -216,7 +216,7 @@ func TestAccCloudPlacementGroup_moveAfterOutOfBandChange(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupMembersDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupMembersDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: inGroup("gcore_cloud_placement_group.a.id"),
@@ -246,7 +246,7 @@ func TestAccCloudPlacementGroup_moveAfterOutOfBandChange(t *testing.T) {
 }
 
 // TestAccCloudPlacementGroup_replaceWithMember changes the policy of a group
-// with a member, which replaces the group. The instance takes servergroup_id
+// with a member, which replaces the group. The instance takes placement_group_id
 // from the group's id, so it must move to the new group in place.
 func TestAccCloudPlacementGroup_replaceWithMember(t *testing.T) {
 	rName := acctest.RandomName()
@@ -260,7 +260,7 @@ func TestAccCloudPlacementGroup_replaceWithMember(t *testing.T) {
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckCloudPlacementGroupMembersDestroy,
+		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudPlacementGroupMembersDestroy),
 		Steps: []resource.TestStep{
 			{
 				Config: withPolicy("soft-anti-affinity"),
@@ -378,17 +378,16 @@ func testAccCheckCloudPlacementGroupMembersDestroy(s *terraform.State) error {
 		if err != nil {
 			return fmt.Errorf("error parsing project_id: %w", err)
 		}
-		regionID, err := strconv.ParseInt(rs.Primary.Attributes["region_id"], 10, 64)
-		if err != nil {
-			return fmt.Errorf("error parsing region_id: %w", err)
-		}
 
 		if rs.Type == "gcore_cloud_instance" {
-			_, err = client.Cloud.InstancesRegional.Get(context.Background(), rs.Primary.ID, cloud.InstancesRegionalGetParams{
+			_, err = client.Cloud.Instances.Get(context.Background(), rs.Primary.ID, cloud.InstanceGetParams{
 				ProjectID: param.NewOpt(projectID),
-				RegionID:  param.NewOpt(regionID),
 			})
 		} else {
+			regionID, parseErr := strconv.ParseInt(rs.Primary.Attributes["region_id"], 10, 64)
+			if parseErr != nil {
+				return fmt.Errorf("error parsing region_id: %w", parseErr)
+			}
 			_, err = client.Cloud.Volumes.Get(context.Background(), rs.Primary.ID, cloud.VolumeGetParams{
 				ProjectID: param.NewOpt(projectID),
 				RegionID:  param.NewOpt(regionID),
@@ -406,7 +405,7 @@ func testAccCheckCloudPlacementGroupMembersDestroy(s *terraform.State) error {
 }
 
 // testAccCloudPlacementGroupConfigWithMembers declares a group and two
-// instances that join it through servergroup_id. soft-anti-affinity keeps the
+// instances that join it through placement_group_id. soft-anti-affinity keeps the
 // test independent of how many hosts the region has free.
 func testAccCloudPlacementGroupConfigWithMembers(name, imageID string) string {
 	return fmt.Sprintf(`
@@ -429,33 +428,31 @@ resource "gcore_cloud_volume" "boot" {
   image_id   = %[4]q
 }
 
+resource "gcore_cloud_port" "test" {
+  count = 2
+
+  project_id = %[1]s
+  region_id  = %[2]s
+  tags       = { %[5]s }
+}
+
 resource "gcore_cloud_instance" "test" {
   count = 2
 
-  project_id     = %[1]s
-  region_id      = %[2]s
-  name           = "%[3]s-${count.index}"
-  flavor         = "g1-standard-1-2"
-  servergroup_id = gcore_cloud_placement_group.test.id
-
-  volumes = [
-    {
-      volume_id = gcore_cloud_volume.boot[count.index].id
-    }
-  ]
-
-  interfaces = [
-    {
-      type = "external"
-    }
-  ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, imageID)
+  project_id         = %[1]s
+  region_id          = %[2]s
+  name               = "%[3]s-${count.index}"
+  flavor_name        = "g1-standard-1-2"
+  boot_volume_id     = gcore_cloud_volume.boot[count.index].id
+  interfaces         = [{ port_id = gcore_cloud_port.test[count.index].id }]
+  placement_group_id = gcore_cloud_placement_group.test.id
+}`, acctest.ProjectID(), acctest.RegionID(), name, imageID, acctest.OwnershipTagHCL())
 }
 
 // testAccCloudPlacementGroupConfigMove declares groups a, b and c and one
-// instance whose servergroup_id is the given expression. policyA lets a test
+// instance whose placement_group_id is the given expression. policyA lets a test
 // replace group a
-func testAccCloudPlacementGroupConfigMove(name, imageID, policyA, servergroupID string) string {
+func testAccCloudPlacementGroupConfigMove(name, imageID, policyA, placementGroupID string) string {
 	return fmt.Sprintf(`
 resource "gcore_cloud_placement_group" "a" {
   project_id = %[1]s
@@ -488,25 +485,21 @@ resource "gcore_cloud_volume" "boot" {
   image_id   = %[4]q
 }
 
+resource "gcore_cloud_port" "test" {
+  project_id = %[1]s
+  region_id  = %[2]s
+  tags       = { %[7]s }
+}
+
 resource "gcore_cloud_instance" "test" {
-  project_id     = %[1]s
-  region_id      = %[2]s
-  name           = %[3]q
-  flavor         = "g1-standard-1-2"
-  servergroup_id = %[6]s
-
-  volumes = [
-    {
-      volume_id = gcore_cloud_volume.boot.id
-    }
-  ]
-
-  interfaces = [
-    {
-      type = "external"
-    }
-  ]
-}`, acctest.ProjectID(), acctest.RegionID(), name, imageID, policyA, servergroupID)
+  project_id         = %[1]s
+  region_id          = %[2]s
+  name               = %[3]q
+  flavor_name        = "g1-standard-1-2"
+  boot_volume_id     = gcore_cloud_volume.boot.id
+  interfaces         = [{ port_id = gcore_cloud_port.test.id }]
+  placement_group_id = %[6]s
+}`, acctest.ProjectID(), acctest.RegionID(), name, imageID, policyA, placementGroupID, acctest.OwnershipTagHCL())
 }
 
 // testAccMoveInstanceOutOfBand moves the test instance from group from to
