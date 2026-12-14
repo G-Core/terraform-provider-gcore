@@ -20,6 +20,8 @@ CDN and WAAP objects belong to the account, so their import IDs have no project 
 
 **The CDN and WAAP rows need a release later than `2.0.0-rc.3`.** That release shows diffs and errors on these
 types that later releases fix. Their status says "after rc.3" for this reason.
+The bare metal row needs a release later than `2.0.0-rc.3` too: in `rc.3` the bare metal server still uses the
+region API.
 "Rehearsed from 0.34.0, after rc.3" means the rehearsal ran on a build of the provider's main branch that is later
 than `2.0.0-rc.3`. It covered origin groups with host sources, CDN resources and rules with the options listed in
 [CDN options](#cdn-options), WAAP domains, policies, and advanced rules with the `allow` action.
@@ -47,6 +49,7 @@ accordingly: v0-era roots often say `>= 0.13.0`.
 | `gcore_reservedfixedip` | `gcore_cloud_port` | `p/<port_id>` (no region) | Rehearsed from `2.0.0-rc.3` state; same port ID as v0 |
 | `gcore_floatingip` | `gcore_cloud_floating_ip` | `p/r/<floating_ip_id>` | Rehearsed, with a workaround |
 | `gcore_instancev2` | `gcore_cloud_instance` plus `gcore_cloud_port` | instance `p/<instance_id>` (no region), port `p/<port_id>` | Source-read; global API live-tested from v2 state, not rehearsed from v0 |
+| `gcore_baremetal` | `gcore_cloud_baremetal_server` plus one `gcore_cloud_port` per interface | server `p/<server_id>`, port `p/<port_id>` (no region) | Rehearsed from 0.37.3, after rc.3 |
 | `gcore_volume` | `gcore_cloud_volume` | `p/r/<volume_id>` | Rehearsed on rc.2 |
 | `gcore_securitygroup` | `gcore_cloud_security_group` plus `gcore_cloud_security_group_rule` | group `p/r/<id>`, rule `p/r/<group_id>/<rule_id>` | Source-read |
 | `gcore_keypair` | `gcore_cloud_ssh_key` | `p/<ssh_key_id>` (no region) | Rehearsed from 0.8.3 and 0.34.0 |
@@ -228,6 +231,44 @@ The instance has no import adoption.
 
 **v0 import workarounds.** VMs created outside Terraform and imported into v0 often needed `keypair_name = ""` or
 `name_template = ""`. In v2, omit `ssh_key_id`; there is no `name_template`.
+
+### Bare metal server
+
+Rehearsed from `0.37.3` with a public interface and a private subnet interface, together with the SSH key,
+network and subnet of the server. The plan showed imports only, and the next plan was empty.
+
+v2 has no interface blocks. Every interface of the server is a port, so import each one as `gcore_cloud_port`
+and list them in `interfaces`. Read the port IDs from `data "gcore_cloud_baremetal_server"` (`interfaces[].port_id`)
+or from `GET /cloud/v1/projects/<p>/baremetal/servers/<server_id>`. Both return the ports in API order.
+In the rehearsed layout, one trunk, the first port is the trunk parent and the other ports are its subports.
+Other layouts differ: a DPU or SmartNIC server has no trunk (`trunk` and `port_group` are `null`). Check
+`interfaces[].trunk` and `interfaces[].port_group` in the data source before you write the configuration.
+
+| v0 `gcore_baremetal` | v2 `gcore_cloud_baremetal_server` |
+| --- | --- |
+| `flavor_id` | `flavor_name` |
+| `image_id` | Same. Required in v2 |
+| `keypair_name` | `ssh_key_id`, the ID of a `gcore_cloud_ssh_key`. Import reads the key ID, so it matches without adoption |
+| `metadata_map` | `tags`. The API's system tags (`image_*` and others) are filtered out, so a user map imports clean |
+| `interface { type = "external" }`, `interface { type = "subnet" or "any_subnet", network_id, subnet_id }` | `interfaces = [{ port_id = gcore_cloud_port.<name>.id }]`, one entry per port. The `gcore_cloud_port` needs only `project_id` and `region_id` to import clean |
+| `interface { type = "reserved_fixed_ip", port_id }` | Import the reserved fixed IP as `gcore_cloud_port` (see [Reserved fixed IP](#reserved-fixed-ip)) and use it in `interfaces`. Source-read |
+| `interface { fip_source, existing_fip_id }` | Not on the server. Set `port_id` on a `gcore_cloud_floating_ip` (see [Floating IP](#floating-ip)). Source-read |
+| `interface { order, is_parent }` | Not supported. The order of `interfaces` decides (see below) |
+| `apptemplate_id` | Not supported. Set `image_id` to the server's current image, read from the data source or the GET above. A different image rebuilds the server and erases its disk. Source-read |
+| `name_template`, `name_templates`, `username`, `app_config` | Not supported. Remove them |
+| `password` | Leave `password_wo` and `password_wo_version` unset. A new `password_wo_version` rebuilds the server |
+| `user_data` | Same, but never read back. After the import, a configured `user_data` plans a rebuild: add `lifecycle { ignore_changes = [user_data] }` |
+| `project_name`, `region_name` | Not supported. Use `project_id` and `region_id` |
+| `project_id`, `region_id` | Same, but required. v2 does not take them from the provider `cloud_project_id` and `cloud_region_id` |
+
+**Rebuilds erase the disk.** A change of `name`, `tags` or `interfaces` updates the server in place. A change of
+`image_id`, `ssh_key_id`, `user_data` or `password_wo_version` rebuilds the server in place, which writes the image
+to the local disk again. Removing `ssh_key_id` or `user_data`, or changing `project_id`, `region_id` or
+`flavor_name`, replaces the server. During adoption, accept no plan that rebuilds or replaces the server.
+
+**Interface order.** Write `interfaces` in API order (with a trunk, the parent comes first). With the entries swapped, the plan
+updates `interfaces` in place, swapping `port_id` between the entries. Fix the order in the configuration instead
+of applying that plan.
 
 ### Volume
 

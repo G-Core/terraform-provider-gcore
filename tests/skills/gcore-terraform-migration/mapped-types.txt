@@ -9,6 +9,7 @@ gcore_cdn_client_config
 gcore_cdn_origin_group
 gcore_cdn_resource
 gcore_cdn_resource_rule
+gcore_cloud_baremetal_server
 gcore_cloud_floating_ip
 gcore_cloud_instance
 gcore_cloud_k8s_cluster
