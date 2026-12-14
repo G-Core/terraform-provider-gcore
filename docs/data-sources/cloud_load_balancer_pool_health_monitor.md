@@ -26,9 +26,6 @@ data "gcore_cloud_load_balancer_pool_health_monitor" "example_cloud_load_balance
 ### Required
 
 - `pool_id` (String) Pool ID
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 

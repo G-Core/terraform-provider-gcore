@@ -15,8 +15,8 @@ import (
 type CloudLoadBalancerListenerDataSourceModel struct {
 	ID                 types.String                                                                   `tfsdk:"id" path:"listener_id,computed"`
 	ListenerID         types.String                                                                   `tfsdk:"listener_id" path:"listener_id,required"`
-	ProjectID          types.Int64                                                                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64                                                                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64                                                                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64                                                                    `tfsdk:"region_id" path:"region_id,required"`
 	AdminStateUp       types.Bool                                                                     `tfsdk:"admin_state_up" json:"admin_state_up,computed"`
 	ConnectionLimit    types.Int64                                                                    `tfsdk:"connection_limit" json:"connection_limit,computed"`
 	CreatorTaskID      types.String                                                                   `tfsdk:"creator_task_id" json:"creator_task_id,computed"`

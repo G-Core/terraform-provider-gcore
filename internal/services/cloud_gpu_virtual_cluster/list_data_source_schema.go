@@ -24,11 +24,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"ids": schema.ListAttribute{
 				Description: "Return only clusters with these IDs, e.g. `ids=<id1>&ids=<id2>`.",

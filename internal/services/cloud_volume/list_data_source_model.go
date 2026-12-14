@@ -18,8 +18,8 @@ type CloudVolumesResultsListDataSourceEnvelope struct {
 }
 
 type CloudVolumesDataSourceModel struct {
-	ProjectID      types.Int64                                                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID       types.Int64                                                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID      types.Int64                                                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID       types.Int64                                                    `tfsdk:"region_id" path:"region_id,required"`
 	Bootable       types.Bool                                                     `tfsdk:"bootable" query:"bootable,optional"`
 	ClusterID      types.String                                                   `tfsdk:"cluster_id" query:"cluster_id,optional"`
 	HasAttachments types.Bool                                                     `tfsdk:"has_attachments" query:"has_attachments,optional"`

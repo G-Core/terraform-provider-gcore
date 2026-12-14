@@ -18,8 +18,8 @@ type CloudGPUBaremetalClustersResultsListDataSourceEnvelope struct {
 }
 
 type CloudGPUBaremetalClustersDataSourceModel struct {
-	ProjectID    types.Int64                                                                 `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID     types.Int64                                                                 `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID    types.Int64                                                                 `tfsdk:"project_id" path:"project_id,required"`
+	RegionID     types.Int64                                                                 `tfsdk:"region_id" path:"region_id,required"`
 	IDs          *[]types.String                                                             `tfsdk:"ids" query:"ids,optional"`
 	ImageIDs     *[]types.String                                                             `tfsdk:"image_ids" query:"image_ids,optional"`
 	Tags         *map[string]*[]types.String                                                 `tfsdk:"tags" query:"tags,optional"`

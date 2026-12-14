@@ -184,6 +184,8 @@ output "private_lb_fip" {
 ### Required
 
 - `name` (String) Load balancer name.
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
@@ -191,8 +193,6 @@ output "private_lb_fip" {
 - `logging` (Attributes) Logging configuration (see [below for nested schema](#nestedatt--logging))
 - `preferred_connectivity` (String) Preferred option to establish connectivity between load balancer and its pools members. L2 provides best performance, L3 provides less IPs usage. The API applies it only to members added by instance ID. Terraform adds pool members by `address` and `subnet_id`, so this setting has no effect on them.
 Available values: "L2", "L3".
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
 - `vip_ip_family` (String) IP family of the load balancer VIP. It selects the subnets of `vip_network_id`, of the `vip_port_id` network, or of the default network.
 Available values: "dual", "ipv4", "ipv6".

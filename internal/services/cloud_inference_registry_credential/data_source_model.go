@@ -14,7 +14,7 @@ import (
 type CloudInferenceRegistryCredentialDataSourceModel struct {
 	ID             types.String `tfsdk:"id" path:"credential_name,computed"`
 	CredentialName types.String `tfsdk:"credential_name" path:"credential_name,required"`
-	ProjectID      types.Int64  `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID      types.Int64  `tfsdk:"project_id" path:"project_id,required"`
 	Name           types.String `tfsdk:"name" json:"name,computed"`
 	RegistryURL    types.String `tfsdk:"registry_url" json:"registry_url,computed"`
 	Username       types.String `tfsdk:"username" json:"username,computed"`

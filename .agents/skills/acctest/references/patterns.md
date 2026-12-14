@@ -278,7 +278,8 @@ func TestAccCloudSSHKey_invalidName(t *testing.T) {
             {
                 Config: `
 resource "gcore_cloud_ssh_key" "test" {
-  name = ""
+  project_id = ` + acctest.ProjectID() + `
+  name       = ""
 }`,
                 ExpectError: regexp.MustCompile(`must not be empty`),
             },

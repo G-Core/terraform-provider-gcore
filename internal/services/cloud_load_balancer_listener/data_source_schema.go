@@ -35,11 +35,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"admin_state_up": schema.BoolAttribute{
 				Description: "Administrative state of the resource. When set to true, the resource is enabled and operational. When set to false, the resource is disabled and will not process traffic. Defaults to true.",

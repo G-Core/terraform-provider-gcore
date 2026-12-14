@@ -28,9 +28,6 @@ data "gcore_cloud_k8s_cluster_pool" "example_cloud_k8s_cluster_pool" {
 
 - `cluster_name` (String) Cluster name
 - `pool_name` (String) Pool name
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 

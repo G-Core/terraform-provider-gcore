@@ -26,12 +26,12 @@ data "gcore_cloud_load_balancer_listener" "example_cloud_load_balancer_listener"
 ### Required
 
 - `listener_id` (String) Listener ID
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `find_one_by` (Attributes) (see [below for nested schema](#nestedatt--find_one_by))
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

@@ -29,11 +29,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"architecture": schema.StringAttribute{
 				Description: "Image architecture type. The value is null if the image does not set this property.",

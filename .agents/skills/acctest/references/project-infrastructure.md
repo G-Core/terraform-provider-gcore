@@ -140,8 +140,8 @@ and the test side and the sweeper derive the same token from the same run id wit
 | Variable | Required | Purpose |
 |----------|----------|---------|
 | `GCORE_API_KEY` | yes | API authentication |
-| `GCORE_CLOUD_PROJECT_ID` | yes | Default project for cloud resources |
-| `GCORE_CLOUD_REGION_ID` | yes | Default region for cloud resources |
+| `GCORE_CLOUD_PROJECT_ID` | yes | Project the tests run in. The provider does not read it: pass `acctest.ProjectID()` to every resource |
+| `GCORE_CLOUD_REGION_ID` | yes | Region the tests run in. The provider does not read it: pass `acctest.RegionID()` to every resource |
 | `GCORE_BASE_URL` | no | Override API base URL |
 | `TF_ACC` | yes (set by scripts/acctest) | Enable acceptance tests |
 | `GCORE_ACCTEST_RUN_ID` | set by scripts/acctest | Identifies the run creating resources; see below |

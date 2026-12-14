@@ -34,9 +34,6 @@ resource "gcore_cloud_file_share_access_rule" "example_cloud_file_share_access_r
 Available values: "ro", "rw".
 - `file_share_id` (String) File Share ID
 - `ip_address` (String) Source IP or network
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 

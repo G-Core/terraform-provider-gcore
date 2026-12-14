@@ -24,11 +24,8 @@ data "gcore_cloud_inference_secret" "example_cloud_inference_secret" {
 
 ### Required
 
-- `secret_name` (String) Inference secret name.
-
-### Optional
-
 - `project_id` (Number) Project ID
+- `secret_name` (String) Inference secret name.
 
 ### Read-Only
 

@@ -25,12 +25,9 @@ data "gcore_cloud_registry" "example_cloud_registry" {
 
 ### Required
 
-- `registry_id` (Number) Registry ID
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
+- `registry_id` (Number) Registry ID
 
 ### Read-Only
 

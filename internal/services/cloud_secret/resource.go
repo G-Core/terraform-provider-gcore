@@ -114,10 +114,8 @@ func (r *CloudSecretResource) Create(ctx context.Context, req resource.CreateReq
 func (r *CloudSecretResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	// Update sends nothing to the API: there is no PATCH endpoint, so every
 	// plan that reaches it is written straight to state. Plans that reach it
-	// include the import-adoption apply, the in-place removal of
-	// payload/payload_wo_version, and removing project_id/region_id from
-	// config (int64planmodifier.RequiresReplaceIfConfigured returns without
-	// requiring replacement when the config value is null - see schema.go).
+	// include the import-adoption apply and the in-place removal of
+	// payload/payload_wo_version.
 	// settle re-arms the marker on an errored apply and clears it on a
 	// successful one (see import_adoption.go).
 	_, settle := secretImportAdoption.BeginUpdate(ctx, req.Private, resp.Private, &resp.Diagnostics)

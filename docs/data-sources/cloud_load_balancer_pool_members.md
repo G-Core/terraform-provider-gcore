@@ -26,14 +26,14 @@ data "gcore_cloud_load_balancer_pool_members" "example_cloud_load_balancer_pool_
 ### Required
 
 - `pool_id` (String) Pool ID
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
 - `order_by` (String) Ordering pool members list result by `address` or `created_at` fields and directions (e.g. `address.desc`). Default is `address.asc`.
 Available values: "address.asc", "address.desc", "created_at.asc", "created_at.desc".
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

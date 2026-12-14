@@ -15,8 +15,8 @@ import (
 type CloudK8SClusterPoolDataSourceModel struct {
 	ClusterName        types.String                   `tfsdk:"cluster_name" path:"cluster_name,required"`
 	PoolName           types.String                   `tfsdk:"pool_name" path:"pool_name,required"`
-	ProjectID          types.Int64                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64                    `tfsdk:"region_id" path:"region_id,required"`
 	AutoHealingEnabled types.Bool                     `tfsdk:"auto_healing_enabled" json:"auto_healing_enabled,computed"`
 	BootVolumeSize     types.Int64                    `tfsdk:"boot_volume_size" json:"boot_volume_size,computed"`
 	BootVolumeType     types.String                   `tfsdk:"boot_volume_type" json:"boot_volume_type,computed"`

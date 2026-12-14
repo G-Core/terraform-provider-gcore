@@ -16,8 +16,8 @@ import (
 type CloudGPUVirtualClusterImageDataSourceModel struct {
 	ID                 types.String                                                                 `tfsdk:"id" path:"image_id,computed"`
 	ImageID            types.String                                                                 `tfsdk:"image_id" path:"image_id,required"`
-	ProjectID          types.Int64                                                                  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64                                                                  `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64                                                                  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64                                                                  `tfsdk:"region_id" path:"region_id,required"`
 	Architecture       types.String                                                                 `tfsdk:"architecture" json:"architecture,computed"`
 	CreatedAt          timetypes.RFC3339                                                            `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	CudaToolkitVersion types.String                                                                 `tfsdk:"cuda_toolkit_version" json:"cuda_toolkit_version,computed"`

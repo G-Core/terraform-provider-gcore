@@ -36,14 +36,6 @@
       ]
     },
     {
-      "id": "project-datasource-empty-config",
-      "jira": "GCLOUD2-32014",
-      "reason": "The test declares an empty gcore_cloud_project data source, but the schema requires project_id or find_one_by.",
-      "tests": [
-        "cloud_project.TestAccCloudProjectDataSource_defaultProject"
-      ]
-    },
-    {
       "id": "dns-zone-import-nonempty-plan",
       "jira": "GCLOUD2-32012",
       "reason": "The import step expects no changes but plans an update.",

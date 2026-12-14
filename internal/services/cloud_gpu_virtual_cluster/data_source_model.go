@@ -16,8 +16,8 @@ import (
 type CloudGPUVirtualClusterDataSourceModel struct {
 	ID                types.String                                                                   `tfsdk:"id" path:"cluster_id,computed"`
 	ClusterID         types.String                                                                   `tfsdk:"cluster_id" path:"cluster_id,optional"`
-	ProjectID         types.Int64                                                                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID          types.Int64                                                                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID         types.Int64                                                                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID          types.Int64                                                                    `tfsdk:"region_id" path:"region_id,required"`
 	CreatedAt         timetypes.RFC3339                                                              `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	Flavor            types.String                                                                   `tfsdk:"flavor" json:"flavor,computed"`
 	HasPendingChanges types.Bool                                                                     `tfsdk:"has_pending_changes" json:"has_pending_changes,computed"`

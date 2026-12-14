@@ -11,8 +11,8 @@ import (
 
 type CloudNetworkModel struct {
 	ID                  types.String                   `tfsdk:"id" json:"id,computed"`
-	ProjectID           types.Int64                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID            types.Int64                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID           types.Int64                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID            types.Int64                    `tfsdk:"region_id" path:"region_id,required"`
 	Type                types.String                   `tfsdk:"type" json:"type,computed_optional"`
 	Name                types.String                   `tfsdk:"name" json:"name,required"`
 	Tags                customfield.Map[types.String]  `tfsdk:"tags" json:"tags,computed_optional,no_refresh"`

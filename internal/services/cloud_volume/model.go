@@ -11,8 +11,8 @@ import (
 
 type CloudVolumeModel struct {
 	ID                   types.String                                              `tfsdk:"id" json:"id,computed"`
-	ProjectID            types.Int64                                               `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID             types.Int64                                               `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID            types.Int64                                               `tfsdk:"project_id" path:"project_id,required"`
+	RegionID             types.Int64                                               `tfsdk:"region_id" path:"region_id,required"`
 	Source               types.String                                              `tfsdk:"source" json:"source,required,no_refresh"`
 	AttachmentTag        types.String                                              `tfsdk:"attachment_tag" json:"attachment_tag,optional,no_refresh"`
 	ImageID              types.String                                              `tfsdk:"image_id" json:"image_id,optional,no_refresh"`

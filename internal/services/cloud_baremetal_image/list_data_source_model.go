@@ -18,8 +18,8 @@ type CloudBaremetalImagesResultsListDataSourceEnvelope struct {
 }
 
 type CloudBaremetalImagesDataSourceModel struct {
-	ProjectID     types.Int64                                                            `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID      types.Int64                                                            `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID     types.Int64                                                            `tfsdk:"project_id" path:"project_id,required"`
+	RegionID      types.Int64                                                            `tfsdk:"region_id" path:"region_id,required"`
 	Architecture  types.String                                                           `tfsdk:"architecture" query:"architecture,optional"`
 	IncludePrices types.Bool                                                             `tfsdk:"include_prices" query:"include_prices,optional"`
 	Name          types.String                                                           `tfsdk:"name" query:"name,optional"`

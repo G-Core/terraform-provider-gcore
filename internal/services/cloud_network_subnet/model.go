@@ -11,8 +11,8 @@ import (
 
 type CloudNetworkSubnetModel struct {
 	ID             types.String                                                    `tfsdk:"id" json:"id,computed"`
-	ProjectID      types.Int64                                                     `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID       types.Int64                                                     `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID      types.Int64                                                     `tfsdk:"project_id" path:"project_id,required"`
+	RegionID       types.Int64                                                     `tfsdk:"region_id" path:"region_id,required"`
 	Cidr           types.String                                                    `tfsdk:"cidr" json:"cidr,required"`
 	NetworkID      types.String                                                    `tfsdk:"network_id" json:"network_id,required"`
 	IPVersion      types.Int64                                                     `tfsdk:"ip_version" json:"ip_version,computed_optional"`

@@ -41,8 +41,8 @@ func TestReplacementRulesMatchSchema(t *testing.T) {
 
 	expected := map[string]string{
 		"flavor":                     "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
-		"project_id":                 "If the value of this attribute is configured and changes, Terraform will destroy and recreate the resource.",
-		"region_id":                  "If the value of this attribute is configured and changes, Terraform will destroy and recreate the resource.",
+		"project_id":                 "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
+		"region_id":                  "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
 		"servers_settings":           "Requires replacement only when user-specified server settings change",
 		"servers_settings.user_data": "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
 	}

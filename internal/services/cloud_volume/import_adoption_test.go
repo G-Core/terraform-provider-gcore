@@ -79,13 +79,10 @@ func TestSchemaModifiersPinned(t *testing.T) {
 	for _, name := range adoptingAttributes {
 		adoptiontest.AssertAttributeCallArgs(t, "schema.go", name, "planmodifiers.StringRequiresReplaceUnlessAdopting", "importAdoption.Key")
 	}
-	// project_id / region_id: an unconfigured id (null config over the value
-	// ImportState recorded) must NOT replace; the framework's RequiresReplace()
-	// would, and replaceBearing / checkCreatePrerequisites derive "not a
-	// replacement" for that shape, so the volume would be destroyed while the
-	// create is refused.
+	// project_id / region_id are required and replace on any change;
+	// replaceBearing derives replaceOnAnyChange for them.
 	for _, name := range []string{"project_id", "region_id"} {
-		adoptiontest.AssertAttributeCallArgs(t, "schema.go", name, "int64planmodifier.RequiresReplaceIfConfigured", "")
+		adoptiontest.AssertAttributeCallArgs(t, "schema.go", name, "int64planmodifier.RequiresReplace", "")
 	}
 	adoptiontest.AssertComputedOptional(t, attrs, "type_name")
 	adoptiontest.AssertModifierTypes(t, attrs, "type_name",

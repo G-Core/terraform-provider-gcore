@@ -35,11 +35,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"bootable": schema.BoolAttribute{
 				Description: "Indicates whether the volume is bootable.",

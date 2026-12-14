@@ -17,8 +17,8 @@ import (
 type CloudLoadBalancerDataSourceModel struct {
 	ID                    types.String                                                                 `tfsdk:"id" path:"load_balancer_id,computed"`
 	LoadBalancerID        types.String                                                                 `tfsdk:"load_balancer_id" path:"load_balancer_id,optional"`
-	ProjectID             types.Int64                                                                  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID              types.Int64                                                                  `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID             types.Int64                                                                  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID              types.Int64                                                                  `tfsdk:"region_id" path:"region_id,required"`
 	WithDDOS              types.Bool                                                                   `tfsdk:"with_ddos" query:"with_ddos,computed_optional"`
 	AdminStateUp          types.Bool                                                                   `tfsdk:"admin_state_up" json:"admin_state_up,computed"`
 	CreatedAt             timetypes.RFC3339                                                            `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`

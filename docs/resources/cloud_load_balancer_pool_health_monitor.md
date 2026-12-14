@@ -69,6 +69,8 @@ resource "gcore_cloud_load_balancer_pool_health_monitor" "tcp" {
 - `delay` (Number) The time, in seconds, between sending probes to members
 - `max_retries` (Number) Number of successes before the member is switched to ONLINE state
 - `pool_id` (String) Pool ID
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `timeout` (Number) The maximum time to connect. Must be less than the delay value
 - `type` (String) Health monitor type. Once health monitor is created, cannot be changed.
 Available values: "HTTP", "HTTPS", "K8S", "PING", "TCP", "TLS-HELLO", "UDP-CONNECT".
@@ -83,8 +85,6 @@ Available values: "CONNECT", "DELETE", "GET", "HEAD", "OPTIONS", "PATCH", "POST"
 - `http_version` (String) HTTP version. Can only be used together with `HTTP` or `HTTPS` health monitor type. Supported values: 1.0, 1.1.
 Available values: "1.0", "1.1".
 - `max_retries_down` (Number) Number of failures before the member is switched to ERROR state.
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `url_path` (String) The HTTP path the health monitor requests on each member. Defaults to `/` if not set. Can only be used with `HTTP` or `HTTPS` health monitor type.
 
 Must start with `/` and has 1 to 255 characters. The path cannot start with `//`. Query strings (`?`), fragments (`#`), spaces and control characters are not allowed.

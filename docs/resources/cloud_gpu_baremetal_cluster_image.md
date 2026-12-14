@@ -34,6 +34,8 @@ resource "gcore_cloud_gpu_baremetal_cluster_image" "ubuntu" {
 ### Required
 
 - `name` (String) Image name
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `url` (String, Sensitive) Image URL
 
 ### Optional
@@ -47,8 +49,6 @@ Available values: "bios", "uefi".
 - `os_type` (String) The operating system installed on the image. Linux by default
 Available values: "linux", "windows".
 - `os_version` (String) OS version, i.e. 19.04 (for Ubuntu) or 9.4 for Debian
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `ssh_key` (String) Permission to use a ssh key in instances
 Available values: "allow", "deny", "required".
 - `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.

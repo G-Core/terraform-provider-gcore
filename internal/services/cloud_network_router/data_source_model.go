@@ -16,8 +16,8 @@ import (
 type CloudNetworkRouterDataSourceModel struct {
 	ID                  types.String                                                                   `tfsdk:"id" path:"router_id,computed"`
 	RouterID            types.String                                                                   `tfsdk:"router_id" path:"router_id,optional"`
-	ProjectID           types.Int64                                                                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID            types.Int64                                                                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID           types.Int64                                                                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID            types.Int64                                                                    `tfsdk:"region_id" path:"region_id,required"`
 	CreatedAt           timetypes.RFC3339                                                              `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	CreatorTaskID       types.String                                                                   `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	Distributed         types.Bool                                                                     `tfsdk:"distributed" json:"distributed,computed"`

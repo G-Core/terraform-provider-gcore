@@ -11,7 +11,7 @@ import (
 
 type CloudPlacementGroupModel struct {
 	ID        types.String                                                `tfsdk:"id" json:"id,computed"`
-	ProjectID types.Int64                                                 `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID types.Int64                                                 `tfsdk:"project_id" path:"project_id,required"`
 	Name      types.String                                                `tfsdk:"name" json:"name,required"`
 	Policy    types.String                                                `tfsdk:"policy" json:"policy,required"`
 	RegionID  types.Int64                                                 `tfsdk:"region_id" json:"region_id,required"`

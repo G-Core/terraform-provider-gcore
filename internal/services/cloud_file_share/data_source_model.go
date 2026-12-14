@@ -15,8 +15,8 @@ import (
 type CloudFileShareDataSourceModel struct {
 	ID               types.String                                                         `tfsdk:"id" path:"file_share_id,computed"`
 	FileShareID      types.String                                                         `tfsdk:"file_share_id" path:"file_share_id,optional"`
-	ProjectID        types.Int64                                                          `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID         types.Int64                                                          `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID        types.Int64                                                          `tfsdk:"project_id" path:"project_id,required"`
+	RegionID         types.Int64                                                          `tfsdk:"region_id" path:"region_id,required"`
 	ConnectionPoint  types.String                                                         `tfsdk:"connection_point" json:"connection_point,computed"`
 	CreatedAt        types.String                                                         `tfsdk:"created_at" json:"created_at,computed"`
 	CreatorTaskID    types.String                                                         `tfsdk:"creator_task_id" json:"creator_task_id,computed"`

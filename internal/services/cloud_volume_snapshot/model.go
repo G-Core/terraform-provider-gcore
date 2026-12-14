@@ -11,8 +11,8 @@ import (
 
 type CloudVolumeSnapshotModel struct {
 	ID            types.String                  `tfsdk:"id" json:"id,computed"`
-	ProjectID     types.Int64                   `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID      types.Int64                   `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID     types.Int64                   `tfsdk:"project_id" path:"project_id,required"`
+	RegionID      types.Int64                   `tfsdk:"region_id" path:"region_id,required"`
 	VolumeID      types.String                  `tfsdk:"volume_id" json:"volume_id,required"`
 	Description   types.String                  `tfsdk:"description" json:"description,optional"`
 	Name          types.String                  `tfsdk:"name" json:"name,required"`

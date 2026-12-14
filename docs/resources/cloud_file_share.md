@@ -107,15 +107,15 @@ resource "gcore_cloud_file_share" "file_share_vast_quota" {
 ### Required
 
 - `name` (String) File share name
+- `project_id` (Number) Project ID
 - `protocol` (String) File share protocol
 Available values: "NFS", "LUSTRE".
+- `region_id` (Number) Region ID
 - `size` (Number) File share size in GiB
 
 ### Optional
 
 - `network` (Attributes) File share network configuration. Required when `type_name` is `standard`. Not accepted for `vast` and `ddn` shares, which get their network from the API. (see [below for nested schema](#nestedatt--network))
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `share_settings` (Attributes) Configuration settings for the share (see [below for nested schema](#nestedatt--share_settings))
 - `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
 - `type_name` (String) Standard file share type

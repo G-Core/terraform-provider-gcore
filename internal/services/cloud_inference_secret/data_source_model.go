@@ -15,7 +15,7 @@ import (
 type CloudInferenceSecretDataSourceModel struct {
 	ID         types.String                                                      `tfsdk:"id" path:"secret_name,computed"`
 	SecretName types.String                                                      `tfsdk:"secret_name" path:"secret_name,required"`
-	ProjectID  types.Int64                                                       `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID  types.Int64                                                       `tfsdk:"project_id" path:"project_id,required"`
 	Name       types.String                                                      `tfsdk:"name" json:"name,computed"`
 	Type       types.String                                                      `tfsdk:"type" json:"type,computed"`
 	Data       customfield.NestedObject[CloudInferenceSecretDataDataSourceModel] `tfsdk:"data" json:"data,computed"`

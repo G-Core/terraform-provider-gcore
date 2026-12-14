@@ -13,9 +13,9 @@ import (
 )
 
 type CloudRegistryDataSourceModel struct {
+	ProjectID    types.Int64       `tfsdk:"project_id" path:"project_id,required"`
+	RegionID     types.Int64       `tfsdk:"region_id" path:"region_id,required"`
 	RegistryID   types.Int64       `tfsdk:"registry_id" path:"registry_id,required"`
-	ProjectID    types.Int64       `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID     types.Int64       `tfsdk:"region_id" path:"region_id,optional"`
 	CreatedAt    timetypes.RFC3339 `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	ID           types.Int64       `tfsdk:"id" json:"id,computed"`
 	Name         types.String      `tfsdk:"name" json:"name,computed"`

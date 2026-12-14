@@ -116,8 +116,6 @@ type GcoreProvider struct {
 type GcoreProviderModel struct {
 	BaseURL                types.String `tfsdk:"base_url" json:"base_url,optional"`
 	APIKey                 types.String `tfsdk:"api_key" json:"api_key,optional"`
-	CloudProjectID         types.Int64  `tfsdk:"cloud_project_id" json:"cloud_project_id,optional"`
-	CloudRegionID          types.Int64  `tfsdk:"cloud_region_id" json:"cloud_region_id,optional"`
 	PollingIntervalSeconds types.Int64  `tfsdk:"polling_interval_seconds" json:"polling_interval_seconds,optional"`
 	PollingTimeoutSeconds  types.Int64  `tfsdk:"polling_timeout_seconds" json:"polling_timeout_seconds,optional"`
 }
@@ -138,14 +136,6 @@ func ProviderSchema(ctx context.Context) schema.Schema {
 				Description: "The API key for authenticating with the Gcore API. Can also be set via the `GCORE_API_KEY` environment variable.",
 				Optional:    true,
 				Sensitive:   true,
-			},
-			"cloud_project_id": schema.Int64Attribute{
-				Description: "Default cloud project ID to use for cloud resources. Serves as a convenience fallback for local development; for production, prefer setting `project_id` explicitly on each resource. Can also be set via the `GCORE_CLOUD_PROJECT_ID` environment variable.",
-				Optional:    true,
-			},
-			"cloud_region_id": schema.Int64Attribute{
-				Description: "Default cloud region ID to use for cloud resources. Serves as a convenience fallback for local development; for production, prefer setting `region_id` explicitly on each resource. Can also be set via the `GCORE_CLOUD_REGION_ID` environment variable.",
-				Optional:    true,
 			},
 			"polling_interval_seconds": schema.Int64Attribute{
 				Description: "Interval in seconds between polling requests for long-running operations. Defaults to `3`.",
@@ -188,28 +178,6 @@ func (p *GcoreProvider) Configure(ctx context.Context, req provider.ConfigureReq
 			"The api_key field is required. Set it in provider configuration or via the \"GCORE_API_KEY\" environment variable.",
 		)
 		return
-	}
-
-	if !data.CloudProjectID.IsNull() && !data.CloudProjectID.IsUnknown() {
-		opts = append(opts, option.WithCloudProjectID(data.CloudProjectID.ValueInt64()))
-	} else if o, ok := os.LookupEnv("GCORE_CLOUD_PROJECT_ID"); ok {
-		parsed, err := strconv.ParseInt(o, 10, 64)
-		if err != nil {
-			resp.Diagnostics.Append(diag.NewErrorDiagnostic("failed to parse environment variable: GCORE_CLOUD_PROJECT_ID", err.Error()))
-			return
-		}
-		opts = append(opts, option.WithCloudProjectID(parsed))
-	}
-
-	if !data.CloudRegionID.IsNull() && !data.CloudRegionID.IsUnknown() {
-		opts = append(opts, option.WithCloudRegionID(data.CloudRegionID.ValueInt64()))
-	} else if o, ok := os.LookupEnv("GCORE_CLOUD_REGION_ID"); ok {
-		parsed, err := strconv.ParseInt(o, 10, 64)
-		if err != nil {
-			resp.Diagnostics.Append(diag.NewErrorDiagnostic("failed to parse environment variable: GCORE_CLOUD_REGION_ID", err.Error()))
-			return
-		}
-		opts = append(opts, option.WithCloudRegionID(parsed))
 	}
 
 	if !data.PollingIntervalSeconds.IsNull() && !data.PollingIntervalSeconds.IsUnknown() {

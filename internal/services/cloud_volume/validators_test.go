@@ -84,28 +84,12 @@ func TestCheckCreatePrerequisites(t *testing.T) {
 		},
 		{
 			// type_name is Computed: the framework plans it unknown when it is
-			// unconfigured and prior state is null; RequiresReplaceIfConfigured
-			// ignores an unconfigured attribute.
+			// unconfigured and prior state is null; an unconfigured unknown is
+			// not a change.
 			name:     "poisoned shape with an unknown UNconfigured type_name (refresh=false) is not a replacement",
 			plan:     shape{"source": "image", "name": "renamed", "type_name": unknown},
 			config:   shape{"source": "image", "name": "renamed"},
 			state:    shape{"source": "image", "name": "v"},
-			wantWarn: "image_id",
-		},
-		{
-			// ImportState writes project_id/region_id from the import id; a
-			// configuration that omits them plans null for both, and
-			// RequiresReplaceIfConfigured does not replace on an unconfigured
-			// attribute. This is the unchanged rc.1 upgrade shape.
-			name:     "poisoned shape with env-default project_id/region_id going null after import -> warning",
-			plan:     shape{"source": "image", "name": "v"},
-			state:    shape{"source": "image", "name": "v", "project_id": int64(379987), "region_id": int64(76)},
-			wantWarn: "image_id",
-		},
-		{
-			name:     "poisoned shape with project_id dropped from the configuration -> warning",
-			plan:     shape{"source": "image", "name": "renamed"},
-			state:    shape{"source": "image", "name": "v", "project_id": int64(379987)},
 			wantWarn: "image_id",
 		},
 		{
@@ -297,7 +281,7 @@ func TestReplacementDerivedWhileAdopting(t *testing.T) {
 	}
 
 	imported := shape{"name": "v", "project_id": int64(379987), "region_id": int64(76)}
-	adoptingPlan := shape{"source": "image", "image_id": "img", "instance_id_to_attach_to": "srv", "name": "v"}
+	adoptingPlan := shape{"source": "image", "image_id": "img", "instance_id_to_attach_to": "srv", "name": "v", "project_id": int64(379987), "region_id": int64(76)}
 	if derived(adoptingPlan, adoptingPlan, imported, true) {
 		t.Error("adopting create-only attributes over a null import record under a live marker was derived as a replacement")
 	}
@@ -306,15 +290,15 @@ func TestReplacementDerivedWhileAdopting(t *testing.T) {
 	}
 	// A configured unknown over a null record is adopted too (the modifier
 	// only looks at prior null + marker), a known-to-known change is not.
-	unknownPlan := shape{"source": "image", "image_id": tftypes.UnknownValue, "name": "v"}
+	unknownPlan := shape{"source": "image", "image_id": tftypes.UnknownValue, "name": "v", "project_id": int64(379987), "region_id": int64(76)}
 	if derived(unknownPlan, unknownPlan, imported, true) {
 		t.Error("a configured unknown image_id over a null record under a live marker was derived as a replacement")
 	}
 	if !derived(unknownPlan, unknownPlan, imported, false) {
 		t.Error("a configured unknown image_id over a null record without a marker was not derived as a replacement")
 	}
-	changed := shape{"source": "image", "image_id": "other", "name": "v"}
-	if !derived(changed, changed, shape{"source": "image", "image_id": "img", "name": "v"}, true) {
+	changed := shape{"source": "image", "image_id": "other", "name": "v", "project_id": int64(379987), "region_id": int64(76)}
+	if !derived(changed, changed, shape{"source": "image", "image_id": "img", "name": "v", "project_id": int64(379987), "region_id": int64(76)}, true) {
 		t.Error("a known image_id change under a live marker was not derived as a replacement")
 	}
 }
@@ -327,8 +311,7 @@ func TestReplaceBearingMatchesSchema(t *testing.T) {
 
 	ruleByModifier := map[string]replaceRule{
 		"planmodifiers.stringRequiresReplaceUnlessAdoptingModifier": replaceUnlessAdopting,
-		"int64planmodifier.requiresReplaceIfModifier":               replaceIfConfigured,
-		"stringplanmodifier.requiresReplaceIfModifier":              replaceIfConfigured,
+		"int64planmodifier.requiresReplaceIfModifier":               replaceOnAnyChange,
 		"planmodifiers.listRequiresReplaceIfNotNullModifier":        replaceIfStateNotNull,
 		"cloud_volume.typeNameReplaceUnlessRetypableModifier":       replaceUnlessRetypable,
 	}

@@ -32,7 +32,7 @@ than `2.0.0-rc.3`. It covered origin groups with host sources, CDN resources and
 | --- | --- |
 | `permanent_api_token`, env `GCORE_PERMANENT_TOKEN` | `api_key`, env `GCORE_API_KEY` |
 | `api_endpoint`, env `GCORE_API_ENDPOINT` | `base_url`, env `GCORE_BASE_URL` |
-| per-resource `project_id` / `region_id` | same; also provider-level `GCORE_CLOUD_PROJECT_ID` / `GCORE_CLOUD_REGION_ID` |
+| per-resource `project_id` / `region_id` | same, and required wherever the resource or data source has them. v2 has no provider-level default, and `GCORE_CLOUD_PROJECT_ID` / `GCORE_CLOUD_REGION_ID` do not fill in a missing argument |
 
 `import` blocks need Terraform 1.5 or later; `for_each` on an `import` block needs 1.7. Raise `required_version`
 accordingly: v0-era roots often say `>= 0.13.0`.

@@ -18,6 +18,14 @@ var _ datasource.DataSourceWithConfigValidators = (*CloudRegistryArtifactsDataSo
 func ListDataSourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
+			"project_id": schema.Int64Attribute{
+				Description: "Project ID",
+				Required:    true,
+			},
+			"region_id": schema.Int64Attribute{
+				Description: "Region ID",
+				Required:    true,
+			},
 			"registry_id": schema.Int64Attribute{
 				Description: "Registry ID",
 				Required:    true,
@@ -25,14 +33,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 			"repository_name": schema.StringAttribute{
 				Description: "Repository name. If it contains a slash, encode it with URL encoding, e.g. a/b -> a%252Fb",
 				Required:    true,
-			},
-			"project_id": schema.Int64Attribute{
-				Description: "Project ID",
-				Optional:    true,
-			},
-			"region_id": schema.Int64Attribute{
-				Description: "Region ID",
-				Optional:    true,
 			},
 			"max_items": schema.Int64Attribute{
 				Description: "Max items to fetch, default: 1000",

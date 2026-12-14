@@ -26,12 +26,12 @@ data "gcore_cloud_file_share_access_rules" "example_cloud_file_share_access_rule
 ### Required
 
 - `file_share_id` (String) File Share ID
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

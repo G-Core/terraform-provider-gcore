@@ -38,6 +38,8 @@ resource "gcore_cloud_security_group_rule" "allow_https" {
 
 - `direction` (String) Ingress or egress, which is the direction in which the security group is applied
 Available values: "egress", "ingress".
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `security_group_id` (String) Security group ID
 
 ### Optional
@@ -47,10 +49,8 @@ Available values: "egress", "ingress".
 Available values: "IPv4", "IPv6".
 - `port_range_max` (Number) The maximum port number in the range that is matched by the security group rule
 - `port_range_min` (Number) The minimum port number in the range that is matched by the security group rule
-- `project_id` (Number) Project ID
 - `protocol` (String) Protocol of a security group rule.
 Available values: "ah", "dccp", "egp", "esp", "gre", "icmp", "igmp", "ipencap", "ipip", "ipv6-encap", "ipv6-frag", "ipv6-icmp", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "ospf", "pgm", "rsvp", "sctp", "tcp", "udp", "udplite", "vrrp".
-- `region_id` (Number) Region ID
 - `remote_group_id` (String) The remote group UUID to associate with this security group
 - `remote_ip_prefix` (String) The remote IP prefix that is matched by this security group rule
 

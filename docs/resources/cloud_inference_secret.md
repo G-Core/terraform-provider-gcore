@@ -37,11 +37,8 @@ resource "gcore_cloud_inference_secret" "example" {
 - `data` (Attributes) Secret data. (see [below for nested schema](#nestedatt--data))
 - `data_wo_version` (Number) The version of the data sensitive params - used to trigger updates of write-only params.
 - `name` (String) Secret name.
-- `type` (String) Secret type. Currently only `aws-iam` is supported.
-
-### Optional
-
 - `project_id` (Number) Project ID
+- `type` (String) Secret type. Currently only `aws-iam` is supported.
 
 ### Read-Only
 

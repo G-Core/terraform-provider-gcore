@@ -99,8 +99,10 @@ resource "gcore_cloud_load_balancer_pool" "proxy_8080" {
 - `lb_algorithm` (String) Load balancer algorithm
 Available values: "LEAST_CONNECTIONS", "ROUND_ROBIN", "SOURCE_IP".
 - `name` (String) Pool name
+- `project_id` (Number) Project ID
 - `protocol` (String) Protocol
 Available values: "HTTP", "HTTPS", "PROXY", "PROXYV2", "TCP", "UDP".
+- `region_id` (Number) Region ID
 
 ### Optional
 
@@ -109,8 +111,6 @@ Available values: "HTTP", "HTTPS", "PROXY", "PROXYV2", "TCP", "UDP".
 - `crl_secret_id` (String) Secret ID of CA revocation list file
 - `listener_id` (String) Listener ID
 - `load_balancer_id` (String) Loadbalancer ID
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `secret_id` (String) Secret ID for TLS client authentication to the member servers
 - `session_persistence` (Attributes) Session persistence details (see [below for nested schema](#nestedatt--session_persistence))
 - `timeout_member_connect` (Number) Backend member connection timeout in milliseconds

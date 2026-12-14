@@ -36,11 +36,11 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"available_ips": schema.Int64Attribute{
 				Description: "Number of available ips in subnet. Null when this data isn't available.",

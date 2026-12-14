@@ -18,8 +18,8 @@ type CloudSecretsResultsListDataSourceEnvelope struct {
 }
 
 type CloudSecretsDataSourceModel struct {
-	ProjectID types.Int64                                                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID  types.Int64                                                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID types.Int64                                                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID  types.Int64                                                    `tfsdk:"region_id" path:"region_id,required"`
 	MaxItems  types.Int64                                                    `tfsdk:"max_items"`
 	Items     customfield.NestedObjectList[CloudSecretsItemsDataSourceModel] `tfsdk:"items"`
 }

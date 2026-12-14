@@ -9,9 +9,9 @@ import (
 
 type CloudSecurityGroupRuleModel struct {
 	ID              types.String `tfsdk:"id" json:"id,computed"`
+	ProjectID       types.Int64  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID        types.Int64  `tfsdk:"region_id" path:"region_id,required"`
 	SecurityGroupID types.String `tfsdk:"security_group_id" path:"security_group_id,required"`
-	ProjectID       types.Int64  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID        types.Int64  `tfsdk:"region_id" path:"region_id,optional"`
 	Direction       types.String `tfsdk:"direction" json:"direction,required"`
 	PortRangeMax    types.Int64  `tfsdk:"port_range_max" json:"port_range_max,optional"`
 	PortRangeMin    types.Int64  `tfsdk:"port_range_min" json:"port_range_min,optional"`

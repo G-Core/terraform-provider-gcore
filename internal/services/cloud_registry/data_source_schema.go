@@ -15,17 +15,17 @@ var _ datasource.DataSourceWithConfigValidators = (*CloudRegistryDataSource)(nil
 func DataSourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
 		Attributes: map[string]schema.Attribute{
-			"registry_id": schema.Int64Attribute{
-				Description: "Registry ID",
-				Required:    true,
-			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
+			},
+			"registry_id": schema.Int64Attribute{
+				Description: "Registry ID",
+				Required:    true,
 			},
 			"created_at": schema.StringAttribute{
 				Description: "Registry creation date-time",

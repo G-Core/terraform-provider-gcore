@@ -19,8 +19,8 @@ type CloudK8SClustersResultsListDataSourceEnvelope struct {
 }
 
 type CloudK8SClustersDataSourceModel struct {
-	ProjectID types.Int64                                                        `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID  types.Int64                                                        `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID types.Int64                                                        `tfsdk:"project_id" path:"project_id,required"`
+	RegionID  types.Int64                                                        `tfsdk:"region_id" path:"region_id,required"`
 	Name      types.String                                                       `tfsdk:"name" query:"name,optional"`
 	MaxItems  types.Int64                                                        `tfsdk:"max_items"`
 	Items     customfield.NestedObjectList[CloudK8SClustersItemsDataSourceModel] `tfsdk:"items"`

@@ -10,8 +10,8 @@ import (
 type CloudLoadBalancerPoolMemberModel struct {
 	ID                 types.String `tfsdk:"id" json:"id,computed"`
 	PoolID             types.String `tfsdk:"pool_id" path:"pool_id,required"`
-	ProjectID          types.Int64  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64  `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64  `tfsdk:"region_id" path:"region_id,required"`
 	Address            types.String `tfsdk:"address" json:"address,required"`
 	ProtocolPort       types.Int64  `tfsdk:"protocol_port" json:"protocol_port,required"`
 	SubnetID           types.String `tfsdk:"subnet_id" json:"subnet_id,computed_optional"`

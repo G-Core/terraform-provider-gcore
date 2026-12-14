@@ -17,8 +17,8 @@ type CloudK8SFlavorsResultsListDataSourceEnvelope struct {
 }
 
 type CloudK8SFlavorsDataSourceModel struct {
-	ProjectID       types.Int64                                                       `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID        types.Int64                                                       `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID       types.Int64                                                       `tfsdk:"project_id" path:"project_id,required"`
+	RegionID        types.Int64                                                       `tfsdk:"region_id" path:"region_id,required"`
 	ExcludeGPU      types.Bool                                                        `tfsdk:"exclude_gpu" query:"exclude_gpu,computed_optional"`
 	IncludeCapacity types.Bool                                                        `tfsdk:"include_capacity" query:"include_capacity,computed_optional"`
 	IncludePrices   types.Bool                                                        `tfsdk:"include_prices" query:"include_prices,computed_optional"`

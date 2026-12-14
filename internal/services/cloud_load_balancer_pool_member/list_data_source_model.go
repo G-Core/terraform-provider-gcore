@@ -18,8 +18,8 @@ type CloudLoadBalancerPoolMembersResultsListDataSourceEnvelope struct {
 
 type CloudLoadBalancerPoolMembersDataSourceModel struct {
 	PoolID    types.String                                                                   `tfsdk:"pool_id" path:"pool_id,required"`
-	ProjectID types.Int64                                                                    `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID  types.Int64                                                                    `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID types.Int64                                                                    `tfsdk:"project_id" path:"project_id,required"`
+	RegionID  types.Int64                                                                    `tfsdk:"region_id" path:"region_id,required"`
 	OrderBy   types.String                                                                   `tfsdk:"order_by" query:"order_by,computed_optional"`
 	MaxItems  types.Int64                                                                    `tfsdk:"max_items"`
 	Items     customfield.NestedObjectList[CloudLoadBalancerPoolMembersItemsDataSourceModel] `tfsdk:"items"`

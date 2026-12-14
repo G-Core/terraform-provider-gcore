@@ -17,7 +17,7 @@ type CloudInstanceFlavorsResultsListDataSourceEnvelope struct {
 }
 
 type CloudInstanceFlavorsDataSourceModel struct {
-	ProjectID                  types.Int64                                                            `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID                  types.Int64                                                            `tfsdk:"project_id" path:"project_id,required"`
 	Available                  types.Bool                                                             `tfsdk:"available" query:"available,optional"`
 	CompatibleWithBootVolumeID types.String                                                           `tfsdk:"compatible_with_boot_volume_id" query:"compatible_with_boot_volume_id,optional"`
 	CompatibleWithImageID      types.String                                                           `tfsdk:"compatible_with_image_id" query:"compatible_with_image_id,optional"`

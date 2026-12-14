@@ -25,9 +25,6 @@ data "gcore_cloud_inference_registry_credential" "example_cloud_inference_regist
 ### Required
 
 - `credential_name` (String) Registry credential name.
-
-### Optional
-
 - `project_id` (Number) Project ID
 
 ### Read-Only

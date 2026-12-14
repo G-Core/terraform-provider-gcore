@@ -15,7 +15,7 @@ import (
 type CloudSSHKeyDataSourceModel struct {
 	ID              types.String                         `tfsdk:"id" path:"ssh_key_id,computed"`
 	SSHKeyID        types.String                         `tfsdk:"ssh_key_id" path:"ssh_key_id,optional"`
-	ProjectID       types.Int64                          `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID       types.Int64                          `tfsdk:"project_id" path:"project_id,required"`
 	CreatedAt       timetypes.RFC3339                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	Fingerprint     types.String                         `tfsdk:"fingerprint" json:"fingerprint,computed"`
 	Name            types.String                         `tfsdk:"name" json:"name,computed"`

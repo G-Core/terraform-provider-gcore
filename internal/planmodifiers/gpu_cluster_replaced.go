@@ -9,9 +9,8 @@ import (
 )
 
 // GPUClusterReplaced reports whether a GPU cluster plan replaces the cluster
-// because an attribute with a RequiresReplace-family modifier changed: flavor
-// (RequiresReplace), project_id and region_id (RequiresReplaceIfConfigured),
-// and servers_settings (RequiresReplaceOnConfigChange with settingsIgnore).
+// because an attribute with a RequiresReplace-family modifier changed: flavor,
+// project_id and region_id (RequiresReplace), and servers_settings (RequiresReplaceOnConfigChange with settingsIgnore).
 // A resource's ModifyPlan is handed an empty RequiresReplace, so the rules
 // the attribute modifiers applied are re-derived here.
 func GPUClusterReplaced(ctx context.Context, plan tfsdk.Plan, state tfsdk.State, config tfsdk.Config, settingsIgnore ...string) bool {
@@ -29,21 +28,19 @@ func GPUClusterReplaced(ctx context.Context, plan tfsdk.Plan, state tfsdk.State,
 		return true
 	}
 
-	// project_id, region_id: RequiresReplaceIfConfigured - a change while the
-	// attribute is set in the configuration.
-	if haveConfig {
-		for _, name := range []string{"project_id", "region_id"} {
-			var configVal, planVal, stateVal types.Int64
-			if config.GetAttribute(ctx, path.Root(name), &configVal).HasError() ||
-				plan.GetAttribute(ctx, path.Root(name), &planVal).HasError() ||
-				state.GetAttribute(ctx, path.Root(name), &stateVal).HasError() {
-				continue
-			}
-			if !configVal.IsNull() && !planVal.Equal(stateVal) {
-				return true
-			}
+	// project_id, region_id: RequiresReplace, the same rule as flavor.
+	for _, name := range []string{"project_id", "region_id"} {
+		var planVal, stateVal types.Int64
+		if plan.GetAttribute(ctx, path.Root(name), &planVal).HasError() ||
+			state.GetAttribute(ctx, path.Root(name), &stateVal).HasError() {
+			continue
 		}
+		if !planVal.Equal(stateVal) {
+			return true
+		}
+	}
 
+	if haveConfig {
 		// servers_settings: RequiresReplaceOnConfigChange(settingsIgnore...).
 		var configSettings, stateSettings types.Object
 		if !config.GetAttribute(ctx, path.Root("servers_settings"), &configSettings).HasError() &&

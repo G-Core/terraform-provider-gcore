@@ -18,8 +18,8 @@ type CloudSecurityGroupsResultsListDataSourceEnvelope struct {
 }
 
 type CloudSecurityGroupsDataSourceModel struct {
-	ProjectID   types.Int64                                                           `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID    types.Int64                                                           `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID   types.Int64                                                           `tfsdk:"project_id" path:"project_id,required"`
+	RegionID    types.Int64                                                           `tfsdk:"region_id" path:"region_id,required"`
 	Name        types.String                                                          `tfsdk:"name" query:"name,optional"`
 	TagKeyValue types.String                                                          `tfsdk:"tag_key_value" query:"tag_key_value,optional"`
 	TagKey      *[]types.String                                                       `tfsdk:"tag_key" query:"tag_key,optional"`

@@ -10,8 +10,8 @@ import (
 
 type CloudFileShareModel struct {
 	ID               types.String                                               `tfsdk:"id" json:"id,computed"`
-	ProjectID        types.Int64                                                `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID         types.Int64                                                `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID        types.Int64                                                `tfsdk:"project_id" path:"project_id,required"`
+	RegionID         types.Int64                                                `tfsdk:"region_id" path:"region_id,required"`
 	Protocol         types.String                                               `tfsdk:"protocol" json:"protocol,required"`
 	Size             types.Int64                                                `tfsdk:"size" json:"size,required"`
 	TypeName         types.String                                               `tfsdk:"type_name" json:"type_name,computed_optional"`

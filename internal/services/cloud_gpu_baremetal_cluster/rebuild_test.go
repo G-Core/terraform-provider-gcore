@@ -1253,8 +1253,7 @@ func TestPlanReplacesCluster(t *testing.T) {
 		{"flavor changes (RequiresReplace)", with(map[string]tftypes.Value{"flavor": str("f2")}), base, with(map[string]tftypes.Value{"flavor": str("f2")}), false, true},
 		{"flavor changes, no config", with(map[string]tftypes.Value{"flavor": str("f2")}), base, nil, true, true},
 		{"flavor unknown (interpolated)", with(map[string]tftypes.Value{"flavor": unknownStr()}), base, with(map[string]tftypes.Value{"flavor": unknownStr()}), false, true},
-		{"project_id changes while configured", with(map[string]tftypes.Value{"project_id": num(9)}), base, with(map[string]tftypes.Value{"project_id": num(9)}), false, true},
-		{"project_id changes, not configured", with(map[string]tftypes.Value{"project_id": num(9)}), base, with(map[string]tftypes.Value{"project_id": tftypes.NewValue(tftypes.Number, nil)}), false, false},
+		{"project_id changes", with(map[string]tftypes.Value{"project_id": num(9)}), base, with(map[string]tftypes.Value{"project_id": num(9)}), false, true},
 		{"interface type changes (servers_settings, not ignored)", with(map[string]tftypes.Value{"servers_settings": settings("subnet")}), base, with(map[string]tftypes.Value{"servers_settings": settings("subnet")}), false, true},
 		{"only ssh_key_name changes (ignored field)", with(map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"ssh_key_name": str("k2")})}), base, with(map[string]tftypes.Value{"servers_settings": serversSettingsWith(ctx, t, nil, map[string]tftypes.Value{"ssh_key_name": str("k2")})}), false, false},
 		{"servers_settings changes, no config", with(map[string]tftypes.Value{"servers_settings": settings("subnet")}), base, nil, true, false},
@@ -1358,13 +1357,12 @@ func TestReplacementRulesMatchSchema(t *testing.T) {
 	walk("", sch.Attributes)
 
 	// Each path pinned to the exact rule planReplacesCluster implements for it.
-	// Membership alone is not enough: swapping project_id from
-	// RequiresReplaceIfConfigured to RequiresReplace would keep it in the set
-	// while the predicate went on requiring a configured value.
+	// Membership alone is not enough: a different replacement modifier on an
+	// attribute would keep it in the set while the predicate applied the old rule.
 	expected := map[string]string{
 		"flavor":           "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
-		"project_id":       "If the value of this attribute is configured and changes, Terraform will destroy and recreate the resource.",
-		"region_id":        "If the value of this attribute is configured and changes, Terraform will destroy and recreate the resource.",
+		"project_id":       "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
+		"region_id":        "If the value of this attribute changes, Terraform will destroy and recreate the resource.",
 		"servers_settings": "Requires replacement only when user-specified server settings change",
 	}
 	for p := range found {

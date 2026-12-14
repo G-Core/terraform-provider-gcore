@@ -38,14 +38,14 @@ resource "gcore_cloud_secret" "example" {
 ### Required
 
 - `name` (String) Secret name
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `expiration` (String) Datetime when the secret will expire. Omit for a secret that does not expire.
 - `payload` (Attributes) Secret payload. (see [below for nested schema](#nestedatt--payload))
 - `payload_wo_version` (Number) The version of the payload sensitive params — increment this value to force Terraform to re-create the secret with updated payload values. Required together with `payload` when creating a secret. Omit both only for an existing secret whose material you do not have, such as an imported one; removing both keeps the secret unchanged.
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

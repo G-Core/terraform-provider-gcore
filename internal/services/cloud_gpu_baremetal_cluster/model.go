@@ -11,8 +11,8 @@ import (
 
 type CloudGPUBaremetalClusterModel struct {
 	ID                types.String                                  `tfsdk:"id" json:"id,computed"`
-	ProjectID         types.Int64                                   `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID          types.Int64                                   `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID         types.Int64                                   `tfsdk:"project_id" path:"project_id,required"`
+	RegionID          types.Int64                                   `tfsdk:"region_id" path:"region_id,required"`
 	Flavor            types.String                                  `tfsdk:"flavor" json:"flavor,required"`
 	ServersCount      types.Int64                                   `tfsdk:"servers_count" json:"servers_count,required"`
 	ImageID           types.String                                  `tfsdk:"image_id" json:"image_id,required"`

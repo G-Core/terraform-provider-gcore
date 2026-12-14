@@ -18,8 +18,8 @@ type CloudGPUVirtualClustersResultsListDataSourceEnvelope struct {
 }
 
 type CloudGPUVirtualClustersDataSourceModel struct {
-	ProjectID    types.Int64                                                               `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID     types.Int64                                                               `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID    types.Int64                                                               `tfsdk:"project_id" path:"project_id,required"`
+	RegionID     types.Int64                                                               `tfsdk:"region_id" path:"region_id,required"`
 	IDs          *[]types.String                                                           `tfsdk:"ids" query:"ids,optional"`
 	Tags         *map[string]*[]types.String                                               `tfsdk:"tags" query:"tags,optional"`
 	CreatedAt    *CloudGPUVirtualClustersCreatedAtDataSourceModel                          `tfsdk:"created_at" query:"created_at,optional"`

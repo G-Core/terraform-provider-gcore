@@ -134,11 +134,8 @@ const (
 	// any change replaces, except a null prior value while the import-adoption
 	// marker is live.
 	replaceUnlessAdopting replaceRule = iota
-	// replaceIfConfigured: RequiresReplaceIfConfigured - a change replaces
-	// only when the attribute is configured (config non-null); an unconfigured
-	// value going to null (project_id/region_id written by ImportState, omitted
-	// from the configuration) is not a replacement.
-	replaceIfConfigured
+	// replaceOnAnyChange: RequiresReplace - any change replaces.
+	replaceOnAnyChange
 	// replaceIfStateNotNull: ListRequiresReplaceIfNotNull - a change replaces
 	// only when prior state is not null (a null prior value is adopted in place).
 	replaceIfStateNotNull
@@ -155,8 +152,8 @@ var replaceBearing = map[string]replaceRule{
 	"image_id":                 replaceUnlessAdopting,
 	"instance_id_to_attach_to": replaceUnlessAdopting,
 	"snapshot_id":              replaceUnlessAdopting,
-	"project_id":               replaceIfConfigured,
-	"region_id":                replaceIfConfigured,
+	"project_id":               replaceOnAnyChange,
+	"region_id":                replaceOnAnyChange,
 	"type_name":                replaceUnlessRetypable,
 	"lifecycle_policy_ids":     replaceIfStateNotNull,
 }
@@ -181,8 +178,8 @@ func attrReplaces(ctx context.Context, config tfsdk.Config, plan tfsdk.Plan, sta
 		return false
 	}
 	switch rule {
-	case replaceIfConfigured:
-		return !c.IsNull()
+	case replaceOnAnyChange:
+		return true
 	case replaceIfStateNotNull:
 		return !s.IsNull()
 	case replaceUnlessRetypable:

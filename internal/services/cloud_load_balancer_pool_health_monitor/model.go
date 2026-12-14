@@ -10,8 +10,8 @@ import (
 type CloudLoadBalancerPoolHealthMonitorModel struct {
 	ID                 types.String `tfsdk:"id" json:"id,computed"`
 	PoolID             types.String `tfsdk:"pool_id" path:"pool_id,required"`
-	ProjectID          types.Int64  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64  `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64  `tfsdk:"region_id" path:"region_id,required"`
 	Type               types.String `tfsdk:"type" json:"type,required"`
 	Delay              types.Int64  `tfsdk:"delay" json:"delay,required"`
 	MaxRetries         types.Int64  `tfsdk:"max_retries" json:"max_retries,required"`

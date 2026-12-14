@@ -162,6 +162,8 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
 - `keypair` (String) The keypair of the cluster
 - `name` (String) The name of the cluster
 - `pools` (Attributes List) The pools of the cluster (see [below for nested schema](#nestedatt--pools))
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `version` (String) The version of the k8s cluster
 
 ### Optional
@@ -202,8 +204,6 @@ resource "gcore_cloud_k8s_cluster" "cluster" {
 - `logging` (Attributes) Logging configuration (see [below for nested schema](#nestedatt--logging))
 - `pods_ip_pool` (String) The IP pool for the pods
 - `pods_ipv6_pool` (String) The IPv6 pool for the pods
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `services_ip_pool` (String) The IP pool for the services
 - `services_ipv6_pool` (String) The IPv6 pool for the services
 

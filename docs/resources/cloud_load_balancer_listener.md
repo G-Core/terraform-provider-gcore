@@ -75,9 +75,11 @@ If you omit an attribute, Terraform records the value that the API reports. A `g
 
 - `load_balancer_id` (String) ID of already existent Load Balancer.
 - `name` (String) Load balancer listener name
+- `project_id` (Number) Project ID
 - `protocol` (String) Load balancer listener protocol
 Available values: "HTTP", "HTTPS", "PROMETHEUS", "TCP", "TERMINATED_HTTPS", "UDP".
 - `protocol_port` (Number) Protocol port
+- `region_id` (Number) Region ID
 
 ### Optional
 
@@ -86,8 +88,6 @@ Available values: "HTTP", "HTTPS", "PROMETHEUS", "TCP", "TERMINATED_HTTPS", "UDP
 - `connection_limit` (Number) Limit of the simultaneous connections. If -1 is provided, it is translated to the default value 100000.
 - `default_pool_id` (String) ID of already existent Load Balancer Pool to attach listener to.
 - `insert_x_forwarded` (Boolean) Add headers X-Forwarded-For, X-Forwarded-Port, X-Forwarded-Proto to requests. Only used with HTTP or `TERMINATED_HTTPS` protocols.
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `secret_id` (String) ID of the secret where PKCS12 file is stored for `TERMINATED_HTTPS` or PROMETHEUS listener
 - `sni_secret_id` (List of String) List of secrets IDs containing PKCS12 format certificate/key bundles for `TERMINATED_HTTPS` or PROMETHEUS listeners
 - `timeout_client_data` (Number) Frontend client inactivity timeout in milliseconds

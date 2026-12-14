@@ -18,9 +18,6 @@ Kubeconfig provides the necessary configuration and credentials to access a Kube
 ### Required
 
 - `cluster_name` (String) Cluster name
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 

@@ -6,6 +6,7 @@ import (
 	"context"
 	"flag"
 	"log"
+	"os"
 
 	"github.com/G-Core/terraform-provider-gcore/internal"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -16,6 +17,10 @@ var (
 )
 
 func main() {
+	// The provider does not use these variables. Clear them so that the API client does not either.
+	os.Unsetenv("GCORE_CLOUD_PROJECT_ID")
+	os.Unsetenv("GCORE_CLOUD_REGION_ID")
+
 	var debug bool
 
 	flag.BoolVar(&debug, "debug", false, "set to true to run the provider with support for debuggers like delve")

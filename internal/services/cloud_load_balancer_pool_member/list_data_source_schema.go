@@ -25,11 +25,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Optional:    true,
+				Required:    true,
 			},
 			"order_by": schema.StringAttribute{
 				Description: "Ordering pool members list result by `address` or `created_at` fields and directions (e.g. `address.desc`). Default is `address.asc`.\nAvailable values: \"address.asc\", \"address.desc\", \"created_at.asc\", \"created_at.desc\".",

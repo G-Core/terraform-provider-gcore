@@ -16,8 +16,8 @@ import (
 type CloudVolumeSnapshotDataSourceModel struct {
 	ID            types.String                                                         `tfsdk:"id" path:"snapshot_id,computed"`
 	SnapshotID    types.String                                                         `tfsdk:"snapshot_id" path:"snapshot_id,optional"`
-	ProjectID     types.Int64                                                          `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID      types.Int64                                                          `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID     types.Int64                                                          `tfsdk:"project_id" path:"project_id,required"`
+	RegionID      types.Int64                                                          `tfsdk:"region_id" path:"region_id,required"`
 	CreatedAt     timetypes.RFC3339                                                    `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	CreatorTaskID types.String                                                         `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	Description   types.String                                                         `tfsdk:"description" json:"description,computed"`

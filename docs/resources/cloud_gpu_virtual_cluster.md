@@ -191,13 +191,13 @@ the value from state and plans no changes. To build the cluster again without fi
 
 - `flavor` (String) Cluster flavor ID
 - `name` (String) Cluster name
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `servers_count` (Number) Number of servers in the cluster
 - `servers_settings` (Attributes) Configuration settings for the servers in the cluster (see [below for nested schema](#nestedatt--servers_settings))
 
 ### Optional
 
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `tags` (Map of String) Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.
 
 ### Read-Only

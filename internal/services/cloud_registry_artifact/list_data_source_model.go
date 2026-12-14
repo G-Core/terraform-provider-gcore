@@ -18,10 +18,10 @@ type CloudRegistryArtifactsResultsListDataSourceEnvelope struct {
 }
 
 type CloudRegistryArtifactsDataSourceModel struct {
+	ProjectID      types.Int64                                                              `tfsdk:"project_id" path:"project_id,required"`
+	RegionID       types.Int64                                                              `tfsdk:"region_id" path:"region_id,required"`
 	RegistryID     types.Int64                                                              `tfsdk:"registry_id" path:"registry_id,required"`
 	RepositoryName types.String                                                             `tfsdk:"repository_name" path:"repository_name,required"`
-	ProjectID      types.Int64                                                              `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID       types.Int64                                                              `tfsdk:"region_id" path:"region_id,optional"`
 	MaxItems       types.Int64                                                              `tfsdk:"max_items"`
 	Items          customfield.NestedObjectList[CloudRegistryArtifactsItemsDataSourceModel] `tfsdk:"items"`
 }

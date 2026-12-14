@@ -17,8 +17,8 @@ type CloudGPUVirtualClusterFlavorsResultsListDataSourceEnvelope struct {
 }
 
 type CloudGPUVirtualClusterFlavorsDataSourceModel struct {
-	ProjectID     types.Int64                                                                     `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID      types.Int64                                                                     `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID     types.Int64                                                                     `tfsdk:"project_id" path:"project_id,required"`
+	RegionID      types.Int64                                                                     `tfsdk:"region_id" path:"region_id,required"`
 	HideDisabled  types.Bool                                                                      `tfsdk:"hide_disabled" query:"hide_disabled,computed_optional"`
 	IncludePrices types.Bool                                                                      `tfsdk:"include_prices" query:"include_prices,computed_optional"`
 	MaxItems      types.Int64                                                                     `tfsdk:"max_items"`

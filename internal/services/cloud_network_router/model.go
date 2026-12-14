@@ -13,8 +13,8 @@ import (
 
 type CloudNetworkRouterModel struct {
 	ID                  types.String                                                         `tfsdk:"id" json:"id,computed"`
-	ProjectID           types.Int64                                                          `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID            types.Int64                                                          `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID           types.Int64                                                          `tfsdk:"project_id" path:"project_id,required"`
+	RegionID            types.Int64                                                          `tfsdk:"region_id" path:"region_id,required"`
 	Interfaces          customfield.NestedObjectList[CloudNetworkRouterInterfacesModel]      `tfsdk:"interfaces" json:"interfaces,computed_optional"`
 	Name                types.String                                                         `tfsdk:"name" json:"name,required"`
 	ExternalGatewayInfo customfield.NestedObject[CloudNetworkRouterExternalGatewayInfoModel] `tfsdk:"external_gateway_info" json:"external_gateway_info,computed_optional"`

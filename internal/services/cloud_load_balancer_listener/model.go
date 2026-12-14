@@ -11,8 +11,8 @@ import (
 
 type CloudLoadBalancerListenerModel struct {
 	ID                 types.String                               `tfsdk:"id" json:"id,computed"`
-	ProjectID          types.Int64                                `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64                                `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64                                `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64                                `tfsdk:"region_id" path:"region_id,required"`
 	LoadBalancerID     types.String                               `tfsdk:"load_balancer_id" json:"load_balancer_id,required"`
 	Protocol           types.String                               `tfsdk:"protocol" json:"protocol,required"`
 	ProtocolPort       types.Int64                                `tfsdk:"protocol_port" json:"protocol_port,required"`

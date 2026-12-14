@@ -27,13 +27,13 @@ data "gcore_cloud_load_balancer_pool_member" "example_cloud_load_balancer_pool_m
 ### Required
 
 - `pool_id` (String) Pool ID
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `find_one_by` (Attributes) (see [below for nested schema](#nestedatt--find_one_by))
 - `member_id` (String) Member ID
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

@@ -11,8 +11,8 @@ import (
 
 type CloudSecurityGroupModel struct {
 	ID                 types.String                                                            `tfsdk:"id" json:"id,computed"`
-	ProjectID          types.Int64                                                             `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64                                                             `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64                                                             `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64                                                             `tfsdk:"region_id" path:"region_id,required"`
 	Name               types.String                                                            `tfsdk:"name" json:"name,required"`
 	Description        types.String                                                            `tfsdk:"description" json:"description,computed_optional"`
 	Tags               customfield.Map[types.String]                                           `tfsdk:"tags" json:"tags,computed_optional,no_refresh"`

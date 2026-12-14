@@ -25,13 +25,13 @@ data "gcore_cloud_registry_repositories" "example_cloud_registry_repositories" {
 
 ### Required
 
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `registry_id` (Number) Registry ID
 
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

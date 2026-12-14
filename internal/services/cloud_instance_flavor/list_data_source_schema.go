@@ -23,7 +23,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID.",
-				Optional:    true,
+				Required:    true,
 			},
 			"available": schema.BoolAttribute{
 				Description: "Set to true to return only the available flavors. Set to false to return only the flavors that are disabled in their region or out of stock there. Omit it to return all flavors.",

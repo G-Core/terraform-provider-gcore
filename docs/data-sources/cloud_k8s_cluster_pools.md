@@ -26,12 +26,12 @@ data "gcore_cloud_k8s_cluster_pools" "example_cloud_k8s_cluster_pools" {
 ### Required
 
 - `cluster_name` (String) Cluster name
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

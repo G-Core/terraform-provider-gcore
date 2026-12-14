@@ -14,8 +14,8 @@ import (
 
 type CloudK8SClusterKubeconfigDataSourceModel struct {
 	ClusterName          types.String      `tfsdk:"cluster_name" path:"cluster_name,required"`
-	ProjectID            types.Int64       `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID             types.Int64       `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID            types.Int64       `tfsdk:"project_id" path:"project_id,required"`
+	RegionID             types.Int64       `tfsdk:"region_id" path:"region_id,required"`
 	ClientCertificate    types.String      `tfsdk:"client_certificate" json:"client_certificate,computed"`
 	ClientKey            types.String      `tfsdk:"client_key" json:"client_key,computed"`
 	ClusterCaCertificate types.String      `tfsdk:"cluster_ca_certificate" json:"cluster_ca_certificate,computed"`

@@ -17,8 +17,8 @@ type CloudLoadBalancerListenersResultsListDataSourceEnvelope struct {
 }
 
 type CloudLoadBalancerListenersDataSourceModel struct {
-	ProjectID      types.Int64                                                                  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID       types.Int64                                                                  `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID      types.Int64                                                                  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID       types.Int64                                                                  `tfsdk:"region_id" path:"region_id,required"`
 	LoadBalancerID types.String                                                                 `tfsdk:"load_balancer_id" query:"load_balancer_id,optional"`
 	Name           types.String                                                                 `tfsdk:"name" query:"name,optional"`
 	MaxItems       types.Int64                                                                  `tfsdk:"max_items"`

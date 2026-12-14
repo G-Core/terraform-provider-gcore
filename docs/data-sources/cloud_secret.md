@@ -25,12 +25,9 @@ data "gcore_cloud_secret" "example_cloud_secret" {
 
 ### Required
 
-- `secret_id` (String) Secret ID
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
+- `secret_id` (String) Secret ID
 
 ### Read-Only
 

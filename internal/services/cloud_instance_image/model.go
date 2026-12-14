@@ -11,8 +11,8 @@ import (
 
 type CloudInstanceImageModel struct {
 	ID               types.String                  `tfsdk:"id" json:"id,computed"`
-	ProjectID        types.Int64                   `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID         types.Int64                   `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID        types.Int64                   `tfsdk:"project_id" path:"project_id,required"`
+	RegionID         types.Int64                   `tfsdk:"region_id" path:"region_id,required"`
 	URL              types.String                  `tfsdk:"url" json:"url,required,no_refresh"`
 	Architecture     types.String                  `tfsdk:"architecture" json:"architecture,computed_optional"`
 	CowFormat        types.Bool                    `tfsdk:"cow_format" json:"cow_format,computed_optional,no_refresh"`

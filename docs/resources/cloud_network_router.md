@@ -51,13 +51,13 @@ To keep an existing gateway when upgrading or importing, include the gateway con
 ### Required
 
 - `name` (String) name of router
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `external_gateway_info` (Attributes) External gateway configuration. Omit `network_id` to let the platform select the external network. If omitted, the router is created without an external gateway. (see [below for nested schema](#nestedatt--external_gateway_info))
 - `interfaces` (Attributes List) List of interfaces to attach to router immediately after creation. (see [below for nested schema](#nestedatt--interfaces))
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `routes` (Attributes List) List of custom routes. (see [below for nested schema](#nestedatt--routes))
 
 ### Read-Only

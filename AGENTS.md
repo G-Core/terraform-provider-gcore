@@ -280,8 +280,8 @@ internal/
 
 ```bash
 GCORE_API_KEY              # required - API authentication key
-GCORE_CLOUD_PROJECT_ID     # optional - default cloud project ID
-GCORE_CLOUD_REGION_ID      # optional - default cloud region ID
+GCORE_CLOUD_PROJECT_ID     # acceptance tests and sweepers only - project to test in
+GCORE_CLOUD_REGION_ID      # acceptance tests and sweepers only - region to test in
 GCORE_BASE_URL             # optional - override API base URL
 ```
 

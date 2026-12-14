@@ -16,7 +16,7 @@ import (
 type CloudPlacementGroupDataSourceModel struct {
 	ID               types.String                                                          `tfsdk:"id" path:"placement_group_id,computed"`
 	PlacementGroupID types.String                                                          `tfsdk:"placement_group_id" path:"placement_group_id,optional"`
-	ProjectID        types.Int64                                                           `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID        types.Int64                                                           `tfsdk:"project_id" path:"project_id,required"`
 	CreatedAt        timetypes.RFC3339                                                     `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	Name             types.String                                                          `tfsdk:"name" json:"name,computed"`
 	Policy           types.String                                                          `tfsdk:"policy" json:"policy,computed"`

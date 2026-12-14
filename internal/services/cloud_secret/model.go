@@ -11,8 +11,8 @@ import (
 
 type CloudSecretModel struct {
 	ID               types.String                  `tfsdk:"id" json:"id,computed"`
-	ProjectID        types.Int64                   `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID         types.Int64                   `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID        types.Int64                   `tfsdk:"project_id" path:"project_id,required"`
+	RegionID         types.Int64                   `tfsdk:"region_id" path:"region_id,required"`
 	Name             types.String                  `tfsdk:"name" json:"name,required"`
 	Expiration       timetypes.RFC3339             `tfsdk:"expiration" json:"expiration,optional" format:"date-time"`
 	Payload          *CloudSecretPayloadModel      `tfsdk:"payload" json:"payload,optional,no_refresh"`

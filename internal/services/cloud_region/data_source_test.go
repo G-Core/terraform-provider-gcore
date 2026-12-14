@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-testing/compare"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/statecheck"
@@ -54,6 +55,38 @@ func TestAccCloudRegionDataSource_withVolumeTypes(t *testing.T) {
 			},
 		},
 	})
+}
+
+// The region is looked up by name, without region_id.
+func TestAccCloudRegionDataSource_findOneBy(t *testing.T) {
+	resource.ParallelTest(t, resource.TestCase{
+		PreCheck:                 func() { acctest.PreCheck(t) },
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccCloudRegionDataSourceConfigFindOneBy(),
+				ConfigStateChecks: []statecheck.StateCheck{
+					statecheck.CompareValuePairs(
+						"data.gcore_cloud_region.by_name", tfjsonpath.New("region_id"),
+						"data.gcore_cloud_region.by_id", tfjsonpath.New("region_id"),
+						compare.ValuesSame()),
+				},
+			},
+		},
+	})
+}
+
+func testAccCloudRegionDataSourceConfigFindOneBy() string {
+	return fmt.Sprintf(`
+data "gcore_cloud_region" "by_id" {
+  region_id = %s
+}
+
+data "gcore_cloud_region" "by_name" {
+  find_one_by = {
+    display_name = data.gcore_cloud_region.by_id.display_name
+  }
+}`, acctest.RegionID())
 }
 
 func testAccCloudRegionDataSourceConfigByID() string {

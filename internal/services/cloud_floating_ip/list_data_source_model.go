@@ -19,8 +19,8 @@ type CloudFloatingIPsResultsListDataSourceEnvelope struct {
 }
 
 type CloudFloatingIPsDataSourceModel struct {
-	ProjectID   types.Int64                                                        `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID    types.Int64                                                        `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID   types.Int64                                                        `tfsdk:"project_id" path:"project_id,required"`
+	RegionID    types.Int64                                                        `tfsdk:"region_id" path:"region_id,required"`
 	Status      types.String                                                       `tfsdk:"status" query:"status,optional"`
 	TagKeyValue types.String                                                       `tfsdk:"tag_key_value" query:"tag_key_value,optional"`
 	PortIDs     *[]types.String                                                    `tfsdk:"port_ids" query:"port_ids,optional"`

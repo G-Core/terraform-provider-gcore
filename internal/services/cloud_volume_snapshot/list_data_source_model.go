@@ -18,8 +18,8 @@ type CloudVolumeSnapshotsResultsListDataSourceEnvelope struct {
 }
 
 type CloudVolumeSnapshotsDataSourceModel struct {
-	ProjectID         types.Int64                                                            `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID          types.Int64                                                            `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID         types.Int64                                                            `tfsdk:"project_id" path:"project_id,required"`
+	RegionID          types.Int64                                                            `tfsdk:"region_id" path:"region_id,required"`
 	InstanceID        types.String                                                           `tfsdk:"instance_id" query:"instance_id,optional"`
 	LifecyclePolicyID types.Int64                                                            `tfsdk:"lifecycle_policy_id" query:"lifecycle_policy_id,optional"`
 	ScheduleID        types.String                                                           `tfsdk:"schedule_id" query:"schedule_id,optional"`

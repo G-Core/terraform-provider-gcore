@@ -15,8 +15,8 @@ type CloudLoadBalancerPoolMemberDataSourceModel struct {
 	ID                 types.String                                         `tfsdk:"id" path:"member_id,computed"`
 	MemberID           types.String                                         `tfsdk:"member_id" path:"member_id,optional"`
 	PoolID             types.String                                         `tfsdk:"pool_id" path:"pool_id,required"`
-	ProjectID          types.Int64                                          `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID           types.Int64                                          `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID          types.Int64                                          `tfsdk:"project_id" path:"project_id,required"`
+	RegionID           types.Int64                                          `tfsdk:"region_id" path:"region_id,required"`
 	Address            types.String                                         `tfsdk:"address" json:"address,computed"`
 	AdminStateUp       types.Bool                                           `tfsdk:"admin_state_up" json:"admin_state_up,computed"`
 	Backup             types.Bool                                           `tfsdk:"backup" json:"backup,computed"`

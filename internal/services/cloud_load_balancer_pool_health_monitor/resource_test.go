@@ -277,56 +277,6 @@ func TestAccCloudLoadBalancerPoolHealthMonitor_import(t *testing.T) {
 	})
 }
 
-// With project_id and region_id left to the provider defaults, an import
-// records them from the import ID and the next plan clears them again. That
-// must be an in-place update (RequiresReplaceIfConfigured), never a
-// replacement, and the apply sends a PATCH with an empty body. The monitor is
-// first dropped from state (removed block) and then adopted again with an
-// import block, so the import and the update run in one real apply.
-func TestAccCloudLoadBalancerPoolHealthMonitor_importProviderDefaults(t *testing.T) {
-	rName := acctest.RandomName()
-	compareIDSame := statecheck.CompareValue(compare.ValuesSame())
-
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheck(t) },
-		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		CheckDestroy:             acctest.RetryDestroy(testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy),
-		Steps: []resource.TestStep{
-			{
-				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaults(rName),
-				ConfigStateChecks: []statecheck.StateCheck{
-					compareIDSame.AddStateValue(hmResource, tfjsonpath.New("id")),
-				},
-			},
-			{
-				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsRemoved(rName),
-			},
-			{
-				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsImport(rName),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction(hmResource, plancheck.ResourceActionUpdate),
-						acctest.ExpectResourceNotReplaced(hmResource),
-					},
-				},
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue(hmResource, tfjsonpath.New("project_id"), knownvalue.Null()),
-					statecheck.ExpectKnownValue(hmResource, tfjsonpath.New("region_id"), knownvalue.Null()),
-					compareIDSame.AddStateValue(hmResource, tfjsonpath.New("id")),
-				},
-			},
-			{
-				Config: testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaults(rName),
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectEmptyPlan(),
-					},
-				},
-			},
-		},
-	})
-}
-
 // A monitor deleted outside Terraform drops out of state on refresh, and the
 // next apply creates it again.
 func TestAccCloudLoadBalancerPoolHealthMonitor_disappears(t *testing.T) {
@@ -383,11 +333,11 @@ func testAccCloudLoadBalancerPoolHealthMonitorDeleteOutOfBand(name string) resou
 		if err != nil {
 			return err
 		}
-		projectID, err := attrOrDefault(rs.Primary.Attributes["project_id"], acctest.ProjectID())
+		projectID, err := strconv.ParseInt(rs.Primary.Attributes["project_id"], 10, 64)
 		if err != nil {
 			return fmt.Errorf("error parsing project_id: %w", err)
 		}
-		regionID, err := attrOrDefault(rs.Primary.Attributes["region_id"], acctest.RegionID())
+		regionID, err := strconv.ParseInt(rs.Primary.Attributes["region_id"], 10, 64)
 		if err != nil {
 			return fmt.Errorf("error parsing region_id: %w", err)
 		}
@@ -412,13 +362,11 @@ func testAccCheckCloudLoadBalancerPoolHealthMonitorDestroy(s *terraform.State) e
 			continue
 		}
 
-		// A configuration that relies on the provider defaults leaves both
-		// attributes null in state; the destroy check then uses the same defaults.
-		projectID, err := attrOrDefault(rs.Primary.Attributes["project_id"], acctest.ProjectID())
+		projectID, err := strconv.ParseInt(rs.Primary.Attributes["project_id"], 10, 64)
 		if err != nil {
 			return fmt.Errorf("error parsing project_id: %w", err)
 		}
-		regionID, err := attrOrDefault(rs.Primary.Attributes["region_id"], acctest.RegionID())
+		regionID, err := strconv.ParseInt(rs.Primary.Attributes["region_id"], 10, 64)
 		if err != nil {
 			return fmt.Errorf("error parsing region_id: %w", err)
 		}
@@ -521,63 +469,4 @@ resource "gcore_cloud_load_balancer_pool_health_monitor" "test" {
   timeout     = 5
   max_retries = 3
 }`, acctest.ProjectID(), acctest.RegionID())
-}
-
-func testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsParents(name string) string {
-	return fmt.Sprintf(`
-resource "gcore_cloud_load_balancer" "test" {
-  name   = "%[1]s-lb"
-  flavor = "lb1-1-2"
-}
-
-resource "gcore_cloud_load_balancer_pool" "test" {
-  name             = "%[1]s-pool"
-  lb_algorithm     = "ROUND_ROBIN"
-  protocol         = "HTTP"
-  load_balancer_id = gcore_cloud_load_balancer.test.id
-}`, name)
-}
-
-func testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaults(name string) string {
-	return testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsParents(name) + `
-
-resource "gcore_cloud_load_balancer_pool_health_monitor" "test" {
-  pool_id     = gcore_cloud_load_balancer_pool.test.id
-  type        = "TCP"
-  delay       = 10
-  timeout     = 5
-  max_retries = 3
-}`
-}
-
-// The monitor leaves state but stays on the pool.
-func testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsRemoved(name string) string {
-	return testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsParents(name) + `
-
-removed {
-  from = gcore_cloud_load_balancer_pool_health_monitor.test
-
-  lifecycle {
-    destroy = false
-  }
-}`
-}
-
-// The import ID names project and region explicitly, as a user would.
-func testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaultsImport(name string) string {
-	return testAccCloudLoadBalancerPoolHealthMonitorConfigProviderDefaults(name) + fmt.Sprintf(`
-
-import {
-  to = gcore_cloud_load_balancer_pool_health_monitor.test
-  id = "%[1]s/%[2]s/${gcore_cloud_load_balancer_pool.test.id}"
-}`, acctest.ProjectID(), acctest.RegionID())
-}
-
-// attrOrDefault parses a state attribute as an id, using the fallback when the
-// attribute is unset.
-func attrOrDefault(attr, fallback string) (int64, error) {
-	if attr == "" {
-		attr = fallback
-	}
-	return strconv.ParseInt(attr, 10, 64)
 }

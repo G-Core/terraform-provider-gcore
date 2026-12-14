@@ -15,8 +15,8 @@ import (
 type CloudK8SClusterModel struct {
 	ID               types.String                                                 `tfsdk:"id" json:"-,computed"`
 	Name             types.String                                                 `tfsdk:"name" json:"name,required"`
-	ProjectID        types.Int64                                                  `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID         types.Int64                                                  `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID        types.Int64                                                  `tfsdk:"project_id" path:"project_id,required"`
+	RegionID         types.Int64                                                  `tfsdk:"region_id" path:"region_id,required"`
 	Keypair          types.String                                                 `tfsdk:"keypair" json:"keypair,required"`
 	Version          types.String                                                 `tfsdk:"version" json:"version,required"`
 	Pools            *[]*CloudK8SClusterPoolsModel                                `tfsdk:"pools" json:"pools,required"`

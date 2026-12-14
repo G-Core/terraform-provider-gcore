@@ -26,12 +26,12 @@ data "gcore_cloud_gpu_virtual_cluster_interfaces" "example_cloud_gpu_virtual_clu
 ### Required
 
 - `cluster_id` (String) Cluster unique identifier
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

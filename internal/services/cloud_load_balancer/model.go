@@ -11,8 +11,8 @@ import (
 
 type CloudLoadBalancerModel struct {
 	ID                    types.String                                                       `tfsdk:"id" json:"id,computed"`
-	ProjectID             types.Int64                                                        `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID              types.Int64                                                        `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID             types.Int64                                                        `tfsdk:"project_id" path:"project_id,required"`
+	RegionID              types.Int64                                                        `tfsdk:"region_id" path:"region_id,required"`
 	Flavor                types.String                                                       `tfsdk:"flavor" json:"flavor,optional,no_refresh"`
 	VipIPFamily           types.String                                                       `tfsdk:"vip_ip_family" json:"vip_ip_family,computed_optional"`
 	VipNetworkID          types.String                                                       `tfsdk:"vip_network_id" json:"vip_network_id,computed_optional"`

@@ -26,14 +26,14 @@ data "gcore_cloud_registry_artifacts" "example_cloud_registry_artifacts" {
 
 ### Required
 
+- `project_id` (Number) Project ID
+- `region_id` (Number) Region ID
 - `registry_id` (Number) Registry ID
 - `repository_name` (String) Repository name. If it contains a slash, encode it with URL encoding, e.g. a/b -> a%252Fb
 
 ### Optional
 
 - `max_items` (Number) Max items to fetch, default: 1000
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 
 ### Read-Only
 

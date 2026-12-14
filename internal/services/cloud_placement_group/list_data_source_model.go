@@ -18,7 +18,7 @@ type CloudPlacementGroupsResultsListDataSourceEnvelope struct {
 }
 
 type CloudPlacementGroupsDataSourceModel struct {
-	ProjectID types.Int64                                                            `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID types.Int64                                                            `tfsdk:"project_id" path:"project_id,required"`
 	Managed   types.Bool                                                             `tfsdk:"managed" query:"managed,optional"`
 	ManagedBy types.String                                                           `tfsdk:"managed_by" query:"managed_by,optional"`
 	IDs       *[]types.String                                                        `tfsdk:"ids" query:"ids,optional"`

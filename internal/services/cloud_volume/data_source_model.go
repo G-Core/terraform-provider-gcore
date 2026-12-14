@@ -16,8 +16,8 @@ import (
 type CloudVolumeDataSourceModel struct {
 	ID                  types.String                                                        `tfsdk:"id" path:"volume_id,computed"`
 	VolumeID            types.String                                                        `tfsdk:"volume_id" path:"volume_id,optional"`
-	ProjectID           types.Int64                                                         `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID            types.Int64                                                         `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID           types.Int64                                                         `tfsdk:"project_id" path:"project_id,required"`
+	RegionID            types.Int64                                                         `tfsdk:"region_id" path:"region_id,required"`
 	Bootable            types.Bool                                                          `tfsdk:"bootable" json:"bootable,computed"`
 	CreatedAt           timetypes.RFC3339                                                   `tfsdk:"created_at" json:"created_at,computed" format:"date-time"`
 	CreatorTaskID       types.String                                                        `tfsdk:"creator_task_id" json:"creator_task_id,computed"`

@@ -18,7 +18,7 @@ type CloudSSHKeysResultsListDataSourceEnvelope struct {
 }
 
 type CloudSSHKeysDataSourceModel struct {
-	ProjectID types.Int64                                                    `tfsdk:"project_id" path:"project_id,optional"`
+	ProjectID types.Int64                                                    `tfsdk:"project_id" path:"project_id,required"`
 	Name      types.String                                                   `tfsdk:"name" query:"name,optional"`
 	OrderBy   types.String                                                   `tfsdk:"order_by" query:"order_by,computed_optional"`
 	MaxItems  types.Int64                                                    `tfsdk:"max_items"`

@@ -31,10 +31,6 @@ terraform {
 provider "gcore" {
   # API key for authenticating requests. Can also be set via the GCORE_API_KEY environment variable.
   api_key = "My API Key" # or set GCORE_API_KEY env variable
-  # Cloud project ID to operate on. Can also be set via the GCORE_CLOUD_PROJECT_ID environment variable.
-  cloud_project_id = 0 # or set GCORE_CLOUD_PROJECT_ID env variable
-  # Cloud region ID to operate on. Can also be set via the GCORE_CLOUD_REGION_ID environment variable.
-  cloud_region_id = 0 # or set GCORE_CLOUD_REGION_ID env variable
   # Interval in seconds between polling attempts for long-running operations. Used by polling methods across services (e.g. Cloud tasks, Storage provisioning).
   polling_interval_seconds = 0
   # Maximum time in seconds to wait for long-running operations to complete before timing out. Used by polling methods across services (e.g. Cloud tasks, Storage provisioning). Can also be set via the GCORE_POLLING_TIMEOUT_SECONDS environment variable.
@@ -65,8 +61,6 @@ If an environment variable is provided, then the option does not need to be set 
 | api_key                  | `GCORE_API_KEY`                 | true     | —             |
 | polling_timeout_seconds  | `GCORE_POLLING_TIMEOUT_SECONDS` | false    | `7200`        |
 | polling_interval_seconds | -                               | false    | `3`           |
-| cloud_region_id          | `GCORE_CLOUD_REGION_ID`         | false    | —             |
-| cloud_project_id         | `GCORE_CLOUD_PROJECT_ID`        | false    | —             |
 
 ## Semantic versioning
 

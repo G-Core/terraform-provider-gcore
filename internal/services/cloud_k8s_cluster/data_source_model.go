@@ -17,8 +17,8 @@ import (
 type CloudK8SClusterDataSourceModel struct {
 	ID               types.String                                                           `tfsdk:"id" path:"cluster_name,computed"`
 	ClusterName      types.String                                                           `tfsdk:"cluster_name" path:"cluster_name,optional"`
-	ProjectID        types.Int64                                                            `tfsdk:"project_id" path:"project_id,optional"`
-	RegionID         types.Int64                                                            `tfsdk:"region_id" path:"region_id,optional"`
+	ProjectID        types.Int64                                                            `tfsdk:"project_id" path:"project_id,required"`
+	RegionID         types.Int64                                                            `tfsdk:"region_id" path:"region_id,required"`
 	CreatedAt        types.String                                                           `tfsdk:"created_at" json:"created_at,computed"`
 	CreatorTaskID    types.String                                                           `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	FixedNetwork     types.String                                                           `tfsdk:"fixed_network" json:"fixed_network,computed"`

@@ -26,9 +26,6 @@ data "gcore_cloud_gpu_baremetal_cluster_image" "example_cloud_gpu_baremetal_clus
 ### Required
 
 - `image_id` (String) Image ID
-
-### Optional
-
 - `project_id` (Number) Project ID
 - `region_id` (Number) Region ID
 

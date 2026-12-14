@@ -95,10 +95,12 @@ replace a group with members.
 
 ## Upgrade from 2.0.0-rc.3 to 2.0.0
 
-Set `region_id` to the group's current region, even if the provider already has a default region.
+Set `project_id` to the group's project and `region_id` to its current region.
 Use `id` instead of `servergroup_id`, and use `member_ids` instead of `instances` when reading membership.
 Remove references to the old `region` field. Use `placement_group_id` on `gcore_cloud_instance` to change membership.
-Existing placement group state can stay in place. Run `terraform plan` to check that it does not propose replacement.
+Existing placement group state can stay in place if its configuration already set `project_id`. A group created
+with the provider's default project has no project in state: import it again as the provider page describes under
+"Upgrade from 2.0.0-rc.3". Run `terraform plan` to check that it does not propose replacement.
 
 Before (2.0.0-rc.3):
 
@@ -115,9 +117,10 @@ After (2.0.0):
 
 ```hcl
 resource "gcore_cloud_placement_group" "pg" {
-  region_id = 1
-  name      = "web"
-  policy    = "anti-affinity"
+  project_id = 1
+  region_id  = 1
+  name       = "web"
+  policy     = "anti-affinity"
 }
 
 output "pg_id" { value = gcore_cloud_placement_group.pg.id }
@@ -133,11 +136,8 @@ If you need to import a group, use `<project_id>/<placement_group_id>`. The old 
 - `name` (String) Placement group name. A name starting with `k8s-` is rejected with 400 `validation-error`. The prefix is reserved for the groups that managed Kubernetes creates.
 - `policy` (String) Placement policy: affinity, anti-affinity, soft-affinity, or soft-anti-affinity.
 Available values: "affinity", "anti-affinity", "soft-affinity", "soft-anti-affinity".
-- `region_id` (Number) Region to create the placement group in.
-
-### Optional
-
 - `project_id` (Number) Project ID.
+- `region_id` (Number) Region to create the placement group in.
 
 ### Read-Only
 

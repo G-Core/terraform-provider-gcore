@@ -24,7 +24,7 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"project_id": schema.Int64Attribute{
 				Description: "Project ID.",
-				Optional:    true,
+				Required:    true,
 			},
 			"managed": schema.BoolAttribute{
 				Description: "Filter placement groups that a service operates (true) or not (false).",

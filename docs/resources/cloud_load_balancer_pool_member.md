@@ -151,7 +151,9 @@ resource "gcore_cloud_load_balancer_pool_member" "public_member" {
 
 - `address` (String) Member IP address
 - `pool_id` (String) Pool ID
+- `project_id` (Number) Project ID
 - `protocol_port` (Number) Member IP port
+- `region_id` (Number) Region ID
 
 ### Optional
 
@@ -159,8 +161,6 @@ resource "gcore_cloud_load_balancer_pool_member" "public_member" {
 - `backup` (Boolean) Set to true if the member is a backup member, to which traffic will be sent exclusively when all non-backup members will be unreachable. It allows to realize ACTIVE-BACKUP load balancing without thinking about VRRP and VIP configuration. Default is false.
 - `monitor_address` (String) An alternate IP address used for health monitoring of a backend member. Default is null which monitors the member address.
 - `monitor_port` (Number) An alternate protocol port used for health monitoring of a backend member. Default is null which monitors the member `protocol_port`.
-- `project_id` (Number) Project ID
-- `region_id` (Number) Region ID
 - `subnet_id` (String) ID of the subnet in which `address` is present. Set it when `address` is a private IP.
 - `weight` (Number) Member weight. Valid values are 0 < `weight` <= 256, defaults to 1. Controls traffic distribution based on the pool's load balancing algorithm:
   - `ROUND_ROBIN`: Distributes connections to each member in turn according to weights. Higher weight = more turns in the cycle. Example: weights 3 vs 1 = ~75% vs ~25% of requests.
