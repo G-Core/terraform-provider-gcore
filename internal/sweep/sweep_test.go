@@ -26,6 +26,7 @@ import (
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cdn_trusted_ca_certificate"
 
 	// Cloud
+	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_baremetal_server"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_file_share"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_floating_ip"
 	_ "github.com/G-Core/terraform-provider-gcore/internal/services/cloud_gpu_baremetal_cluster"

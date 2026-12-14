@@ -1,15 +1,27 @@
-# Create a Windows baremetal server with a public interface
-resource "gcore_cloud_baremetal_server" "windows_server" {
-  project_id          = 1
-  region_id           = 1
-  flavor              = "bm1-infrastructure-small"
-  name                = "my-windows-bare-metal"
-  image_id            = "408a0e4d-6a28-4bae-93fa-f738d964f555"
-  password_wo         = "my-s3cR3tP@ssw0rd"
+resource "gcore_cloud_port" "public" {
+  project_id = 1
+  region_id  = 1
+
+  security_group_ids = []
+}
+
+variable "admin_password" {
+  type      = string
+  sensitive = true
+}
+
+# Create a Windows bare metal server. A Windows image needs a Windows flavor and a password.
+resource "gcore_cloud_baremetal_server" "windows" {
+  project_id = 1
+  region_id  = 1
+
+  name        = "my-windows-bare-metal"
+  flavor_name = "bm1w-hf-medium"
+  image_id    = "408a0e4d-6a28-4bae-93fa-f738d964f555"
+  password_wo         = var.admin_password
   password_wo_version = 1
 
-  interfaces = [{
-    type      = "external"
-    ip_family = "ipv4"
-  }]
+  interfaces = [
+    { port_id = gcore_cloud_port.public.id },
+  ]
 }

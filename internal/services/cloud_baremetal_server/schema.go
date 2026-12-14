@@ -6,15 +6,11 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -26,314 +22,138 @@ var _ resource.ResourceWithConfigValidators = (*CloudBaremetalServerResource)(ni
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Bare metal servers are dedicated physical machines with direct hardware access, supporting provisioning, rebuilding, and network configuration within a cloud region.",
+		MarkdownDescription: "Bare metal servers are dedicated physical machines that boot an OS image from a local disk and connect to networks through ports, in any region of the project.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
 			},
 			"project_id": schema.Int64Attribute{
-				Description:   "Project ID",
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured()},
+				Description:   "Project ID.",
+				Required:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
+			},
+			"flavor_name": schema.StringAttribute{
+				Description:   "Name of a bare metal flavor. The flavor sets the CPU, the memory, the disks and the network cards of the server. `GET /v1/projects/{project_id}/baremetal/flavors` lists the flavors.",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"image_id": schema.StringAttribute{
+				Description: "OS image to write to the server's local disk. A change rebuilds the server in place, which erases the local disk.",
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
-				Description:   "Region ID",
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured()},
-			},
-			"flavor": schema.StringAttribute{
-				Description:   "The flavor of the instance.",
+				Description:   "Region to provision the server in.",
 				Required:      true,
-				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
+			},
+			"password_wo": schema.StringAttribute{
+				Description: "Password of the default user. No response returns it. A Windows image needs a password. For a Windows image, the create checks these rules: the password has a minimum of 6 characters, it contains no word 'admin', and it contains 3 of these character types: digits, lowercase letters, uppercase letters, other characters. For a Linux image, the password enables SSH login with a password. Send `password` or `user_data`, not both.",
+				Optional:    true,
+				Sensitive:   true,
+				WriteOnly:   true,
+			},
+			"password_wo_version": schema.Int64Attribute{
+				Description: "Version of the write-only password. Terraform does not store `password_wo`, so a new password alone plans no change. Increment this value to rebuild the server with the new password, which erases the local disk.",
+				Optional:    true,
+			},
+			"ssh_key_id": schema.StringAttribute{
+				Description:   "ID of the SSH key to add to the default user. A change rebuilds the server in place, which erases the local disk. Removing the value replaces the server.",
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{replaceWhenRemoved()},
+			},
+			"user_data": schema.StringAttribute{
+				Description:   "cloud-init user data (raw or base64). Windows: may be combined with password (password sets the Administrator account). Linux: mutually exclusive with password. A change rebuilds the server in place, which erases the local disk. Removing the value replaces the server.",
+				Optional:      true,
+				Sensitive:     true,
+				PlanModifiers: []planmodifier.String{replaceWhenRemoved()},
 			},
 			"interfaces": schema.ListNestedAttribute{
-				Description: "A list of network interfaces for the server. You can create one or more interfaces - private, public, or both.",
+				Description: "Pre-created ports to attach, in NIC/boot order.",
 				Required:    true,
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
-						"type": schema.StringAttribute{
-							Description: "A public IP address will be assigned to the instance.\nAvailable values: \"external\", \"subnet\", \"any_subnet\".",
+						"port_id": schema.StringAttribute{
+							Description: "Existing port to attach. Array order is the NIC/boot order.",
 							Required:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive(
-									"external",
-									"subnet",
-									"any_subnet",
-								),
-							},
-						},
-						"interface_name": schema.StringAttribute{
-							Description: "Interface name. Defaults to `null` and is returned as `null` in the API response if not set.",
-							Optional:    true,
-						},
-						"ip_family": schema.StringAttribute{
-							Description: "Specify `ipv4`, `ipv6`, or `dual` to enable both.\nAvailable values: \"dual\", \"ipv4\", \"ipv6\".",
-							Optional:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive(
-									"dual",
-									"ipv4",
-									"ipv6",
-								),
-							},
 						},
 						"port_group": schema.Int64Attribute{
-							Description: "Specifies the trunk group to which this interface belongs. Applicable only for bare metal servers. Each unique port group is mapped to a separate trunk port. Use this to control how interfaces are grouped across trunks.",
+							Description: "0-based bond/trunk group, dense across all interfaces. Omitted defaults to group 0. Must be omitted on DPU/SmartNIC flavors.",
 							Computed:    true,
 							Optional:    true,
 							Validators: []validator.Int64{
 								int64validator.Between(0, 3),
 							},
-							Default: int64default.StaticInt64(0),
-						},
-						"network_id": schema.StringAttribute{
-							Description: "The network where the instance will be connected.",
-							Optional:    true,
-						},
-						"subnet_id": schema.StringAttribute{
-							Description: "The instance will get an IP address from this subnet.",
-							Optional:    true,
-						},
-						"floating_ip": schema.SingleNestedAttribute{
-							Description: "Allows the instance to have a public IP that can be reached from the internet.",
-							Optional:    true,
-							Attributes: map[string]schema.Attribute{
-								"source": schema.StringAttribute{
-									Description: "A new floating IP will be created and attached to the instance. A floating IP is a public IP that makes the instance accessible from the internet, even if it only has a private IP. It works like SNAT, allowing outgoing and incoming traffic.\nAvailable values: \"new\", \"existing\".",
-									Required:    true,
-									Validators: []validator.String{
-										stringvalidator.OneOfCaseInsensitive("new", "existing"),
-									},
-								},
-								"existing_floating_id": schema.StringAttribute{
-									Description: "An existing available floating IP id must be specified if the source is set to `existing`",
-									Optional:    true,
-								},
-							},
-						},
-						"ip_address": schema.StringAttribute{
-							Description: "You can specify a specific IP address from your subnet.",
-							Optional:    true,
 						},
 					},
 				},
-				PlanModifiers: []planmodifier.List{planmodifiers.ListRequiresReplaceIfNotNull()},
-			},
-			"apptemplate_id": schema.StringAttribute{
-				Description:   "Apptemplate ID. Either `image_id` or `apptemplate_id` is required.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
-			},
-			"image_id": schema.StringAttribute{
-				Description: "Image ID. Either `image_id` or `apptemplate_id` is required.",
-				Optional:    true,
-			},
-			"name_template": schema.StringAttribute{
-				Description:   "If you want server names to be automatically generated based on IP addresses, you can provide a name template instead of specifying the name manually. The template should include a placeholder that will be replaced during provisioning. Supported placeholders are: `{ip_octets}` (last 3 octets of the IP), `{two_ip_octets}`, and `{one_ip_octet}`.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
-			},
-			"password_wo": schema.StringAttribute{
-				Description:   "For Linux instances, 'username' and 'password' are used to create a new user. When only 'password' is provided, it is set as the password for the default user of the image. For Windows instances, 'username' cannot be specified. Use the 'password' field to set the password for the 'Admin' user on Windows. Use the 'user_data' field to provide a script to create new users on Windows. The password of the Admin user cannot be updated via 'user_data'.",
-				Optional:      true,
-				WriteOnly:     true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-			},
-			"password_wo_version": schema.Int64Attribute{
-				Description:   "Version of the password write-only field. Increment this value to trigger a replacement when changing the password.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
-			},
-			"ssh_key_name": schema.StringAttribute{
-				Description:   "Specifies the name of the SSH keypair, created via the\n[/v1/`ssh_keys` endpoint](/docs/api-reference/cloud/ssh-keys/add-or-generate-ssh-key).",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
-			},
-			"user_data": schema.StringAttribute{
-				Description: "String in base64 format. For Linux instances, 'user_data' is ignored when 'password' field is provided. For Windows instances, Admin user password is set by 'password' field and cannot be updated via 'user_data'. Examples of the `user_data`: https://cloudinit.readthedocs.io/en/latest/topics/examples.html",
-				Sensitive:   true,
-				Optional:    true,
-			},
-			"username": schema.StringAttribute{
-				Description:   "For Linux instances, 'username' and 'password' are used to create a new user. For Windows instances, 'username' cannot be specified. Use 'password' field to set the password for the 'Admin' user on Windows.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
-			},
-			"app_config": schema.MapAttribute{
-				Description:   "Parameters for the application template if creating the instance from an `apptemplate`.",
-				Optional:      true,
-				ElementType:   jsontypes.NormalizedType{},
-				PlanModifiers: []planmodifier.Map{planmodifiers.MapRequiresReplaceUnlessAdopting(importAdoptionPrivateKey)},
 			},
 			"name": schema.StringAttribute{
-				Description: "Server name.",
+				Description: "Server name. Auto-generated if omitted.",
 				Computed:    true,
 				Optional:    true,
 			},
 			"tags": schema.MapAttribute{
-				Description: "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
+				Description: "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewMapType[types.String](ctx),
 				ElementType: types.StringType,
 			},
 			"created_at": schema.StringAttribute{
-				Description: "Datetime when bare metal server was created",
+				Description: "Datetime when the server was created.",
 				Computed:    true,
 				CustomType:  timetypes.RFC3339Type{},
 			},
-			"region": schema.StringAttribute{
-				Description: "Region name",
-				Computed:    true,
-			},
 			"status": schema.StringAttribute{
-				Description: "Bare metal server status\nAvailable values: \"ACTIVE\", \"BUILD\", \"DELETED\", \"ERROR\", \"HARD_REBOOT\", \"MIGRATING\", \"PASSWORD\", \"PAUSED\", \"REBOOT\", \"REBUILD\", \"RESCUE\", \"RESIZE\", \"REVERT_RESIZE\", \"SHELVED\", \"SHELVED_OFFLOADED\", \"SHUTOFF\", \"SOFT_DELETED\", \"SUSPENDED\", \"UNKNOWN\", \"VERIFY_RESIZE\".",
-				Computed:    true,
-				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive(
-						"ACTIVE",
-						"BUILD",
-						"DELETED",
-						"ERROR",
-						"HARD_REBOOT",
-						"MIGRATING",
-						"PASSWORD",
-						"PAUSED",
-						"REBOOT",
-						"REBUILD",
-						"RESCUE",
-						"RESIZE",
-						"REVERT_RESIZE",
-						"SHELVED",
-						"SHELVED_OFFLOADED",
-						"SHUTOFF",
-						"SOFT_DELETED",
-						"SUSPENDED",
-						"UNKNOWN",
-						"VERIFY_RESIZE",
-					),
-				},
-			},
-			"vm_state": schema.StringAttribute{
-				Description: "Bare metal server state\nAvailable values: \"active\", \"building\", \"deleted\", \"error\", \"paused\", \"rescued\", \"resized\", \"shelved\", \"shelved_offloaded\", \"soft-deleted\", \"stopped\", \"suspended\".",
+				Description: "Canonical lifecycle status.\nAvailable values: \"active\", \"deleted\", \"deleting\", \"error\", \"provisioning\", \"rebooting\", \"rebuilding\", \"resizing\", \"stopped\", \"unknown\", \"updating\".",
 				Computed:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(
 						"active",
-						"building",
 						"deleted",
+						"deleting",
 						"error",
-						"paused",
-						"rescued",
-						"resized",
-						"shelved",
-						"shelved_offloaded",
-						"soft-deleted",
+						"provisioning",
+						"rebooting",
+						"rebuilding",
+						"resizing",
 						"stopped",
-						"suspended",
+						"unknown",
+						"updating",
 					),
 				},
 			},
-			"addresses": schema.MapAttribute{
-				Description: "Map of `network_name` to list of addresses in that network",
+			"updated_at": schema.StringAttribute{
+				Description: "Datetime when the server was last updated.",
 				Computed:    true,
-				CustomType:  customfield.NewMapType[customfield.NestedObjectList[CloudBaremetalServerAddressesModel]](ctx),
-				ElementType: types.ListType{
-					ElemType: types.ObjectType{
-						AttrTypes: map[string]attr.Type{"addr": schema.StringAttribute{
-							Description: "Address",
-							Required:    true,
-						}.GetType(), "type": schema.StringAttribute{
-							Description: "Type of the address\nAvailable values: \"floating\", \"fixed\".",
-							Required:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive("floating", "fixed"),
-							},
-						}.GetType(), "interface_name": schema.StringAttribute{
-							Description: "Interface name. This field will be `null` if `with_interfaces_name=true` is not set in the request when listing servers. It will also be `null` if the `interface_name` was not specified during server creation or when attaching the interface.",
-							Optional:    true,
-						}.GetType(), "subnet_id": schema.StringAttribute{
-							Description: "The unique identifier of the subnet associated with this address.",
-							Optional:    true,
-						}.GetType(), "subnet_name": schema.StringAttribute{
-							Description: "The name of the subnet associated with this address.",
-							Optional:    true,
-						}.GetType()},
-					},
-				},
+				CustomType:  timetypes.RFC3339Type{},
 			},
-			"blackhole_ports": schema.ListNestedAttribute{
-				Description: "IP addresses of the instances that are blackholed by DDoS mitigation system",
+			"system_tags": schema.MapAttribute{
+				Description: "Read-only key-value tags set by the platform.",
 				Computed:    true,
-				CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServerBlackholePortsModel](ctx),
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"alarm_end": schema.StringAttribute{
-							Description: "A date-time string giving the time that the alarm ended. If not yet ended, time will be given as 0001-01-01T00:00:00Z",
-							Computed:    true,
-							CustomType:  timetypes.RFC3339Type{},
-						},
-						"alarm_start": schema.StringAttribute{
-							Description: "A date-time string giving the time that the alarm started",
-							Computed:    true,
-							CustomType:  timetypes.RFC3339Type{},
-						},
-						"alarm_state": schema.StringAttribute{
-							Description: "Current state of alarm\nAvailable values: \"ALARM\", \"CLEAR\", \"MANUAL_CLEAR\", \"MANUAL_START\".",
-							Computed:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive(
-									"ALARM",
-									"CLEAR",
-									"MANUAL_CLEAR",
-									"MANUAL_START",
-								),
-							},
-						},
-						"alert_duration": schema.StringAttribute{
-							Description: "Total alert duration",
-							Computed:    true,
-						},
-						"destination_ip": schema.StringAttribute{
-							Description: "Notification destination IP address",
-							Computed:    true,
-						},
-						"id": schema.Int64Attribute{
-							Computed: true,
-						},
-					},
-				},
+				CustomType:  customfield.NewMapType[types.String](ctx),
+				ElementType: types.StringType,
 			},
-			"fixed_ip_assignments": schema.ListNestedAttribute{
-				Description: "Fixed IP assigned to instance",
+			"managed_by": schema.SingleNestedAttribute{
+				Description: "Service managing this server, or null if customer-operated.",
 				Computed:    true,
-				CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServerFixedIPAssignmentsModel](ctx),
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"external": schema.BoolAttribute{
-							Description: "Is network external",
-							Computed:    true,
-						},
-						"ip_address": schema.StringAttribute{
-							Description: "Ip address",
-							Computed:    true,
-						},
-						"subnet_id": schema.StringAttribute{
-							Description: "Interface subnet id",
-							Computed:    true,
-						},
-					},
-				},
-			},
-			"instance_isolation": schema.SingleNestedAttribute{
-				Description: "Instance isolation information. The value is null if the server is not isolated.",
-				Computed:    true,
-				CustomType:  customfield.NewNestedObjectType[CloudBaremetalServerInstanceIsolationModel](ctx),
+				CustomType:  customfield.NewNestedObjectType[CloudBaremetalServerManagedByModel](ctx),
 				Attributes: map[string]schema.Attribute{
-					"reason": schema.StringAttribute{
-						Description: "The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.",
+					"resource_id": schema.StringAttribute{
+						Description: "ID of the managing resource. Null when it is not known.",
 						Computed:    true,
+					},
+					"resource_name": schema.StringAttribute{
+						Description: "Name of the managing resource.",
+						Computed:    true,
+					},
+					"type": schema.StringAttribute{
+						Description: "Type of the managing service.\nAvailable values: \"k8s_cluster\".",
+						Computed:    true,
+						Validators: []validator.String{
+							stringvalidator.OneOfCaseInsensitive("k8s_cluster"),
+						},
 					},
 				},
 			},

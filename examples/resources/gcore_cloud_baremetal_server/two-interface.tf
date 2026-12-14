@@ -1,45 +1,50 @@
-# Create a private network and subnet (baremetal requires vlan, not vxlan)
-resource "gcore_cloud_network" "network" {
+# A bare metal server connects only to private networks of the type `vlan`.
+resource "gcore_cloud_network" "private" {
   project_id = 1
   region_id  = 1
-  name       = "my-network"
-  type       = "vlan"
+
+  name = "my-bare-metal-network"
+  type = "vlan"
 }
 
-resource "gcore_cloud_network_subnet" "subnet" {
-  project_id      = 1
-  region_id       = 1
-  name            = "my-subnet"
-  cidr            = "192.168.10.0/24"
-  network_id      = gcore_cloud_network.network.id
-  dns_nameservers = ["8.8.4.4", "1.1.1.1"]
-}
-
-# Create an SSH key for baremetal server access
-resource "gcore_cloud_ssh_key" "my_key" {
+resource "gcore_cloud_network_subnet" "private" {
   project_id = 1
-  name       = "my-keypair"
-  public_key = "ssh-ed25519 ...your public key... user@example.com"
+  region_id  = 1
+
+  network_id = gcore_cloud_network.private.id
+  name       = "my-bare-metal-subnet"
+  cidr       = "192.168.10.0/24"
 }
 
-# Create a baremetal server with two interfaces: one public, one private
-resource "gcore_cloud_baremetal_server" "server_with_two_interfaces" {
-  project_id   = 1
-  region_id    = 1
-  flavor       = "bm1-infrastructure-small"
-  name         = "my-bare-metal"
-  image_id     = "0f25a566-91a4-4507-aa42-bdd732fb998d"
-  ssh_key_name = gcore_cloud_ssh_key.my_key.name
+resource "gcore_cloud_port" "public" {
+  project_id = 1
+  region_id  = 1
+
+  security_group_ids = []
+}
+
+resource "gcore_cloud_port" "private" {
+  project_id = 1
+  region_id  = 1
+
+  network_id         = gcore_cloud_network.private.id
+  ip_assignments     = [{ subnet_id = gcore_cloud_network_subnet.private.id }]
+  security_group_ids = []
+}
+
+# Create a bare metal server with a public interface and a private interface.
+# The first interface is the physical interface of the server and stays for its whole life.
+# To add an interface later, add its port at the end of the list.
+resource "gcore_cloud_baremetal_server" "server" {
+  project_id = 1
+  region_id  = 1
+
+  name        = "my-bare-metal"
+  flavor_name = "bm1-hf-medium"
+  image_id    = "0f25a566-91a4-4507-aa42-bdd732fb998d"
 
   interfaces = [
-    {
-      type      = "external"
-      ip_family = "ipv4"
-    },
-    {
-      type       = "subnet"
-      network_id = gcore_cloud_network.network.id
-      subnet_id  = gcore_cloud_network_subnet.subnet.id
-    },
+    { port_id = gcore_cloud_port.public.id },
+    { port_id = gcore_cloud_port.private.id },
   ]
 }

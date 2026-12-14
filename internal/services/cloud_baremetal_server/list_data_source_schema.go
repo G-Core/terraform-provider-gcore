@@ -6,11 +6,10 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -21,132 +20,270 @@ var _ datasource.DataSourceWithConfigValidators = (*CloudBaremetalServersDataSou
 
 func ListDataSourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Bare metal servers are dedicated physical machines with direct hardware access, supporting provisioning, rebuilding, and network configuration within a cloud region.",
+		MarkdownDescription: "Bare metal servers are dedicated physical machines that boot an OS image from a local disk and connect to networks through ports, in any region of the project.",
 		Attributes: map[string]schema.Attribute{
 			"project_id": schema.Int64Attribute{
-				Description: "Project ID",
+				Description: "Project ID.",
+				Required:    true,
+			},
+			"managed": schema.BoolAttribute{
+				Description: "Filter by managed status. true = managed by a service, false = customer-operated.",
 				Optional:    true,
 			},
-			"region_id": schema.Int64Attribute{
-				Description: "Region ID",
-				Optional:    true,
-			},
-			"changes_before": schema.StringAttribute{
-				Description: "Filters the instances by a date and time stamp when the instances last changed.",
-				Optional:    true,
-				CustomType:  timetypes.RFC3339Type{},
-			},
-			"changes_since": schema.StringAttribute{
-				Description: "Filters the instances by a date and time stamp when the instances last changed status.",
-				Optional:    true,
-				CustomType:  timetypes.RFC3339Type{},
-			},
-			"flavor_id": schema.StringAttribute{
-				Description: "Filter out instances by `flavor_id`. Flavor id must match exactly.",
-				Optional:    true,
-			},
-			"flavor_prefix": schema.StringAttribute{
-				Description: "Filter out instances by `flavor_prefix`.",
-				Optional:    true,
-			},
-			"ip": schema.StringAttribute{
-				Description: "An IPv4 address to filter results by. Note: partial matches are allowed. For example, searching for 192.168.0.1 will return 192.168.0.1, 192.168.0.10, 192.168.0.110, and so on.",
-				Optional:    true,
-			},
-			"name": schema.StringAttribute{
-				Description: "Filter instances by name. You can provide a full or partial name, instances with matching names will be returned. For example, entering 'test' will return all instances that contain 'test' in their name.",
-				Optional:    true,
-			},
-			"only_with_fixed_external_ip": schema.BoolAttribute{
-				Description: "Return bare metals only with external fixed IP addresses.",
-				Optional:    true,
-			},
-			"profile_name": schema.StringAttribute{
-				Description: "Filter result by ddos protection profile name. Effective only with `with_ddos` set to true.",
-				Optional:    true,
-			},
-			"protection_status": schema.StringAttribute{
-				Description: "Filter result by DDoS `protection_status`. Effective only with `with_ddos` set to true. (Active, Queued or Error)\nAvailable values: \"Active\", \"Queued\", \"Error\".",
+			"managed_by": schema.StringAttribute{
+				Description: "Filter by manager type, e.g. `k8s_cluster`.\nAvailable values: \"k8s_cluster\".",
 				Optional:    true,
 				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive(
-						"Active",
-						"Queued",
-						"Error",
-					),
+					stringvalidator.OneOfCaseInsensitive("k8s_cluster"),
 				},
 			},
-			"status": schema.StringAttribute{
-				Description: "Filters instances by a server status, as a string.\nAvailable values: \"ACTIVE\", \"BUILD\", \"ERROR\", \"HARD_REBOOT\", \"REBOOT\", \"REBUILD\", \"RESCUE\", \"SHUTOFF\", \"SUSPENDED\".",
-				Optional:    true,
-				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive(
-						"ACTIVE",
-						"BUILD",
-						"ERROR",
-						"HARD_REBOOT",
-						"REBOOT",
-						"REBUILD",
-						"RESCUE",
-						"SHUTOFF",
-						"SUSPENDED",
-					),
-				},
-			},
-			"tag_key_value": schema.StringAttribute{
-				Description: "Optional. Filter by tag key-value pairs.",
-				Optional:    true,
-			},
-			"type_ddos_profile": schema.StringAttribute{
-				Description: "Return bare metals either only with advanced or only basic DDoS protection. Effective only with `with_ddos` set to true. (advanced or basic)\nAvailable values: \"basic\", \"advanced\".",
-				Optional:    true,
-				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive("basic", "advanced"),
-				},
-			},
-			"uuid": schema.StringAttribute{
-				Description: "Filter the server list result by the UUID of the server. Allowed UUID part",
-				Optional:    true,
-			},
-			"tag_value": schema.ListAttribute{
-				Description: "Optional. Filter by tag values. ?`tag_value`=value1&`tag_value`=value2",
+			"ids": schema.ListAttribute{
+				Description: "Filter by baremetal server UUID(s).",
 				Optional:    true,
 				ElementType: types.StringType,
 			},
-			"include_k8s": schema.BoolAttribute{
-				Description: "Include managed k8s worker nodes",
-				Computed:    true,
+			"managed_by_resource_ids": schema.ListAttribute{
+				Description: "Filter by managing resource ID(s).",
 				Optional:    true,
+				ElementType: types.StringType,
 			},
-			"only_isolated": schema.BoolAttribute{
-				Description: "Include only isolated instances",
-				Computed:    true,
+			"managed_by_resource_names": schema.ListAttribute{
+				Description: "Filter by managing resource name(s).",
 				Optional:    true,
+				ElementType: types.StringType,
+			},
+			"network_ids": schema.ListAttribute{
+				Description: "Filter by network ID(s) the server has a port on.",
+				Optional:    true,
+				ElementType: types.StringType,
+			},
+			"region_ids": schema.ListAttribute{
+				Description: "Filter by region ID(s). Omit = all regions.",
+				Optional:    true,
+				ElementType: types.Int64Type,
+			},
+			"statuses": schema.ListAttribute{
+				Description: "Filter by lifecycle status(es).",
+				Optional:    true,
+				Validators: []validator.List{
+					listvalidator.ValueStringsAre(
+						stringvalidator.OneOfCaseInsensitive(
+							"active",
+							"deleted",
+							"deleting",
+							"error",
+							"provisioning",
+							"rebooting",
+							"rebuilding",
+							"resizing",
+							"stopped",
+							"unknown",
+							"updating",
+						),
+					),
+				},
+				ElementType: types.StringType,
+			},
+			"subnet_ids": schema.ListAttribute{
+				Description: "Filter by subnet ID(s).",
+				Optional:    true,
+				ElementType: types.StringType,
+			},
+			"tags": schema.MapAttribute{
+				Description: "Filter by exact tag key-value pairs, e.g. `tags[env]=prod&tags[team]=core`. Repeat a key to match any of several values for it, e.g. `tags[env]=prod&tags[env]=dev`. Values for one key are ORed, different keys are ANDed; values match case-insensitively.",
+				Optional:    true,
+				ElementType: types.ListType{
+					ElemType: types.StringType,
+				},
+			},
+			"created_at": schema.SingleNestedAttribute{
+				Description: "Range filter on creation time.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"gt": schema.StringAttribute{
+						Description: "Strictly after this timestamp, e.g. `[gt]=2026-01-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"gte": schema.StringAttribute{
+						Description: "At or after this timestamp (inclusive), e.g. `[gte]=2026-01-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"lt": schema.StringAttribute{
+						Description: "Strictly before this timestamp, e.g. `[lt]=2026-02-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"lte": schema.StringAttribute{
+						Description: "At or before this timestamp (inclusive), e.g. `[lte]=2026-02-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+				},
+			},
+			"flavor_name": schema.SingleNestedAttribute{
+				Description: "Operator flavor name filter.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"contains": schema.ListAttribute{
+						Description: "Case-insensitive substring, e.g. `[contains]=web`. Repeat the key to match any substring.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"exact": schema.ListAttribute{
+						Description: "Case-insensitive exact match, e.g. `[exact]=web-1`. Repeat the key to match any of several.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"prefix": schema.ListAttribute{
+						Description: "Case-insensitive starts-with, e.g. `[prefix]=prod-`. Repeat the key to match any prefix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"suffix": schema.ListAttribute{
+						Description: "Case-insensitive ends-with, e.g. `[suffix]=-db`. Repeat the key to match any suffix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+				},
+			},
+			"ip_address": schema.SingleNestedAttribute{
+				Description: "Filter by an IP address of a port of the server. The filter compares the fixed IPs and the floating IPs of the port.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"contains": schema.ListAttribute{
+						Description: "Substring match on IP address, e.g. `[contains]=192.168`. Repeat the key to match any substring.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"exact": schema.ListAttribute{
+						Description: "Exact IP match, e.g. `[exact]=192.168.1.10`. Repeat the key to match any of several.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+				},
+			},
+			"name": schema.SingleNestedAttribute{
+				Description: "Operator name filter, e.g. name[contains]=web.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"contains": schema.ListAttribute{
+						Description: "Case-insensitive substring, e.g. `[contains]=web`. Repeat the key to match any substring.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"exact": schema.ListAttribute{
+						Description: "Case-insensitive exact match, e.g. `[exact]=web-1`. Repeat the key to match any of several.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"prefix": schema.ListAttribute{
+						Description: "Case-insensitive starts-with, e.g. `[prefix]=prod-`. Repeat the key to match any prefix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"suffix": schema.ListAttribute{
+						Description: "Case-insensitive ends-with, e.g. `[suffix]=-db`. Repeat the key to match any suffix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+				},
+			},
+			"tag_key": schema.SingleNestedAttribute{
+				Description: "Filter by tag key regardless of value, e.g. `tag_key[contains]=team`.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"contains": schema.ListAttribute{
+						Description: "Case-insensitive substring, e.g. `[contains]=web`. Repeat the key to match any substring.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"exact": schema.ListAttribute{
+						Description: "Case-insensitive exact match, e.g. `[exact]=web-1`. Repeat the key to match any of several.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"prefix": schema.ListAttribute{
+						Description: "Case-insensitive starts-with, e.g. `[prefix]=prod-`. Repeat the key to match any prefix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"suffix": schema.ListAttribute{
+						Description: "Case-insensitive ends-with, e.g. `[suffix]=-db`. Repeat the key to match any suffix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+				},
+			},
+			"tag_value": schema.SingleNestedAttribute{
+				Description: "Filter by tag value regardless of key, e.g. `tag_value[prefix]=prod`.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"contains": schema.ListAttribute{
+						Description: "Case-insensitive substring, e.g. `[contains]=web`. Repeat the key to match any substring.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"exact": schema.ListAttribute{
+						Description: "Case-insensitive exact match, e.g. `[exact]=web-1`. Repeat the key to match any of several.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"prefix": schema.ListAttribute{
+						Description: "Case-insensitive starts-with, e.g. `[prefix]=prod-`. Repeat the key to match any prefix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+					"suffix": schema.ListAttribute{
+						Description: "Case-insensitive ends-with, e.g. `[suffix]=-db`. Repeat the key to match any suffix.",
+						Optional:    true,
+						ElementType: types.StringType,
+					},
+				},
+			},
+			"updated_at": schema.SingleNestedAttribute{
+				Description: "Range filter on last-update time.",
+				Optional:    true,
+				Attributes: map[string]schema.Attribute{
+					"gt": schema.StringAttribute{
+						Description: "Strictly after this timestamp, e.g. `[gt]=2026-01-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"gte": schema.StringAttribute{
+						Description: "At or after this timestamp (inclusive), e.g. `[gte]=2026-01-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"lt": schema.StringAttribute{
+						Description: "Strictly before this timestamp, e.g. `[lt]=2026-02-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+					"lte": schema.StringAttribute{
+						Description: "At or before this timestamp (inclusive), e.g. `[lte]=2026-02-01T00:00:00Z`.",
+						Optional:    true,
+						CustomType:  timetypes.RFC3339Type{},
+					},
+				},
 			},
 			"order_by": schema.StringAttribute{
-				Description: "Order by field and direction.\nAvailable values: \"created.asc\", \"created.desc\", \"name.asc\", \"name.desc\", \"status.asc\", \"status.desc\".",
+				Description: "Sort field and direction.\nAvailable values: \"created_at.asc\", \"created_at.desc\", \"name.asc\", \"name.desc\", \"region_id.asc\", \"region_id.desc\", \"status.asc\", \"status.desc\".",
 				Computed:    true,
 				Optional:    true,
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(
-						"created.asc",
-						"created.desc",
+						"created_at.asc",
+						"created_at.desc",
 						"name.asc",
 						"name.desc",
+						"region_id.asc",
+						"region_id.desc",
 						"status.asc",
 						"status.desc",
 					),
 				},
-			},
-			"with_ddos": schema.BoolAttribute{
-				Description: "Include DDoS profile information for bare-metal servers in the response when set to `true`. Otherwise, the `ddos_profile` field in the response is `null` by default.",
-				Computed:    true,
-				Optional:    true,
-			},
-			"with_interfaces_name": schema.BoolAttribute{
-				Description: "Include `interface_name` in the addresses",
-				Computed:    true,
-				Optional:    true,
 			},
 			"max_items": schema.Int64Attribute{
 				Description: "Max items to fetch, default: 1000",
@@ -162,450 +299,166 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
-							Description: "Bare metal server ID",
+							Description: "Baremetal server ID.",
 							Computed:    true,
-						},
-						"addresses": schema.MapAttribute{
-							Description: "Map of `network_name` to list of addresses in that network",
-							Computed:    true,
-							CustomType:  customfield.NewMapType[customfield.NestedObjectList[CloudBaremetalServersAddressesDataSourceModel]](ctx),
-							ElementType: types.ListType{
-								ElemType: types.ObjectType{
-									AttrTypes: map[string]attr.Type{"addr": schema.StringAttribute{
-										Description: "Address",
-										Required:    true,
-									}.GetType(), "type": schema.StringAttribute{
-										Description: "Type of the address\nAvailable values: \"floating\", \"fixed\".",
-										Required:    true,
-										Validators: []validator.String{
-											stringvalidator.OneOfCaseInsensitive("floating", "fixed"),
-										},
-									}.GetType(), "interface_name": schema.StringAttribute{
-										Description: "Interface name. This field will be `null` if `with_interfaces_name=true` is not set in the request when listing servers. It will also be `null` if the `interface_name` was not specified during server creation or when attaching the interface.",
-										Optional:    true,
-									}.GetType(), "subnet_id": schema.StringAttribute{
-										Description: "The unique identifier of the subnet associated with this address.",
-										Optional:    true,
-									}.GetType(), "subnet_name": schema.StringAttribute{
-										Description: "The name of the subnet associated with this address.",
-										Optional:    true,
-									}.GetType()},
-								},
-							},
-						},
-						"blackhole_ports": schema.ListNestedAttribute{
-							Description: "IP addresses of the instances that are blackholed by DDoS mitigation system",
-							Computed:    true,
-							CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersBlackholePortsDataSourceModel](ctx),
-							NestedObject: schema.NestedAttributeObject{
-								Attributes: map[string]schema.Attribute{
-									"alarm_end": schema.StringAttribute{
-										Description: "A date-time string giving the time that the alarm ended. If not yet ended, time will be given as 0001-01-01T00:00:00Z",
-										Computed:    true,
-										CustomType:  timetypes.RFC3339Type{},
-									},
-									"alarm_start": schema.StringAttribute{
-										Description: "A date-time string giving the time that the alarm started",
-										Computed:    true,
-										CustomType:  timetypes.RFC3339Type{},
-									},
-									"alarm_state": schema.StringAttribute{
-										Description: "Current state of alarm\nAvailable values: \"ALARM\", \"CLEAR\", \"MANUAL_CLEAR\", \"MANUAL_START\".",
-										Computed:    true,
-										Validators: []validator.String{
-											stringvalidator.OneOfCaseInsensitive(
-												"ALARM",
-												"CLEAR",
-												"MANUAL_CLEAR",
-												"MANUAL_START",
-											),
-										},
-									},
-									"alert_duration": schema.StringAttribute{
-										Description: "Total alert duration",
-										Computed:    true,
-									},
-									"destination_ip": schema.StringAttribute{
-										Description: "Notification destination IP address",
-										Computed:    true,
-									},
-									"id": schema.Int64Attribute{
-										Computed: true,
-									},
-								},
-							},
 						},
 						"created_at": schema.StringAttribute{
-							Description: "Datetime when bare metal server was created",
+							Description: "Datetime when the server was created.",
 							Computed:    true,
 							CustomType:  timetypes.RFC3339Type{},
 						},
-						"creator_task_id": schema.StringAttribute{
-							Description: "Task that created this entity. The value is null if the server has no creator task ID.",
+						"flavor_name": schema.StringAttribute{
+							Description: "Flavor name.",
 							Computed:    true,
 						},
-						"ddos_profile": schema.SingleNestedAttribute{
-							Description: "Bare metal advanced DDoS protection profile. It is always `null` if query parameter `with_ddos=true` is not set.",
+						"image_id": schema.StringAttribute{
+							Description: "Image ID the server was provisioned from.",
 							Computed:    true,
-							CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersDDOSProfileDataSourceModel](ctx),
-							Attributes: map[string]schema.Attribute{
-								"id": schema.Int64Attribute{
-									Description: "Unique identifier for the DDoS protection profile",
-									Computed:    true,
-								},
-								"fields": schema.ListNestedAttribute{
-									Description: "List of configured field values for the protection profile",
-									Computed:    true,
-									CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersDDOSProfileFieldsDataSourceModel](ctx),
-									NestedObject: schema.NestedAttributeObject{
-										Attributes: map[string]schema.Attribute{
-											"id": schema.Int64Attribute{
-												Description: "Unique identifier for the DDoS protection field",
-												Computed:    true,
-											},
-											"base_field": schema.Int64Attribute{
-												Description: "ID of DDoS profile field",
-												Computed:    true,
-											},
-											"default": schema.StringAttribute{
-												Description: "Predefined default value for the field if not specified",
-												Computed:    true,
-											},
-											"description": schema.StringAttribute{
-												Description: "Detailed description explaining the field's purpose and usage guidelines",
-												Computed:    true,
-											},
-											"field_type": schema.StringAttribute{
-												Description: "Data type classification of the field (e.g., string, integer, array)",
-												Computed:    true,
-											},
-											"field_value": schema.StringAttribute{
-												Description: "Complex value for the DDoS profile field",
-												Computed:    true,
-												CustomType:  jsontypes.NormalizedType{},
-											},
-											"name": schema.StringAttribute{
-												Description: "Human-readable name of the protection field",
-												Computed:    true,
-											},
-											"required": schema.BoolAttribute{
-												Description: "Indicates whether this field must be provided when creating a protection profile",
-												Computed:    true,
-											},
-											"validation_schema": schema.StringAttribute{
-												Description: "JSON schema defining validation rules and constraints for the field value",
-												Computed:    true,
-												CustomType:  jsontypes.NormalizedType{},
-											},
-										},
-									},
-								},
-								"options": schema.SingleNestedAttribute{
-									Description: "Configuration options controlling profile activation and BGP routing",
-									Computed:    true,
-									CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersDDOSProfileOptionsDataSourceModel](ctx),
-									Attributes: map[string]schema.Attribute{
-										"active": schema.BoolAttribute{
-											Description: "Controls whether the DDoS protection profile is enabled and actively protecting the resource",
-											Computed:    true,
-										},
-										"bgp": schema.BoolAttribute{
-											Description: "Enables Border Gateway Protocol (BGP) routing for DDoS protection traffic",
-											Computed:    true,
-										},
-									},
-								},
-								"profile_template": schema.SingleNestedAttribute{
-									Description: "Complete template configuration data used for this profile",
-									Computed:    true,
-									CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersDDOSProfileProfileTemplateDataSourceModel](ctx),
-									Attributes: map[string]schema.Attribute{
-										"id": schema.Int64Attribute{
-											Description: "Unique identifier for the DDoS protection template",
-											Computed:    true,
-										},
-										"description": schema.StringAttribute{
-											Description: "Detailed description explaining the template's purpose and use cases",
-											Computed:    true,
-										},
-										"fields": schema.ListNestedAttribute{
-											Description: "List of configurable fields that define the template's protection parameters",
-											Computed:    true,
-											CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersDDOSProfileProfileTemplateFieldsDataSourceModel](ctx),
-											NestedObject: schema.NestedAttributeObject{
-												Attributes: map[string]schema.Attribute{
-													"id": schema.Int64Attribute{
-														Description: "Unique identifier for the DDoS protection field",
-														Computed:    true,
+						},
+						"interfaces": schema.ListNestedAttribute{
+							Description: "Attached network interfaces with trunk/bond metadata.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersInterfacesDataSourceModel](ctx),
+							NestedObject: schema.NestedAttributeObject{
+								Attributes: map[string]schema.Attribute{
+									"ip_assignments": schema.ListNestedAttribute{
+										Description: "Fixed IPs assigned to the port, each with its floating IP.",
+										Computed:    true,
+										CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersInterfacesIPAssignmentsDataSourceModel](ctx),
+										NestedObject: schema.NestedAttributeObject{
+											Attributes: map[string]schema.Attribute{
+												"floating_ip": schema.SingleNestedAttribute{
+													Description: "Floating IP that translates this address. `null` when the address has no floating IP. An IPv6 address always has `null`.",
+													Computed:    true,
+													CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersInterfacesIPAssignmentsFloatingIPDataSourceModel](ctx),
+													Attributes: map[string]schema.Attribute{
+														"id": schema.StringAttribute{
+															Description: "Floating IP ID.",
+															Computed:    true,
+														},
+														"ip_address": schema.StringAttribute{
+															Description: "Public IP address of the floating IP.",
+															Computed:    true,
+														},
 													},
-													"default": schema.StringAttribute{
-														Description: "Predefined default value for the field if not specified",
-														Computed:    true,
-													},
-													"description": schema.StringAttribute{
-														Description: "Detailed description explaining the field's purpose and usage guidelines",
-														Computed:    true,
-													},
-													"field_type": schema.StringAttribute{
-														Description: "Data type classification of the field (e.g., string, integer, array)",
-														Computed:    true,
-													},
-													"name": schema.StringAttribute{
-														Description: "Human-readable name of the protection field",
-														Computed:    true,
-													},
-													"required": schema.BoolAttribute{
-														Description: "Indicates whether this field must be provided when creating a protection profile",
-														Computed:    true,
-													},
-													"validation_schema": schema.StringAttribute{
-														Description: "JSON schema defining validation rules and constraints for the field value",
-														Computed:    true,
-														CustomType:  jsontypes.NormalizedType{},
-													},
+												},
+												"ip_address": schema.StringAttribute{
+													Description: "The IP address assigned to the port from the specified subnet",
+													Computed:    true,
+												},
+												"subnet_id": schema.StringAttribute{
+													Description: "ID of the subnet that allocated the IP",
+													Computed:    true,
 												},
 											},
 										},
-										"name": schema.StringAttribute{
-											Description: "Human-readable name of the protection template",
-											Computed:    true,
-										},
 									},
-								},
-								"profile_template_description": schema.StringAttribute{
-									Description: "Detailed description of the protection template used for this profile",
-									Computed:    true,
-								},
-								"protocols": schema.ListNestedAttribute{
-									Description: "List of network protocols and ports configured for protection",
-									Computed:    true,
-									CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersDDOSProfileProtocolsDataSourceModel](ctx),
-									NestedObject: schema.NestedAttributeObject{
+									"mac_address": schema.StringAttribute{
+										Description: "Port MAC address.",
+										Computed:    true,
+									},
+									"network_id": schema.StringAttribute{
+										Description: "Network the port is attached to.",
+										Computed:    true,
+									},
+									"port_group": schema.Int64Attribute{
+										Description: "0-based bond index. `null` on DPU/SmartNIC bare metal (no trunk).",
+										Computed:    true,
+									},
+									"port_id": schema.StringAttribute{
+										Description: "ID of the port that connects the server to the network.",
+										Computed:    true,
+									},
+									"trunk": schema.SingleNestedAttribute{
+										Description: "Trunk role within the bond. `null` when the port is not part of a trunk.",
+										Computed:    true,
+										CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersInterfacesTrunkDataSourceModel](ctx),
 										Attributes: map[string]schema.Attribute{
-											"port": schema.StringAttribute{
-												Description: "Network port number for which protocols are configured",
+											"role": schema.StringAttribute{
+												Description: "Role of this interface within its bond/trunk.\nAvailable values: \"parent\", \"sub_port\".",
+												Computed:    true,
+												Validators: []validator.String{
+													stringvalidator.OneOfCaseInsensitive("parent", "sub_port"),
+												},
+											},
+											"parent_port_id": schema.StringAttribute{
+												Description: "Parent (bond) port ID.",
 												Computed:    true,
 											},
-											"protocols": schema.ListAttribute{
-												Description: "List of network protocols enabled on the specified port",
-												Computed:    true,
-												CustomType:  customfield.NewListType[types.String](ctx),
-												ElementType: types.StringType,
-											},
-										},
-									},
-								},
-								"site": schema.StringAttribute{
-									Description: "Geographic site identifier where the protection is deployed",
-									Computed:    true,
-								},
-								"status": schema.SingleNestedAttribute{
-									Description: "Current operational status and any error information for the profile",
-									Computed:    true,
-									CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersDDOSProfileStatusDataSourceModel](ctx),
-									Attributes: map[string]schema.Attribute{
-										"error_description": schema.StringAttribute{
-											Description: "Detailed error message describing any issues with the profile operation",
-											Computed:    true,
-										},
-										"status": schema.StringAttribute{
-											Description: "Current operational status of the DDoS protection profile",
-											Computed:    true,
 										},
 									},
 								},
 							},
 						},
-						"fixed_ip_assignments": schema.ListNestedAttribute{
-							Description: "Fixed IP assigned to instance",
+						"managed_by": schema.SingleNestedAttribute{
+							Description: "Service managing this server, or null if customer-operated.",
 							Computed:    true,
-							CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersFixedIPAssignmentsDataSourceModel](ctx),
-							NestedObject: schema.NestedAttributeObject{
-								Attributes: map[string]schema.Attribute{
-									"external": schema.BoolAttribute{
-										Description: "Is network external",
-										Computed:    true,
-									},
-									"ip_address": schema.StringAttribute{
-										Description: "Ip address",
-										Computed:    true,
-									},
-									"subnet_id": schema.StringAttribute{
-										Description: "Interface subnet id",
-										Computed:    true,
-									},
-								},
-							},
-						},
-						"flavor": schema.SingleNestedAttribute{
-							Description: "Flavor details",
-							Computed:    true,
-							CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersFlavorDataSourceModel](ctx),
+							CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersManagedByDataSourceModel](ctx),
 							Attributes: map[string]schema.Attribute{
-								"architecture": schema.StringAttribute{
-									Description: "CPU architecture",
+								"resource_id": schema.StringAttribute{
+									Description: "ID of the managing resource. Null when it is not known.",
 									Computed:    true,
 								},
-								"flavor_id": schema.StringAttribute{
-									Description: "Flavor ID is the same as name",
+								"resource_name": schema.StringAttribute{
+									Description: "Name of the managing resource.",
 									Computed:    true,
 								},
-								"flavor_name": schema.StringAttribute{
-									Description: "Flavor name",
+								"type": schema.StringAttribute{
+									Description: "Type of the managing service.\nAvailable values: \"k8s_cluster\".",
 									Computed:    true,
-								},
-								"hardware_description": schema.SingleNestedAttribute{
-									Description: "Additional hardware description",
-									Computed:    true,
-									CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersFlavorHardwareDescriptionDataSourceModel](ctx),
-									Attributes: map[string]schema.Attribute{
-										"cpu": schema.StringAttribute{
-											Description: "Human-readable CPU description",
-											Computed:    true,
-										},
-										"disk": schema.StringAttribute{
-											Description: "Human-readable disk description",
-											Computed:    true,
-										},
-										"license": schema.StringAttribute{
-											Description: "If the flavor is licensed, this field contains the license type",
-											Computed:    true,
-										},
-										"network": schema.StringAttribute{
-											Description: "Human-readable NIC description",
-											Computed:    true,
-										},
-										"ram": schema.StringAttribute{
-											Description: "Human-readable RAM description",
-											Computed:    true,
-										},
+									Validators: []validator.String{
+										stringvalidator.OneOfCaseInsensitive("k8s_cluster"),
 									},
-								},
-								"os_type": schema.StringAttribute{
-									Description: "Operating system",
-									Computed:    true,
-								},
-								"ram": schema.Int64Attribute{
-									Description: "RAM size in MiB",
-									Computed:    true,
-								},
-								"resource_class": schema.StringAttribute{
-									Description: "Flavor resource class for mapping to hardware capacity",
-									Computed:    true,
-								},
-								"vcpus": schema.Int64Attribute{
-									Description: "Virtual CPU count. For bare metal flavors, it's a physical CPU count",
-									Computed:    true,
-								},
-							},
-						},
-						"instance_isolation": schema.SingleNestedAttribute{
-							Description: "Instance isolation information. The value is null if the server is not isolated.",
-							Computed:    true,
-							CustomType:  customfield.NewNestedObjectType[CloudBaremetalServersInstanceIsolationDataSourceModel](ctx),
-							Attributes: map[string]schema.Attribute{
-								"reason": schema.StringAttribute{
-									Description: "The reason of instance isolation if it is isolated from external internet. The value is null if no reason is recorded.",
-									Computed:    true,
 								},
 							},
 						},
 						"name": schema.StringAttribute{
-							Description: "Bare metal server name",
-							Computed:    true,
-						},
-						"project_id": schema.Int64Attribute{
-							Description: "Project ID",
-							Computed:    true,
-						},
-						"region": schema.StringAttribute{
-							Description: "Region name",
+							Description: "Baremetal server name.",
 							Computed:    true,
 						},
 						"region_id": schema.Int64Attribute{
-							Description: "Region ID",
+							Description: "Region ID.",
 							Computed:    true,
 						},
-						"ssh_key_name": schema.StringAttribute{
-							Description: "SSH key assigned to bare metal server. The value is null if no key pair is set.",
+						"ssh_key_id": schema.StringAttribute{
+							Description: "ID of the SSH key of the default user, or null.",
 							Computed:    true,
 						},
 						"status": schema.StringAttribute{
-							Description: "Bare metal server status\nAvailable values: \"ACTIVE\", \"BUILD\", \"DELETED\", \"ERROR\", \"HARD_REBOOT\", \"MIGRATING\", \"PASSWORD\", \"PAUSED\", \"REBOOT\", \"REBUILD\", \"RESCUE\", \"RESIZE\", \"REVERT_RESIZE\", \"SHELVED\", \"SHELVED_OFFLOADED\", \"SHUTOFF\", \"SOFT_DELETED\", \"SUSPENDED\", \"UNKNOWN\", \"VERIFY_RESIZE\".",
-							Computed:    true,
-							Validators: []validator.String{
-								stringvalidator.OneOfCaseInsensitive(
-									"ACTIVE",
-									"BUILD",
-									"DELETED",
-									"ERROR",
-									"HARD_REBOOT",
-									"MIGRATING",
-									"PASSWORD",
-									"PAUSED",
-									"REBOOT",
-									"REBUILD",
-									"RESCUE",
-									"RESIZE",
-									"REVERT_RESIZE",
-									"SHELVED",
-									"SHELVED_OFFLOADED",
-									"SHUTOFF",
-									"SOFT_DELETED",
-									"SUSPENDED",
-									"UNKNOWN",
-									"VERIFY_RESIZE",
-								),
-							},
-						},
-						"tags": schema.ListNestedAttribute{
-							Description: "List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
-							Computed:    true,
-							CustomType:  customfield.NewNestedObjectListType[CloudBaremetalServersTagsDataSourceModel](ctx),
-							NestedObject: schema.NestedAttributeObject{
-								Attributes: map[string]schema.Attribute{
-									"key": schema.StringAttribute{
-										Description: "Tag key. Maximum 255 characters. Cannot contain spaces, tabs, newlines, empty string or '=' character. Cannot contain characters from U+0080 to U+00FF or above U+FFFF.",
-										Computed:    true,
-									},
-									"read_only": schema.BoolAttribute{
-										Description: "If true, the tag is read-only and cannot be modified by the user",
-										Computed:    true,
-									},
-									"value": schema.StringAttribute{
-										Description: "Tag value. Maximum 255 characters. Cannot contain spaces, tabs, newlines, empty string or '=' character. Cannot contain characters from U+0080 to U+00FF or above U+FFFF.",
-										Computed:    true,
-									},
-								},
-							},
-						},
-						"task_id": schema.StringAttribute{
-							Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-							Computed:    true,
-						},
-						"task_state": schema.StringAttribute{
-							Description: "Task state. The value is null if no operation is in progress.",
-							Computed:    true,
-						},
-						"vm_state": schema.StringAttribute{
-							Description: "Bare metal server state\nAvailable values: \"active\", \"building\", \"deleted\", \"error\", \"paused\", \"rescued\", \"resized\", \"shelved\", \"shelved_offloaded\", \"soft-deleted\", \"stopped\", \"suspended\".",
+							Description: "Canonical lifecycle status.\nAvailable values: \"active\", \"deleted\", \"deleting\", \"error\", \"provisioning\", \"rebooting\", \"rebuilding\", \"resizing\", \"stopped\", \"unknown\", \"updating\".",
 							Computed:    true,
 							Validators: []validator.String{
 								stringvalidator.OneOfCaseInsensitive(
 									"active",
-									"building",
 									"deleted",
+									"deleting",
 									"error",
-									"paused",
-									"rescued",
-									"resized",
-									"shelved",
-									"shelved_offloaded",
-									"soft-deleted",
+									"provisioning",
+									"rebooting",
+									"rebuilding",
+									"resizing",
 									"stopped",
-									"suspended",
+									"unknown",
+									"updating",
 								),
 							},
+						},
+						"system_tags": schema.MapAttribute{
+							Description: "Read-only key-value tags set by the platform.",
+							Computed:    true,
+							CustomType:  customfield.NewMapType[types.String](ctx),
+							ElementType: types.StringType,
+						},
+						"tags": schema.MapAttribute{
+							Description: "Customer-owned key-value tags.",
+							Computed:    true,
+							CustomType:  customfield.NewMapType[types.String](ctx),
+							ElementType: types.StringType,
+						},
+						"updated_at": schema.StringAttribute{
+							Description: "Datetime when the server was last updated.",
+							Computed:    true,
+							CustomType:  timetypes.RFC3339Type{},
 						},
 					},
 				},

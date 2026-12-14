@@ -18,7 +18,7 @@ func init() {
 		Name: "gcore_cloud_port",
 		F:    sweepCloudPorts,
 		// A port is skipped while attached, so sweep what holds it first.
-		Dependencies: []string{"gcore_cloud_instance", "gcore_cloud_load_balancer", "gcore_cloud_floating_ip"},
+		Dependencies: []string{"gcore_cloud_instance", "gcore_cloud_baremetal_server", "gcore_cloud_load_balancer", "gcore_cloud_floating_ip"},
 	})
 }
 

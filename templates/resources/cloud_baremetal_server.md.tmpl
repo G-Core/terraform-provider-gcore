@@ -9,37 +9,84 @@ description: |-
 
 {{ .Description }}
 
+A bare metal server belongs to a project and has a UUID. All server requests use the project route
+`/cloud/v1/projects/{project_id}/baremetal/servers`, without a region. `region_id` chooses the region
+where the server is created. Set both: the server does not take `cloud_project_id` or `cloud_region_id`
+of the provider.
+
+The server connects to networks through `gcore_cloud_port` resources that you create first, in the
+region of the server. The delete of the server keeps its ports and floating IPs.
+
+A change of `name`, `tags` or `interfaces` updates the server in place.
+
+A change of `image_id`, `ssh_key_id`, `user_data` or `password_wo_version` rebuilds the server in place.
+The rebuild writes the OS image to the local disk again, so all data on the disk is lost. The server keeps
+its ID, flavor, ports and floating IPs. The plan shows a warning before a rebuild. To stop an accidental
+rebuild, add these arguments to `ignore_changes`.
+
+A change of any other argument replaces the server. Removing `ssh_key_id` or `user_data` also replaces it.
+
 ## Example Usage
 
-### Baremetal server with one public interface
+### Bare metal server with one public interface
 
-Create a basic baremetal server with a single external IPv4 interface.
+A bare metal server without a DPU does not accept a port with security groups, so the port sets
+`security_group_ids = []`.
 
 {{tffile "examples/resources/gcore_cloud_baremetal_server/basic.tf"}}
 
-### Baremetal server with two interfaces
+### Bare metal server with two interfaces
 
-Create a baremetal server with two network interfaces: one public and one private.
+A private network for bare metal has the type `vlan`. The order of `interfaces` is the NIC order.
+The first interface stays for the whole life of the server. Add a new interface at the end of the list,
+and remove any interface except the first. The API does not reorder interfaces, and it does not move
+an attached port to another `port_group`.
 
 {{tffile "examples/resources/gcore_cloud_baremetal_server/two-interface.tf"}}
 
-### Windows baremetal server
+### Windows bare metal server
 
-Create a Windows baremetal server with a public interface.
+Terraform does not store the write-only `password_wo`. To rebuild the server with a new password,
+change the password and increment `password_wo_version`.
 
 {{tffile "examples/resources/gcore_cloud_baremetal_server/windows.tf"}}
 
-### Baremetal server with floating IP
+## Migrate from the region API
 
-Create a baremetal server and attach a floating IP address for external access.
+Earlier `2.0.0` pre-releases created the server through the region API. The resource keeps its name and
+the server keeps its UUID, so the state needs no change. Update the configuration:
 
-{{tffile "examples/resources/gcore_cloud_baremetal_server/fip.tf"}}
+- Rename `flavor` to `flavor_name`.
+- Replace `ssh_key_name` with `ssh_key_id`, the ID of a `gcore_cloud_ssh_key`.
+- Remove `username`, `name_template`, `apptemplate_id` and `app_config`.
+- Replace each `interfaces` entry with `{ port_id = ... }`. Import each port of the server as a
+  `gcore_cloud_port`. The data source `gcore_cloud_baremetal_server` lists the port IDs in `interfaces`.
 
-### Windows baremetal server with two users
+```terraform
+import {
+  to = gcore_cloud_port.public
+  id = "<project_id>/<port_id>"
+}
 
-Create a Windows baremetal server and use userdata to add a second user during provisioning.
+resource "gcore_cloud_port" "public" {
+  project_id         = 1
+  region_id          = 1
+  security_group_ids = []
+}
 
-{{tffile "examples/resources/gcore_cloud_baremetal_server/windows-userdata.tf"}}
+resource "gcore_cloud_baremetal_server" "server" {
+  project_id  = 1
+  region_id   = 1
+  name        = "my-bare-metal"
+  flavor_name = "bm1-hf-medium"
+  image_id    = "0f25a566-91a4-4507-aa42-bdd732fb998d"
+  interfaces  = [{ port_id = gcore_cloud_port.public.id }]
+}
+```
+
+Run `terraform plan`. The plan imports the ports and changes nothing. A server that was created with
+`user_data` needs `ignore_changes = [user_data]`, see the import section. A new `image_id` or `user_data`
+rebuilds the server in place, as before.
 
 {{ .SchemaMarkdown | trimspace }}
 
@@ -49,4 +96,17 @@ Create a Windows baremetal server and use userdata to add a second user during p
 Import is supported using the following syntax:
 
 {{ codefile "shell" .ImportFile }}
+
+No API response returns `user_data`. After an import, a configuration that sets `user_data` plans a
+rebuild of the server, which erases its local disk. The same applies to `password_wo_version`. To keep the
+disk, add the arguments to `ignore_changes`:
+
+```terraform
+resource "gcore_cloud_baremetal_server" "example" {
+  # ...
+  lifecycle {
+    ignore_changes = [user_data, password_wo_version]
+  }
+}
+```
 {{ end }}

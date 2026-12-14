@@ -12,64 +12,34 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/acctest"
 )
 
-// Bare metal flavors are region-global and always present, so the list data
-// source is read directly without creating any resource.
+const flavors = "data.gcore_cloud_baremetal_flavors.test"
 
-func TestAccCloudBaremetalFlavorsDataSource_basic(t *testing.T) {
+// Bare metal flavors always exist, so the test reads the list without creating a resource.
+func TestAccCloudBaremetalFlavorsDataSource_region(t *testing.T) {
+	regionID := acctest.RegionID()
+	first := tfjsonpath.New("items").AtSliceIndex(0)
+
 	resource.ParallelTest(t, resource.TestCase{
 		PreCheck:                 func() { acctest.PreCheck(t) },
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccCloudBaremetalFlavorsDataSourceConfig(),
+				Config: fmt.Sprintf(`
+data "gcore_cloud_baremetal_flavors" "test" {
+  project_id = %[1]s
+  region_ids = [%[2]s]
+  os_types   = ["linux"]
+  max_items  = 1
+}`, acctest.ProjectID(), regionID),
 				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("data.gcore_cloud_baremetal_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("flavor_id"), knownvalue.NotNull()),
-					statecheck.ExpectKnownValue("data.gcore_cloud_baremetal_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("flavor_name"), knownvalue.NotNull()),
-					statecheck.ExpectKnownValue("data.gcore_cloud_baremetal_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("vcpus"), knownvalue.NotNull()),
-					statecheck.ExpectKnownValue("data.gcore_cloud_baremetal_flavors.test",
-						tfjsonpath.New("items").AtSliceIndex(0).AtMapKey("ram"), knownvalue.NotNull()),
+					statecheck.ExpectKnownValue(flavors, tfjsonpath.New("items"), knownvalue.ListSizeExact(1)),
+					statecheck.ExpectKnownValue(flavors, first.AtMapKey("name"), knownvalue.NotNull()),
+					statecheck.ExpectKnownValue(flavors, first.AtMapKey("os_type"), knownvalue.StringExact("linux")),
+					statecheck.ExpectKnownValue(flavors, first.AtMapKey("cpu_threads"), knownvalue.NotNull()),
+					statecheck.ExpectKnownValue(flavors, first.AtMapKey("ram_mib"), knownvalue.NotNull()),
+					statecheck.ExpectKnownValue(flavors, first.AtMapKey("networking_capabilities").AtMapKey("security_groups"), knownvalue.NotNull()),
 				},
 			},
 		},
 	})
-}
-
-func TestAccCloudBaremetalFlavorsDataSource_maxItems(t *testing.T) {
-	resource.ParallelTest(t, resource.TestCase{
-		PreCheck:                 func() { acctest.PreCheck(t) },
-		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
-		Steps: []resource.TestStep{
-			{
-				Config: testAccCloudBaremetalFlavorsDataSourceConfigMaxItems(1),
-				ConfigStateChecks: []statecheck.StateCheck{
-					statecheck.ExpectKnownValue("data.gcore_cloud_baremetal_flavors.test",
-						tfjsonpath.New("max_items"), knownvalue.Int64Exact(1)),
-					statecheck.ExpectKnownValue("data.gcore_cloud_baremetal_flavors.test",
-						tfjsonpath.New("items"), knownvalue.ListSizeExact(1)),
-				},
-			},
-		},
-	})
-}
-
-func testAccCloudBaremetalFlavorsDataSourceConfig() string {
-	return fmt.Sprintf(`
-data "gcore_cloud_baremetal_flavors" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-}
-`, acctest.ProjectID(), acctest.RegionID())
-}
-
-func testAccCloudBaremetalFlavorsDataSourceConfigMaxItems(n int) string {
-	return fmt.Sprintf(`
-data "gcore_cloud_baremetal_flavors" "test" {
-  project_id = %[1]s
-  region_id  = %[2]s
-  max_items  = %[3]d
-}
-`, acctest.ProjectID(), acctest.RegionID(), n)
 }
