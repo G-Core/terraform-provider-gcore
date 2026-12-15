@@ -1,5 +1,214 @@
 # Changelog
 
+## [2.0.0-rc.4](https://github.com/G-Core/terraform-provider-gcore/compare/v2.0.0-rc.3...v2.0.0-rc.4) (2026-12-15)
+
+
+### ⚠ BREAKING CHANGES
+
+* **cloud:** require project_id and region_id, drop the provider defaults
+* **cloud:** remove the regional instances client
+* **cloud:** move terraform bare metal servers to the global view API
+* **cloud:** move terraform instances to the global view API
+* **cloud:** add gcore_cloud_k8s_versions data source
+* **streaming:** page directories, share item type, wrap update
+* **cloud:** add dry_run to port update and delete
+* **cdn:** remove deprecated service.enabled from gcore_cdn_client_config data source
+* **cloud:** remove inline members from gcore_cloud_load_balancer_pool
+* **terraform:** remove rules from the CDN resource
+* **terraform:** remove rules from the CDN resource
+* **cloud:** update cloud OpenAPI spec
+* **cloud:** update cloud OpenAPI spec
+* **cloud:** refresh listener fields and map global instance metrics
+* **cloud:** move bare metal to the global view API
+* **cloud:** move instances to the global view API
+* **cloud:** add global view ports
+* **cloud:** remove inline floating IPs from instances
+* **sdk:** send nested query filters with brackets
+* **cloud:** write servers_settings.user_data on gcore_cloud_gpu_virtual_cluster and gcore_cloud_gpu_baremetal_cluster as plain text. base64encode() is deprecated: existing configs keep working with a warning and plan no change. Plan output now shows user_data in clear text. On gcore_cloud_gpu_virtual_cluster, a user_data value that is unknown at plan time (for example built from another resource's attribute) now plans a replacement of the cluster.
+* **terraform:** manage placement group membership on instances
+* **cloud:** remove read-only noise fields from the terraform schemas
+* **cloud:** remove read-only noise fields from the terraform schemas
+* **streaming:** wrap directory create and get responses
+* **fastedge:** page app logs on count instead of deprecated total_count
+* **iam:** move users list and get to the v2 endpoints
+
+### Features
+
+* **cdn:** remove deprecated service.enabled from gcore_cdn_client_config data source ([4471d1c](https://github.com/G-Core/terraform-provider-gcore/commit/4471d1c98bbf5b539b34ce3b741fd506f6928c7f))
+* **cloud:** add basic VM task types and tighten k8s cluster and quota response types ([1aa44c8](https://github.com/G-Core/terraform-provider-gcore/commit/1aa44c8a1ed51f670de4afd6f29ba94f109d49ee))
+* **cloud:** add dry_run to port update and delete ([a305173](https://github.com/G-Core/terraform-provider-gcore/commit/a30517388ba00ccaf02468550d058485c54abbd0))
+* **cloud:** add gcore_cloud_k8s_versions data source ([f967e1b](https://github.com/G-Core/terraform-provider-gcore/commit/f967e1b173ebff8538d416e140366fc30d4510f6))
+* **cloud:** add global view ports ([89caa55](https://github.com/G-Core/terraform-provider-gcore/commit/89caa55830445a798c5ec45a7773a9adc18560d3))
+* **cloud:** add global view pricing ([ed88550](https://github.com/G-Core/terraform-provider-gcore/commit/ed885509049af8f00f921a46fbe42bf6628a8710))
+* **cloud:** add GPU pricing list endpoint ([ce1c05b](https://github.com/G-Core/terraform-provider-gcore/commit/ce1c05b034037ec717e8da3b052d4a0db62b5220))
+* **cloud:** add instance rebuild functionality ([1fd3541](https://github.com/G-Core/terraform-provider-gcore/commit/1fd3541725bbf1b746ee7a1e4f843de7982bae36))
+* **cloud:** add router price preview ([9126fa3](https://github.com/G-Core/terraform-provider-gcore/commit/9126fa3948912dcdbe5eaf76771f9187aa3ec3b7))
+* **cloud:** add volume types list ([e87dec0](https://github.com/G-Core/terraform-provider-gcore/commit/e87dec0b7657ecdfb817eaf3c8f3594cba22a806))
+* **cloud:** move bare metal to the global view API ([50ff9c9](https://github.com/G-Core/terraform-provider-gcore/commit/50ff9c9869d10f21169835959ae9da72258d9636))
+* **cloud:** move instances to the global view API ([fff3ade](https://github.com/G-Core/terraform-provider-gcore/commit/fff3ade73941d6ca683f9c7a48d04d1a6ea212bc))
+* **cloud:** move terraform bare metal servers to the global view API ([ac5ef23](https://github.com/G-Core/terraform-provider-gcore/commit/ac5ef230a9c500ca2bee9c957894cc6b890d1a97))
+* **cloud:** move terraform instances to the global view API ([e5d0b0a](https://github.com/G-Core/terraform-provider-gcore/commit/e5d0b0a49f7cd037a5f8691bd214867f9f243bdf))
+* **cloud:** plain-text user_data for GPU clusters ([56714be](https://github.com/G-Core/terraform-provider-gcore/commit/56714bef0755ffdad84d0bf8768c5b9cca8a98cd))
+* **cloud:** refresh listener fields and map global instance metrics ([cc49549](https://github.com/G-Core/terraform-provider-gcore/commit/cc4954963236ce5764347c78609c3020cc442dc7))
+* **cloud:** remove inline floating IPs from instances ([9b5b8f5](https://github.com/G-Core/terraform-provider-gcore/commit/9b5b8f58fd6bb3134ada18f6355b0b7ae59b2329))
+* **cloud:** remove inline members from gcore_cloud_load_balancer_pool ([a1d4ac2](https://github.com/G-Core/terraform-provider-gcore/commit/a1d4ac2e7edfc0ab0afce95416396111e2c66aea))
+* **cloud:** remove the regional instances client ([0292192](https://github.com/G-Core/terraform-provider-gcore/commit/029219281cba549d4019256cb1b4c2d23081e9a0))
+* **cloud:** require project_id and region_id, drop the provider defaults ([815e693](https://github.com/G-Core/terraform-provider-gcore/commit/815e693044205ded93474e9d08d79272b6b9597a))
+* **cloud:** restore DDoS filters and profile in bare metal server data sources ([ccf7533](https://github.com/G-Core/terraform-provider-gcore/commit/ccf75331fed5ff96952fabd7b0aa51eb110fe792))
+* **cloud:** restore ddos_profile in load balancer data sources ([#236](https://github.com/G-Core/terraform-provider-gcore/issues/236)) ([54b7f29](https://github.com/G-Core/terraform-provider-gcore/commit/54b7f29a648e230d5a873f178b1806b89cb4ad7c))
+* **cloud:** restore ddos_profile in the k8s cluster data source ([#237](https://github.com/G-Core/terraform-provider-gcore/issues/237)) ([c52e1c0](https://github.com/G-Core/terraform-provider-gcore/commit/c52e1c054bdb8e8d8b01fc5bb1acef9dd4d81df1))
+* **cloud:** update cloud OpenAPI spec ([2d11e20](https://github.com/G-Core/terraform-provider-gcore/commit/2d11e20f81c3f03aa1330897e75f386b20a425c2))
+* **cloud:** update cloud OpenAPI spec ([d64de3c](https://github.com/G-Core/terraform-provider-gcore/commit/d64de3ccdf5ab1f6f3da7996d34b92b47c79d11d))
+* **cloud:** validate file share quotas at plan time ([502062b](https://github.com/G-Core/terraform-provider-gcore/commit/502062b89030ccc9069e00eca378f54906b5aed8))
+* **dns:** add the gcore_dns_zone_dnssec resource and data source ([669f2e1](https://github.com/G-Core/terraform-provider-gcore/commit/669f2e15231e3b55e18c2026d375d9137dc6be30))
+* **dns:** add the gcore_dns_zone_dnssec resource and data source ([2fd5616](https://github.com/G-Core/terraform-provider-gcore/commit/2fd56167487bdf44f391547710f546eaac039e75))
+* **dns:** manage DNSSEC with the gcore_dns_zone_dnssec resource ([ab9c48f](https://github.com/G-Core/terraform-provider-gcore/commit/ab9c48f362d37faec2119e9e406c2c01e3568f6d))
+* **iam:** add assign_default_policy to API token creation ([d03d5af](https://github.com/G-Core/terraform-provider-gcore/commit/d03d5affc2c3342b30da4b5a80504dc2923e97b3))
+* **iam:** move users list and get to the v2 endpoints ([dc9e1e0](https://github.com/G-Core/terraform-provider-gcore/commit/dc9e1e07ee007730285a61042ec03e786cea987e))
+* publish user skills as a Claude Code plugin ([25ff54c](https://github.com/G-Core/terraform-provider-gcore/commit/25ff54c77c6214d9e1979a47a82df11720ca8c14))
+* **security:** add deprecated field to client profile template ([545835c](https://github.com/G-Core/terraform-provider-gcore/commit/545835c645092fdbe7811356a061f13b3ef48fac))
+* **storage:** add the free allowance endpoint ([447f7fc](https://github.com/G-Core/terraform-provider-gcore/commit/447f7fc0c1b492420dfd6538eabcb856ad9f92e8))
+* **streaming:** add hls_mpegts_cc_tag to streams ([c1b4e0c](https://github.com/G-Core/terraform-provider-gcore/commit/c1b4e0c5fd132475fcbd89024168c6cf7295cac0))
+* **terraform:** private load balancer VIP via vip_network_id and vip_subnet_id ([80257ac](https://github.com/G-Core/terraform-provider-gcore/commit/80257acfa676bd4c276286ea9f88cc58e2c175f2))
+* **waap:** add detailed security events endpoint ([b7e72d6](https://github.com/G-Core/terraform-provider-gcore/commit/b7e72d65aa4eb86b2119eb0635d21e2c05f894a9))
+* **waap:** add paginated prebilling breakdown v2 endpoint ([c5b36d1](https://github.com/G-Core/terraform-provider-gcore/commit/c5b36d1fb2581f390e1b785c0cbcd68ae972b9f2))
+* **waap:** add the gcore_waap_domain_api_discovery_settings Terraform resource ([52bc924](https://github.com/G-Core/terraform-provider-gcore/commit/52bc924d36b08980e75dfe6b8de6e13fbe787e9c))
+* **waap:** add the gcore_waap_domain_settings Terraform resource ([c6f78a6](https://github.com/G-Core/terraform-provider-gcore/commit/c6f78a6f49159ea1b26c691313953d713a0108c8))
+
+
+### Bug Fixes
+
+* **cdn:** keep an empty edge cache value from state ([7ca1f4f](https://github.com/G-Core/terraform-provider-gcore/commit/7ca1f4f3ed32c0ca5ff80fb788742670f1b40e4f))
+* **cdn:** make origin group proxy_next_upstream a set ([77824cd](https://github.com/G-Core/terraform-provider-gcore/commit/77824cdae7652cd39c4cd35519f0393a0540e08c))
+* **cdn:** make the sni custom hostname optional ([4812774](https://github.com/G-Core/terraform-provider-gcore/commit/4812774e0593bd152390520e486d7ab7f9b633ac))
+* **cdn:** read deleted on rule template refresh ([79e1f5a](https://github.com/G-Core/terraform-provider-gcore/commit/79e1f5a67d54f829cc9c559f465702b302fc0639))
+* **cdn:** stop drift on CDN resource hidden headers ([0dcfd43](https://github.com/G-Core/terraform-provider-gcore/commit/0dcfd43dcb32df7f06d64db5c352fc03039ac28a))
+* **cdn:** stop perpetual drift on unset rule and template options ([ebe3198](https://github.com/G-Core/terraform-provider-gcore/commit/ebe3198fc760bed846a67fec3c1a10fff852447f))
+* **ci:** find the acctest summary when only one job ran ([5dce8d2](https://github.com/G-Core/terraform-provider-gcore/commit/5dce8d2d56d61565c4b3a5e820c62a2a0faca44d))
+* **cloud:** add a router gateway back without network_id ([d27da3f](https://github.com/G-Core/terraform-provider-gcore/commit/d27da3f075c7b53dcfc9e857370512154f9fe043))
+* **cloud:** allow GPU cluster replacement under user_data ignore_changes ([a65077b](https://github.com/G-Core/terraform-provider-gcore/commit/a65077b1d5b1c544572ef1bd7247ddb647facb6f))
+* **cloud:** create networks without a hidden router ([c6e952b](https://github.com/G-Core/terraform-provider-gcore/commit/c6e952b39749857699406b348e0de2d6fa4ffcd1))
+* **cloud:** create subnets without connecting them to a router ([6698ced](https://github.com/G-Core/terraform-provider-gcore/commit/6698cedb6ca67bb3f6ff5e163524ad5798b086c5))
+* **cloud:** do not replace an imported GPU cluster over an empty volume tags map ([a5ed2bb](https://github.com/G-Core/terraform-provider-gcore/commit/a5ed2bb362560cb6b5e362bc1c9d97efff40cb41))
+* **cloud:** guard task ids and keep creator_task_id stable in plans ([3cef72e](https://github.com/G-Core/terraform-provider-gcore/commit/3cef72e0bfa09f9cdab9c8aff78009254bb78887))
+* **cloud:** import GPU clusters with passwords ([9b36930](https://github.com/G-Core/terraform-provider-gcore/commit/9b36930380c67d50369538da765af006a915d0d5))
+* **cloud:** import virtual GPU volume tags ([ce54602](https://github.com/G-Core/terraform-provider-gcore/commit/ce5460292afe0469406379a292174f6c257bd77c))
+* **cloud:** keep file share quotas the config omits ([6eb2cf8](https://github.com/G-Core/terraform-provider-gcore/commit/6eb2cf8bb395523d49ac5dc39fc53256f77fcbda))
+* **cloud:** keep gpu virtual cluster managed_by from planning as unknown ([bd582b8](https://github.com/G-Core/terraform-provider-gcore/commit/bd582b8344fb4ae920944228c9bb834cf8e4945a))
+* **cloud:** keep password_wo_version for imported GPU clusters ([f9e19d1](https://github.com/G-Core/terraform-provider-gcore/commit/f9e19d142011aac3742441a19a252de1bbfee53b))
+* **cloud:** keep the planned volume tags when a GPU cluster update removes one ([ad9c7db](https://github.com/G-Core/terraform-provider-gcore/commit/ad9c7db57c6c59badc953d2786c70f32ad97c2e7))
+* **cloud:** keep the stored user_data when a GPU baremetal re-image does not change it ([0df91f7](https://github.com/G-Core/terraform-provider-gcore/commit/0df91f774927dff8e92a1fef7ff0e1067c2b7e04))
+* **cloud:** let a forced replace through GPU baremetal credential guards ([95efc59](https://github.com/G-Core/terraform-provider-gcore/commit/95efc5961bbf498deb0f03fb89bb6f0a92a308eb))
+* **cloud:** let a forced replace through when a GPU baremetal re-image would send masked user_data ([37ac2cb](https://github.com/G-Core/terraform-provider-gcore/commit/37ac2cbd56925845cd957002a4d7fdae4a44a0e8))
+* **cloud:** mark file share quota as computed in Terraform ([1bc5757](https://github.com/G-Core/terraform-provider-gcore/commit/1bc5757d3aa2751d0d747e849d97f5ebc568f825))
+* **cloud:** mark user_data sensitive ([615dcc6](https://github.com/G-Core/terraform-provider-gcore/commit/615dcc6c0c9d1af8dbfd7b9b6499edf0d4302cb9))
+* **cloud:** match instance interfaces by identity on update ([0b51666](https://github.com/G-Core/terraform-provider-gcore/commit/0b51666b3b6299992d7fab4fb223427488746ac1))
+* **cloud:** poll for inference secret deletion ([27cef5a](https://github.com/G-Core/terraform-provider-gcore/commit/27cef5acc0b95be0318f733a6ce910c6f7078dc0))
+* **cloud:** read nested filter blocks only inside their nil guard ([d9c1888](https://github.com/G-Core/terraform-provider-gcore/commit/d9c18886d82d4c5274e356500edc5acb542efebb))
+* **cloud:** refresh removed router gateways ([291ded9](https://github.com/G-Core/terraform-provider-gcore/commit/291ded9422cf5419eb14de35b85d48e66be7c067))
+* **cloud:** reject an empty file share quota on create ([d530e9d](https://github.com/G-Core/terraform-provider-gcore/commit/d530e9dce5acdb71a24b1cf7695d1f1a7d963dcc))
+* **cloud:** remove read-only noise fields from the terraform schemas ([30520e3](https://github.com/G-Core/terraform-provider-gcore/commit/30520e3932a1f5737fa82b59e0ad10f5cda37d3d))
+* **cloud:** remove read-only noise fields from the terraform schemas ([67b1e0a](https://github.com/G-Core/terraform-provider-gcore/commit/67b1e0a62c555ad3a83e853c8a7b86e49f09db2d))
+* **cloud:** save instance volume changes as each one finishes ([0aede4a](https://github.com/G-Core/terraform-provider-gcore/commit/0aede4a0b42ba6def2884ef837e56cdedeed7e95))
+* **cloud:** sweep Kubernetes before security groups ([a10b6f1](https://github.com/G-Core/terraform-provider-gcore/commit/a10b6f12f4c071619fe41f591a4d3d2826f3112c))
+* **cloud:** validate GPU virtual cluster file shares and document a working example ([c253889](https://github.com/G-Core/terraform-provider-gcore/commit/c253889aa4920db5a99a24415a7d8dc134d0568a))
+* **fastedge:** delete secret slots removed from the configuration ([a4a6f77](https://github.com/G-Core/terraform-provider-gcore/commit/a4a6f77ecef0a65d2ed8c9efd898540ceae1a0ac))
+* **fastedge:** page app logs on count instead of deprecated total_count ([3cdbece](https://github.com/G-Core/terraform-provider-gcore/commit/3cdbecec1d7e0b94c13e277f3ad35d7a5939d829))
+* **fastedge:** send owned when creating or updating a template ([2b9def9](https://github.com/G-Core/terraform-provider-gcore/commit/2b9def9da750b79806e5d240311535ab61291c6e))
+* **iam:** make account overview name non-nullable ([631e471](https://github.com/G-Core/terraform-provider-gcore/commit/631e4717d2dedbf4d291536af6fe42bce1bf6a4f))
+* **sdk:** send nested query filters with brackets ([ca6afc5](https://github.com/G-Core/terraform-provider-gcore/commit/ca6afc5a90dea3d2003499208bf5efbd1533d36b))
+* **storage:** send null to clear bucket cors and lifecycle ([ead873d](https://github.com/G-Core/terraform-provider-gcore/commit/ead873d7935b1e1b38937234dc442997cd00bcfa))
+* **streaming:** page directories, share item type, wrap update ([72e2580](https://github.com/G-Core/terraform-provider-gcore/commit/72e2580cc2aca57cd5fb4ff15e3441d8634b24ec))
+* **streaming:** wrap directory create and get responses ([3f353b6](https://github.com/G-Core/terraform-provider-gcore/commit/3f353b6fd863bc27460a53cc42b9b4421830dc94))
+* **sweep:** count a 404 on delete as a successful delete ([57d39e3](https://github.com/G-Core/terraform-provider-gcore/commit/57d39e36e8dbecf9b2d5806e2785ec13b47cdbe9))
+* **terraform:** manage placement group membership on instances ([58bdf96](https://github.com/G-Core/terraform-provider-gcore/commit/58bdf96c00066d61ea17c0bd467ab8f3e17c602e))
+* **terraform:** remove rules from the CDN resource ([9b4c507](https://github.com/G-Core/terraform-provider-gcore/commit/9b4c507d962cd4977c75ff978e9586ceeaf8b820))
+* **terraform:** remove rules from the CDN resource ([45205d5](https://github.com/G-Core/terraform-provider-gcore/commit/45205d57b8b314b6451b2a9e32e5544d08fd1911))
+* **waap:** read API Discovery settings back after the PATCH ([fd8d9c9](https://github.com/G-Core/terraform-provider-gcore/commit/fd8d9c9dab7cefd3d951e58cf9bd9f9601fc7327))
+* **waap:** reject non-empty maps for rule actions without settings ([21e872f](https://github.com/G-Core/terraform-provider-gcore/commit/21e872f35a6bedba9b24a182f6ef173f63c8cd5b))
+
+
+### Chores
+
+* **acctest:** refresh known-failure tracking ([aad134a](https://github.com/G-Core/terraform-provider-gcore/commit/aad134ab82cd97e16689eca7382f1dac57853b5b))
+* **cdn:** update cdn OpenAPI spec ([701f680](https://github.com/G-Core/terraform-provider-gcore/commit/701f680abc408fd114a7dabdff7284344c63fca1))
+* **cdn:** update cdn OpenAPI spec ([f8db574](https://github.com/G-Core/terraform-provider-gcore/commit/f8db574e5f188d427a77678195b01cb8d3ddfc90))
+* **cdn:** update cdn OpenAPI spec ([070a6f5](https://github.com/G-Core/terraform-provider-gcore/commit/070a6f5bd91c9ca16ef81a256e372e3fa6bfa01c))
+* **cdn:** update cdn OpenAPI spec ([cba2903](https://github.com/G-Core/terraform-provider-gcore/commit/cba2903f8458f12ecadbef1faf1cf396497b2b12))
+* **cdn:** update cdn OpenAPI spec ([34b2200](https://github.com/G-Core/terraform-provider-gcore/commit/34b22006bbd68c06ea4b3aa9d7a660fa8e6b8969))
+* **cdn:** update cdn OpenAPI spec ([4058df8](https://github.com/G-Core/terraform-provider-gcore/commit/4058df82f0a32b3c4582d1b040fdf3e3c6881881))
+* **cdn:** update cdn OpenAPI spec ([99c244a](https://github.com/G-Core/terraform-provider-gcore/commit/99c244af1b2aa6fab92879dbe8c69e8e8aceb7ef))
+* **cloud:** format user data tests ([4b1d553](https://github.com/G-Core/terraform-provider-gcore/commit/4b1d553a5c174731df01ee6e8fc9e54a84a45cee))
+* **cloud:** restore router migration guidance ([61c15ad](https://github.com/G-Core/terraform-provider-gcore/commit/61c15adf75905a4d469298bc7a3da353b84bc1fa))
+* **cloud:** update cloud OpenAPI spec ([ded5ce3](https://github.com/G-Core/terraform-provider-gcore/commit/ded5ce328a57ef4373fccd35082675596e40ff21))
+* **cloud:** update cloud OpenAPI spec ([faf3dbc](https://github.com/G-Core/terraform-provider-gcore/commit/faf3dbc24e577dab819dc58639720618561a8d78))
+* **cloud:** update cloud OpenAPI spec ([0181c78](https://github.com/G-Core/terraform-provider-gcore/commit/0181c78ce175a95934230eff6d01f05d1fb3b8a3))
+* **cloud:** update cloud OpenAPI spec ([68b4475](https://github.com/G-Core/terraform-provider-gcore/commit/68b4475e57230ef08f43a8948ea8b04ff7fb8097))
+* **cloud:** update cloud OpenAPI spec ([d77940f](https://github.com/G-Core/terraform-provider-gcore/commit/d77940fc65dfea5b5951d7b009d763dd682449c7))
+* **cloud:** update cloud OpenAPI spec and skip task_id for instances, volumes and file shares ([7be88e3](https://github.com/G-Core/terraform-provider-gcore/commit/7be88e3b3a420ec35284a55eadb60338aa6a9d06))
+* **dns:** update dns OpenAPI spec ([723f9a8](https://github.com/G-Core/terraform-provider-gcore/commit/723f9a866f69faf3cf87633ef0d001175bc61977))
+* **dns:** update dns OpenAPI spec ([d9000ed](https://github.com/G-Core/terraform-provider-gcore/commit/d9000ed6a40db9e4f3ba2df9172ccd10c6664c7e))
+* **fastedge:** update fastedge OpenAPI spec ([35497e1](https://github.com/G-Core/terraform-provider-gcore/commit/35497e1f4ad49ef558dfe13f07899d1e45c26e8d))
+* **fastedge:** update fastedge OpenAPI spec ([6cc4db3](https://github.com/G-Core/terraform-provider-gcore/commit/6cc4db3dce700be4d2dc4aa234dc6dc7fe3e247a))
+* **fastedge:** update fastedge OpenAPI spec ([5f8933a](https://github.com/G-Core/terraform-provider-gcore/commit/5f8933a18e6844ec326a3562738168464cb85bc4))
+* **iam:** update iam OpenAPI spec ([d83e653](https://github.com/G-Core/terraform-provider-gcore/commit/d83e653a1b7a5fd64b10be1beacc815aa60b9599))
+* reseal custom code from G-Core/gcore-cli-staging@f8a800d1bd4e09d39e0164fafc113923e9de38ff ([4dcecf1](https://github.com/G-Core/terraform-provider-gcore/commit/4dcecf120db23d92eaf8467deaddee84cc053c1d))
+* reseal custom code from G-Core/terraform-provider-gcore-staging@a00f152f42e5b1c397ce7f046002475f2721b9aa ([902e696](https://github.com/G-Core/terraform-provider-gcore/commit/902e696f236a63f4450b2d4427e0747c54f4d77a))
+* reseal custom code from G-Core/terraform-provider-gcore-staging@ead873d7935b1e1b38937234dc442997cd00bcfa ([e17abff](https://github.com/G-Core/terraform-provider-gcore/commit/e17abff1880c045c79b30dde466671a41b150d10))
+* **storage:** update storage OpenAPI spec ([6c297ab](https://github.com/G-Core/terraform-provider-gcore/commit/6c297ab0b35064137941ec0d6c588b9e34028474))
+* **storage:** update storage OpenAPI spec ([ec3fc97](https://github.com/G-Core/terraform-provider-gcore/commit/ec3fc97744e73199417d1bf485b017b6c86cfacb))
+* **terraform:** reseal custom code on top of staging main ([ff2b73b](https://github.com/G-Core/terraform-provider-gcore/commit/ff2b73ba804e301582b078f0f7799c4138cfbd18))
+* **terraform:** reseal custom code on top of staging main ([0f9b0be](https://github.com/G-Core/terraform-provider-gcore/commit/0f9b0be5e8c157e90bc0650dd7cc3f560be9f0a7))
+* **waap:** update waap OpenAPI spec ([e7c8930](https://github.com/G-Core/terraform-provider-gcore/commit/e7c8930d5bda049f77796ba8a516eaed303d2fb5))
+* **waap:** update waap OpenAPI spec ([9a30cda](https://github.com/G-Core/terraform-provider-gcore/commit/9a30cda15ef1dd55608122b25acb163f6033cf25))
+* **waap:** update waap OpenAPI spec ([95c1075](https://github.com/G-Core/terraform-provider-gcore/commit/95c10754358de997577c8290730635ab8fbbf735))
+
+
+### Documentation
+
+* add v0 to v2 migration skill ([2f6aabb](https://github.com/G-Core/terraform-provider-gcore/commit/2f6aabb5ffc3d23efbe8dd40ae46092a5da7a018))
+* **cdn:** add client config to the v0 to v2 migration mapping ([aed1e7b](https://github.com/G-Core/terraform-provider-gcore/commit/aed1e7b5057ad58b3fa89e068e1b2c44a3d7b13e))
+* **cdn:** update S3 credential and certificate examples ([c8f667a](https://github.com/G-Core/terraform-provider-gcore/commit/c8f667a1e6486f0c54acabdeb296dce0833588fa))
+* **cloud:** add a router to the floating IP examples ([ed60d28](https://github.com/G-Core/terraform-provider-gcore/commit/ed60d285c65c4ee1e1319aaaa8b757dadc07550f))
+* **cloud:** add a router to the k8s cluster examples ([4aadc1e](https://github.com/G-Core/terraform-provider-gcore/commit/4aadc1eb3af0795164ab050c6406eff55ece592e))
+* **cloud:** add import section to the load balancer pool member docs ([dc0a1f6](https://github.com/G-Core/terraform-provider-gcore/commit/dc0a1f691ff22f521bf426bb02a472b7bc5ded8e))
+* **cloud:** drop the router gateway type from the floating IP examples ([0c290b3](https://github.com/G-Core/terraform-provider-gcore/commit/0c290b3d343f3d3796b0310363ebc746f2b58219))
+* **cloud:** drop the router gateway type from the k8s cluster examples ([7547e2b](https://github.com/G-Core/terraform-provider-gcore/commit/7547e2b39ffd140175cc4ed14a51e8775f3613ea))
+* **cloud:** explain file share quotas ([11304b8](https://github.com/G-Core/terraform-provider-gcore/commit/11304b812dde9300723482b9832cc9a044928a39))
+* **cloud:** explain that a new subnet has no router ([8b1968a](https://github.com/G-Core/terraform-provider-gcore/commit/8b1968a50693aaeee77262a0cd32ab5a839f8182))
+* **cloud:** read the k8s cluster example version from a data source ([3006ef7](https://github.com/G-Core/terraform-provider-gcore/commit/3006ef7a2ac030b97ec053a5cb5fc7b2e8058bf9))
+* **cloud:** say the GPU baremetal guards only warn on a forced replace ([a9070d3](https://github.com/G-Core/terraform-provider-gcore/commit/a9070d36d8a2e44aafdceeecffd462712926f455))
+* **cloud:** stop documenting instance_id on load balancer pool members ([a00f152](https://github.com/G-Core/terraform-provider-gcore/commit/a00f152f42e5b1c397ce7f046002475f2721b9aa))
+* **cloud:** use cni.provider in the k8s cluster VAST example ([6732cc8](https://github.com/G-Core/terraform-provider-gcore/commit/6732cc848d1a879188b8d8e704f5bede375037c1))
+* map bare metal servers in the migration skill ([04487f7](https://github.com/G-Core/terraform-provider-gcore/commit/04487f7a4bab1d2568eea3077a1b177fd7b854ba))
+* map CDN and WAAP types in the migration skill ([a8d6eae](https://github.com/G-Core/terraform-provider-gcore/commit/a8d6eae1b6ec122c85f64b9003279eff84de2a09))
+* map WAAP settings and custom rules in the migration skill ([acc889f](https://github.com/G-Core/terraform-provider-gcore/commit/acc889ff043f1f64fa4271ce62c15f2bce8db865))
+* **terraform:** regenerate from custom templates ([5e92583](https://github.com/G-Core/terraform-provider-gcore/commit/5e92583da4261ebc2a4c68e146dac06c1518c810))
+* **terraform:** regenerate from custom templates ([0ee0014](https://github.com/G-Core/terraform-provider-gcore/commit/0ee0014a6bea8fad2e64580096fcc18edee70c69))
+* **terraform:** regenerate from custom templates ([43a9135](https://github.com/G-Core/terraform-provider-gcore/commit/43a91359f6d48645eae55ab16aab151204f829b1))
+* **terraform:** regenerate from custom templates ([2815b5b](https://github.com/G-Core/terraform-provider-gcore/commit/2815b5b844b024222e215061db88dffe1fa6167e))
+* **terraform:** regenerate from custom templates ([4a07e28](https://github.com/G-Core/terraform-provider-gcore/commit/4a07e281725484d26e4deccb8085ccb3c6584b70))
+* **terraform:** regenerate from custom templates ([f9e899a](https://github.com/G-Core/terraform-provider-gcore/commit/f9e899a4861019228e147bdda122fbe767e55145))
+* **terraform:** regenerate from custom templates ([38c7899](https://github.com/G-Core/terraform-provider-gcore/commit/38c7899a27cd3287e9b41eabfe1241b7128d309a))
+* **terraform:** regenerate from custom templates ([33f8872](https://github.com/G-Core/terraform-provider-gcore/commit/33f887241f41eefb0c52d8a2e9a6c710740f34a9))
+* **terraform:** regenerate from custom templates ([23b017c](https://github.com/G-Core/terraform-provider-gcore/commit/23b017cc6586482afcb68d4f02b36ee65e11c979))
+* **terraform:** regenerate from custom templates ([87c9728](https://github.com/G-Core/terraform-provider-gcore/commit/87c972800617389babbeae9284f7559c1c9919b6))
+* **terraform:** regenerate from custom templates ([81eb3ad](https://github.com/G-Core/terraform-provider-gcore/commit/81eb3ad3d1b0757b23f4c6fdd3bdc9283df92d89))
+* **terraform:** regenerate from custom templates ([6db7714](https://github.com/G-Core/terraform-provider-gcore/commit/6db77149f0514cd2ec501b341811a5b8fc3640b7))
+* **terraform:** regenerate from custom templates ([506b4b6](https://github.com/G-Core/terraform-provider-gcore/commit/506b4b6e3bc0f5668803688fe676bd3723f2ae56))
+* **terraform:** regenerate from custom templates ([fe84c5a](https://github.com/G-Core/terraform-provider-gcore/commit/fe84c5acf86a353473c27bf314f2a9506342a042))
+* **terraform:** regenerate from custom templates ([1d6966c](https://github.com/G-Core/terraform-provider-gcore/commit/1d6966c5d2eeb2c57830805a97e22cc314ba6c48))
+* **terraform:** regenerate from custom templates ([51af4c5](https://github.com/G-Core/terraform-provider-gcore/commit/51af4c5e93abcbf41f860d8b8c6d2285b69e4211))
+* **terraform:** regenerate from custom templates ([74d5d5a](https://github.com/G-Core/terraform-provider-gcore/commit/74d5d5a6a5e43781ef8bdf45de85e4e1c49a274d))
+* **terraform:** regenerate from custom templates ([0915810](https://github.com/G-Core/terraform-provider-gcore/commit/0915810018ee2c7e7b02a899020f2dac9f70429a))
+* **terraform:** regenerate from custom templates ([a275fe6](https://github.com/G-Core/terraform-provider-gcore/commit/a275fe64677b3a955d81eb32f8bf32c3a27e1442))
+* **terraform:** regenerate from custom templates ([c20d5da](https://github.com/G-Core/terraform-provider-gcore/commit/c20d5da16a94382d563ddbc056533a773deaa18c))
+* **terraform:** regenerate from custom templates ([2b712e1](https://github.com/G-Core/terraform-provider-gcore/commit/2b712e1875f3fc317d25bb57ee6937ea02a61de1))
+* **terraform:** regenerate from custom templates ([b73096f](https://github.com/G-Core/terraform-provider-gcore/commit/b73096faeb78e7795572f93aedc258cba8cc1676))
+* **terraform:** regenerate from custom templates ([4198cf8](https://github.com/G-Core/terraform-provider-gcore/commit/4198cf8e7a41572702bfa1b28169e974960c2cc3))
+* **waap:** explain how gcore_waap_domain_api_discovery_settings creates, deletes and migrates settings ([7d63275](https://github.com/G-Core/terraform-provider-gcore/commit/7d63275ba85a3f96d203d47653a189779c141914))
+* **waap:** explain how gcore_waap_domain_settings creates, deletes and migrates settings ([6da25b2](https://github.com/G-Core/terraform-provider-gcore/commit/6da25b2313904ff52b49490f10c9982ea55de06f))
+
 ## [2.0.0-rc.3](https://github.com/G-Core/terraform-provider-gcore/compare/v2.0.0-rc.2...v2.0.0-rc.3) (2026-10-30)
 
 
