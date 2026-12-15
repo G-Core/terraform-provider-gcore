@@ -81,7 +81,6 @@ type CloudNetworkSubnetsItemsDataSourceModel struct {
 	Region         types.String                                                               `tfsdk:"region" json:"region,computed"`
 	RegionID       types.Int64                                                                `tfsdk:"region_id" json:"region_id,computed"`
 	Tags           customfield.NestedObjectList[CloudNetworkSubnetsTagsDataSourceModel]       `tfsdk:"tags" json:"tags,computed"`
-	TaskID         types.String                                                               `tfsdk:"task_id" json:"task_id,computed"`
 	TotalIPs       types.Int64                                                                `tfsdk:"total_ips" json:"total_ips,computed"`
 	UpdatedAt      timetypes.RFC3339                                                          `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
 }

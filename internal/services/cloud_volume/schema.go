@@ -6,13 +6,13 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -49,33 +49,36 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						"new-volume",
 					),
 				},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},
 			"attachment_tag": schema.StringAttribute{
 				Description:   "Block device attachment tag (not exposed in the user tags). Only used in conjunction with `instance_id_to_attach_to`",
 				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},
 			"image_id": schema.StringAttribute{
 				Description:   "Image ID",
 				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},
 			"instance_id_to_attach_to": schema.StringAttribute{
 				Description:   "`instance_id` to attach newly-created volume to",
 				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},
 			"snapshot_id": schema.StringAttribute{
 				Description:   "ID of the source snapshot used to create the volume. Required when `source` is `snapshot`.",
 				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{planmodifiers.StringRequiresReplaceUnlessAdopting(importAdoption.Key)},
 			},
 			"type_name": schema.StringAttribute{
 				Description: "Volume type. Defaults to `standard`. If not specified for source `snapshot`, volume type will be derived from the snapshot volume.\nAvailable values: \"cold\", \"ssd_hiiops\", \"ssd_local\", \"ssd_lowlatency\", \"standard\", \"ultra\".",
+				Computed:    true, // read back as volume_type; see backfillTypeName
 				Optional:    true,
 				Validators: []validator.String{
-					stringvalidator.OneOfCaseInsensitive(
+					// Case-sensitive: the API reports lowercase, and a case-only
+					// difference between config and state can never plan clean.
+					stringvalidator.OneOf(
 						"cold",
 						"ssd_hiiops",
 						"ssd_local",
@@ -84,13 +87,18 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						"ultra",
 					),
 				},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{
+					// NOT UseStateForUnknown: a null rc.1 state under -refresh=false must
+					// plan unknown, not null, because the apply-time back-fill resolves it.
+					stringplanmodifier.UseNonNullStateForUnknown(),
+					TypeNameReplaceUnlessRetypable(),
+				},
 			},
 			"lifecycle_policy_ids": schema.ListAttribute{
 				Description:   "List of lifecycle policy IDs (snapshot creation schedules) to associate with the volume",
 				Optional:      true,
 				ElementType:   types.Int64Type,
-				PlanModifiers: []planmodifier.List{listplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.List{planmodifiers.ListRequiresReplaceIfNotNull()},
 			},
 			"size": schema.Int64Attribute{
 				Description: "Volume size in GiB",
@@ -99,7 +107,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Validators: []validator.Int64{
 					int64validator.AtLeast(1),
 				},
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplaceIfConfigured()},
+				PlanModifiers: []planmodifier.Int64{RequireSizeUnlessDerived()},
 			},
 			"name": schema.StringAttribute{
 				Description: "Volume name",
@@ -122,8 +130,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "The ID of the task that created this volume. The value is null if the volume was not created by a task.",
-				Computed:    true,
+				Description:   "The ID of the task that created this volume. The value is null if the volume was not created by a task.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"is_root_volume": schema.BoolAttribute{
 				Description: "Indicates whether this is a root volume.",

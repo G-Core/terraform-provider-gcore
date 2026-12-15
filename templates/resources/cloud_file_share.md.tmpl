@@ -1,0 +1,57 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+## Network configuration
+
+- `standard` file shares, the default `type_name`, need a `network` block with `network_id`. `subnet_id` is optional. When it is omitted, the API picks a subnet of the network, and Terraform stores it.
+- `vast` and `ddn` file shares do not take a `network` block. The API assigns their network, and Terraform shows it in `network` as a read-only value.
+- A file share cannot move to another network. Changing `network.network_id`, or setting `network.subnet_id` to a different subnet, replaces the file share and deletes its data.
+- Removing the `network` block from the configuration keeps the file share and its network.
+
+## VAST quotas
+
+`vast` file shares can limit how much each user and each group stores, with `share_settings.quota`. Other share types have no quotas.
+
+- Limits are in bytes. `hard_limit` must not be more than the file share size. To raise `hard_limit` above the current size, increase `size` in the same apply: Terraform resizes the file share first.
+- `soft_limit` must not be more than `hard_limit`. `grace_period` needs `soft_limit`, and uses the `D HH:MM:SS` format, for example `"7 00:00:00"`, with a maximum of 365 days.
+- If you omit `quota`, Terraform keeps the quotas that the file share has, including quotas set outside Terraform.
+- Set `quota = {}` to remove both default quotas from an existing file share. To create a file share without default quotas, omit `quota`.
+- Terraform does not manage quotas for specified users and groups (overrides), and never disables quotas, because that removes all overrides permanently. Read the overrides with the `gcore_cloud_file_share` data source.
+
+## Example Usage
+
+### Standard NFS file share
+
+Create a standard NFS file share attached to an existing network.
+
+{{tffile "examples/resources/gcore_cloud_file_share/standard.tf"}}
+
+### VAST NFS file share
+
+Create a VAST-backed NFS file share with custom share settings.
+
+{{tffile "examples/resources/gcore_cloud_file_share/vast.tf"}}
+
+### VAST NFS file share with quotas
+
+Create a VAST NFS file share with default quotas for each user and each group.
+
+{{tffile "examples/resources/gcore_cloud_file_share/vast_quota.tf"}}
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+{{ end }}

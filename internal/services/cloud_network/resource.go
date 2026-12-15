@@ -13,6 +13,7 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
+	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -81,10 +82,14 @@ func (r *CloudNetworkResource) Create(ctx context.Context, req resource.CreateRe
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Networks.New(
+	_, err = r.client.Cloud.Networks.NewAndPoll(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
+		// The API creates a hidden "<network_id>_router" with a public IP when
+		// "create_router" is omitted. Routers are managed by gcore_cloud_network_router,
+		// so always send false to create the network without a router.
+		option.WithJSONSet("create_router", false),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -97,6 +102,9 @@ func (r *CloudNetworkResource) Create(ctx context.Context, req resource.CreateRe
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -135,7 +143,7 @@ func (r *CloudNetworkResource) Update(ctx context.Context, req resource.UpdateRe
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Networks.Update(
+	_, err = r.client.Cloud.Networks.UpdateAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -152,6 +160,9 @@ func (r *CloudNetworkResource) Update(ctx context.Context, req resource.UpdateRe
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -200,6 +211,10 @@ func (r *CloudNetworkResource) Read(ctx context.Context, req resource.ReadReques
 		return
 	}
 
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -222,7 +237,7 @@ func (r *CloudNetworkResource) Delete(ctx context.Context, req resource.DeleteRe
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	_, err := r.client.Cloud.Networks.Delete(
+	err := r.client.Cloud.Networks.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -278,6 +293,10 @@ func (r *CloudNetworkResource) ImportState(ctx context.Context, req resource.Imp
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

@@ -49,7 +49,6 @@ resource "gcore_cloud_volume_snapshot" "example_cloud_volume_snapshot" {
 - `size` (Number) Snapshot size, GiB
 - `status` (String) Snapshot status
 Available values: "available", "backing-up", "creating", "deleted", "deleting", "error", "error_deleting", "restoring", "unmanaging".
-- `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
 - `updated_at` (String) Datetime when the snapshot was last updated. The value is null if the snapshot was never updated.
 
 ## Import

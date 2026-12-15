@@ -1,0 +1,164 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .ProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+## Example Usage
+
+### Prerequisite
+
+{{tffile "examples/resources/gcore_cloud_gpu_baremetal_cluster/main.tf"}}
+
+### Creating GPU cluster with one public interface and tags
+
+{{tffile "examples/resources/gcore_cloud_gpu_baremetal_cluster/one-interface-with-tags.tf"}}
+
+### Creating GPU cluster with two interfaces
+
+This example demonstrates how to create a baremetal GPU cluster with two network interfaces: one public and one private.
+
+{{tffile "examples/resources/gcore_cloud_gpu_baremetal_cluster/two-interface.tf"}}
+
+### Creating GPU cluster with VAST file share
+
+This example demonstrates how to create a baremetal GPU cluster with VAST file share manual mount.
+
+{{tffile "examples/resources/gcore_cloud_gpu_baremetal_cluster/gpu-with-vast-manual-mount.tf"}}
+
+## Changing the image, SSH key or user data re-images the servers
+
+Changing `image_id`, `servers_settings.credentials.ssh_key_name` or `servers_settings.user_data`
+is applied in place: the cluster keeps its ID and the servers keep their addresses, but the API
+reinstalls the operating system on every server whose settings are out of date, and anything on
+their local disks is lost. Terraform shows this as an ordinary in-place update, so the provider
+emits a warning at plan time. Read it before applying, and revert the attribute if the re-image
+is not intended.
+
+The API refuses this operation unless the caller confirms it (`max_disruption = "rebuild"` on
+`apply_settings`). The provider sends that confirmation on your behalf; the plan-time warning is
+the only prompt, and a non-interactive apply (`-auto-approve`, or applying a saved plan) proceeds
+past it.
+
+The warning is also emitted when one of these attributes is not yet known at plan time (for
+example, interpolated from a resource that does not exist yet). The apply then re-images the
+servers only if the resolved value actually differs.
+
+~> **On a plan that replaces the cluster** (a `flavor` change, or `terraform plan -replace`) no
+in-place re-image takes place: every server is destroyed and created again. The provider
+suppresses the warning and the credential checks below when the replacement is caused by an
+attribute change. A `-replace` given on the command line, or a `replace_triggered_by`, is
+resolved by Terraform after the provider has answered and is not visible to it: on such a plan
+the warnings below may still appear, and the apply replaces the cluster as planned.
+
+Removing `servers_settings.credentials.ssh_key_name` from the configuration is not supported: the
+API has no operation that takes a key away from running servers. Changing `username` or
+`password_wo_version` is not supported either, since the settings update accepts only
+`ssh_key_name`. Either change warns at plan time, and the apply stops before any request unless
+the cluster is replaced (`terraform plan -replace`, `replace_triggered_by`, or a change to an
+attribute that forces replacement). Otherwise keep the previous values in the configuration.
+
+## User data
+
+User data is plain text: write the cloud-init document directly, with a heredoc or
+`yamlencode()`, and the provider base64-encodes it for the API.
+
+```terraform
+servers_settings = {
+  # ...
+  user_data = <<-EOT
+    #cloud-config
+    runcmd:
+      - echo hello > /tmp/hello
+  EOT
+}
+```
+
+```terraform
+servers_settings = {
+  # ...
+  user_data = join("\n", ["#cloud-config", yamlencode({
+    packages = ["nfs-common"]
+    runcmd   = ["mkdir -p /mnt/data"]
+  })])
+}
+```
+
+~> **Breaking change:** earlier versions took a base64-encoded value. Remove `base64encode()` from
+the configuration. A base64-encoded value still works: it is decoded, sent as before, and
+switching between the two forms plans no change, but every plan shows a deprecation warning
+until it is removed. State written by an earlier version keeps the base64 form until the value
+changes. `user_data` is sensitive, so plan output shows `(sensitive value)`, but state holds it as
+readable text; base64 never protected it.
+
+### Passwords in user data
+
+The API returns user data with the value of each line that starts (after indentation) with
+`passwd:` or `password:` replaced by `******`. After an import, state holds that masked text, and Terraform cannot tell whether the
+hidden values in your configuration match. When the configuration differs from state only in
+those lines, the plan keeps the imported value and shows a warning instead of re-imaging every
+server: changes to those lines are not detected on that cluster. To rebuild with the configured
+values on purpose, change another part of `user_data`.
+
+A re-image for another reason (an `image_id` or `ssh_key_name` change) sends `user_data` only
+when it changes, so the masked text in state is never sent back: the API re-images with the
+`user_data` it stored at create. This also covers a cluster created with
+`servers_settings.credentials.password_wo`, whose `user_data` the API generates and returns masked.
+A replacement (`terraform plan -replace`, `replace_triggered_by`, or a change that forces one)
+sends the configured `user_data` to the new cluster, also under
+`lifecycle { ignore_changes = [servers_settings.user_data] }`. A plan that would send a value with
+a `******` password, which only happens when the configured value itself has one, fails rather
+than set that as the password.
+
+The provider also warns at plan time when `user_data` has a `passwd:` or `password:` line. Prefer
+SSH keys with `lock_passwd: true`, or `hashed_passwd`, which the API does not mask, so it imports
+cleanly. `servers_settings.credentials.password_wo` also works, in place of `user_data`: the two
+are mutually exclusive.
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+
+~> **Clusters created with `username` and `password_wo`.** The API never returns the password or
+`password_wo_version`, so after an import (with `terraform import` or an `import` block) the
+configured credentials cannot be matched against the cluster: plans warn with "Unsupported
+credential update" and any apply that updates the cluster in place stops with that error. Before planning, write the
+credentials the cluster was created with and add this `lifecycle` block, and keep it for as long as
+the cluster exists (the credentials cannot change without recreating it anyway):
+
+```terraform
+resource "gcore_cloud_gpu_baremetal_cluster" "example" {
+  # ...
+  servers_settings = {
+    # ...
+    credentials = {
+      username            = "admin"
+      password_wo         = var.cluster_password
+      password_wo_version = 1
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [servers_settings.credentials]
+  }
+}
+```
+
+While the block is present, all changes to `credentials` are ignored: bumping `password_wo_version`
+does **not** change the password, and nothing reports that. A replacement (for example a `flavor`
+change) still builds the new cluster with the configured credentials, so they must be real, never
+placeholders. A cluster that uses `ssh_key_name`
+imports without this block and keeps its in-place key change, which the block would ignore too.
+Use the block only for imported clusters: on a cluster Terraform created, it hides credentials
+added or changed in the configuration, and the cluster keeps the ones it was created with.
+{{ end }}

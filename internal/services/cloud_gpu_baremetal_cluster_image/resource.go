@@ -13,6 +13,7 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
+	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -81,7 +82,7 @@ func (r *CloudGPUBaremetalClusterImageResource) Create(ctx context.Context, req 
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.GPUBaremetal.Clusters.Images.Upload(
+	_, err = r.client.Cloud.GPUBaremetal.Clusters.Images.UploadAndPoll(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -98,12 +99,76 @@ func (r *CloudGPUBaremetalClusterImageResource) Create(ctx context.Context, req 
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
+	}
+
+	// cow_format has no schema default, so an omitted attribute reaches
+	// Create unknown and comes out of the decode null (the API never returns
+	// it); recover it from the stored disk_format instead.
+	if data.CowFormat.IsUnknown() || data.CowFormat.IsNull() {
+		data.CowFormat = cowFormatFromDiskFormat(data.DiskFormat)
+	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudGPUBaremetalClusterImageResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// Update is not supported for this resource
+	// The API has no update endpoint for this resource, so every real change
+	// forces replacement. The only in-place change that reaches this method is
+	// the adoption of url after `terraform import`: it is create-only and never
+	// returned on read, so its prior state is null and the plan carries the
+	// configured value. Persist the plan, refreshing the computed attributes the
+	// planner marked unknown, so no unknown value is written to state.
+	var data *CloudGPUBaremetalClusterImageModel
+
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	params := cloud.GPUBaremetalClusterImageGetParams{}
+
+	if !data.ProjectID.IsNull() {
+		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+	}
+
+	if !data.RegionID.IsNull() {
+		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+	}
+
+	res := new(http.Response)
+	_, err := r.client.Cloud.GPUBaremetal.Clusters.Images.Get(
+		ctx,
+		data.ID.ValueString(),
+		params,
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		return
+	}
+	bytes, _ := io.ReadAll(res.Body)
+	err = apijson.UnmarshalComputed(bytes, &data)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
+		return
+	}
+
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
+	}
+
+	// A plan built over a null prior cow_format (state written before it
+	// was recovered, or -refresh=false) carries it unknown; recover it from
+	// the stored disk_format like Create and Read do.
+	if data.CowFormat.IsUnknown() || data.CowFormat.IsNull() {
+		data.CowFormat = cowFormatFromDiskFormat(data.DiskFormat)
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudGPUBaremetalClusterImageResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -149,6 +214,17 @@ func (r *CloudGPUBaremetalClusterImageResource) Read(ctx context.Context, req re
 		return
 	}
 
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
+	}
+
+	// cow_format is never returned, but disk_format is its stored form, so
+	// refresh it from there. This also repairs state written before the
+	// recovery existed (null, or a default false recorded on a raw image).
+	if cow := cowFormatFromDiskFormat(data.DiskFormat); !cow.IsNull() {
+		data.CowFormat = cow
+	}
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -171,7 +247,7 @@ func (r *CloudGPUBaremetalClusterImageResource) Delete(ctx context.Context, req 
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	_, err := r.client.Cloud.GPUBaremetal.Clusters.Images.Delete(
+	err := r.client.Cloud.GPUBaremetal.Clusters.Images.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -229,9 +305,34 @@ func (r *CloudGPUBaremetalClusterImageResource) ImportState(ctx context.Context,
 		return
 	}
 
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
+	}
+
+	// cow_format is create-only and never returned; recover it from the
+	// stored disk format so the first plan after import does not replace
+	// the image over a value the API cannot echo.
+	data.CowFormat = cowFormatFromDiskFormat(data.DiskFormat)
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudGPUBaremetalClusterImageResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
+func (r *CloudGPUBaremetalClusterImageResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// Warn while an import adoption of url is planned: the value is written
+	// to state without being sent to the API and no refresh can correct it,
+	// so this is the only moment a wrong value can be caught.
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
 
+	var plan, state *CloudGPUBaremetalClusterImageModel
+
+	// The warning is advisory, so a decode problem must never fail the plan.
+	if req.Plan.Get(ctx, &plan).HasError() || req.State.Get(ctx, &state).HasError() {
+		return
+	}
+
+	if adoptingURL(state.URL, plan.URL) {
+		resp.Diagnostics.Append(urlAdoptionWarning())
+	}
 }

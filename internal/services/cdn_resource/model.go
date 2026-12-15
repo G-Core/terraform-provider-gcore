@@ -3,9 +3,13 @@
 package cdn_resource
 
 import (
+	"encoding/json"
+	"reflect"
+	"strings"
+
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -23,13 +27,11 @@ type CDNResourceModel struct {
 	ProxySslEnabled    types.Bool                                        `tfsdk:"proxy_ssl_enabled" json:"proxy_ssl_enabled,computed_optional"`
 	SslData            types.Int64                                       `tfsdk:"ssl_data" json:"sslData,computed_optional"`
 	SslEnabled         types.Bool                                        `tfsdk:"ssl_enabled" json:"sslEnabled,computed_optional"`
-	SecondaryHostnames customfield.Set[types.String]                     `tfsdk:"secondary_hostnames" json:"secondaryHostnames,computed_optional,no_refresh"`
+	SecondaryHostnames customfield.Set[types.String]                     `tfsdk:"secondary_hostnames" json:"secondaryHostnames,computed_optional"`
 	Options            customfield.NestedObject[CDNResourceOptionsModel] `tfsdk:"options" json:"options,computed_optional"`
 	CanPurgeByURLs     types.Bool                                        `tfsdk:"can_purge_by_urls" json:"can_purge_by_urls,computed"`
 	Client             types.Int64                                       `tfsdk:"client" json:"client,computed"`
 	Created            types.String                                      `tfsdk:"created" json:"created,computed"`
-	Deleted            types.Bool                                        `tfsdk:"deleted" json:"deleted,computed"`
-	Enabled            types.Bool                                        `tfsdk:"enabled" json:"enabled,computed"`
 	FullCustomEnabled  types.Bool                                        `tfsdk:"full_custom_enabled" json:"full_custom_enabled,computed"`
 	IsPrimary          types.Bool                                        `tfsdk:"is_primary" json:"is_primary,computed"`
 	OriginGroupName    types.String                                      `tfsdk:"origin_group_name" json:"originGroup_name,computed"`
@@ -38,10 +40,8 @@ type CDNResourceModel struct {
 	ShieldEnabled      types.Bool                                        `tfsdk:"shield_enabled" json:"shield_enabled,computed"`
 	ShieldRoutingMap   types.Int64                                       `tfsdk:"shield_routing_map" json:"shield_routing_map,computed"`
 	Shielded           types.Bool                                        `tfsdk:"shielded" json:"shielded,computed"`
-	Status             types.String                                      `tfsdk:"status" json:"status,computed"`
 	SuspendDate        types.String                                      `tfsdk:"suspend_date" json:"suspend_date,computed"`
 	Suspended          types.Bool                                        `tfsdk:"suspended" json:"suspended,computed"`
-	Updated            types.String                                      `tfsdk:"updated" json:"updated,computed"`
 	VpEnabled          types.Bool                                        `tfsdk:"vp_enabled" json:"vp_enabled,computed"`
 	WaapDomainID       types.String                                      `tfsdk:"waap_domain_id" json:"waap_domain_id,computed"`
 }
@@ -58,10 +58,8 @@ type CDNResourceOptionsModel struct {
 	AllowedHTTPMethods          customfield.NestedObject[CDNResourceOptionsAllowedHTTPMethodsModel]          `tfsdk:"allowed_http_methods" json:"allowedHttpMethods,computed_optional"`
 	BrotliCompression           customfield.NestedObject[CDNResourceOptionsBrotliCompressionModel]           `tfsdk:"brotli_compression" json:"brotli_compression,computed_optional"`
 	BrowserCacheSettings        customfield.NestedObject[CDNResourceOptionsBrowserCacheSettingsModel]        `tfsdk:"browser_cache_settings" json:"browser_cache_settings,computed_optional"`
-	CacheHTTPHeaders            *CDNResourceOptionsCacheHTTPHeadersModel                                     `tfsdk:"cache_http_headers" json:"cache_http_headers,optional"`
 	Cors                        customfield.NestedObject[CDNResourceOptionsCorsModel]                        `tfsdk:"cors" json:"cors,computed_optional"`
 	CountryACL                  customfield.NestedObject[CDNResourceOptionsCountryACLModel]                  `tfsdk:"country_acl" json:"country_acl,computed_optional"`
-	DisableCache                *CDNResourceOptionsDisableCacheModel                                         `tfsdk:"disable_cache" json:"disable_cache,optional"`
 	DisableProxyForceRanges     customfield.NestedObject[CDNResourceOptionsDisableProxyForceRangesModel]     `tfsdk:"disable_proxy_force_ranges" json:"disable_proxy_force_ranges,computed_optional"`
 	EdgeCacheSettings           customfield.NestedObject[CDNResourceOptionsEdgeCacheSettingsModel]           `tfsdk:"edge_cache_settings" json:"edge_cache_settings,computed_optional"`
 	Fastedge                    customfield.NestedObject[CDNResourceOptionsFastedgeModel]                    `tfsdk:"fastedge" json:"fastedge,computed_optional"`
@@ -96,7 +94,6 @@ type CDNResourceOptionsModel struct {
 	Sni                         customfield.NestedObject[CDNResourceOptionsSniModel]                         `tfsdk:"sni" json:"sni,computed_optional"`
 	Stale                       customfield.NestedObject[CDNResourceOptionsStaleModel]                       `tfsdk:"stale" json:"stale,computed_optional"`
 	StaticResponseHeaders       customfield.NestedObject[CDNResourceOptionsStaticResponseHeadersModel]       `tfsdk:"static_response_headers" json:"static_response_headers,computed_optional"`
-	StaticHeaders               *CDNResourceOptionsStaticHeadersModel                                        `tfsdk:"static_headers" json:"staticHeaders,optional"`
 	StaticRequestHeaders        customfield.NestedObject[CDNResourceOptionsStaticRequestHeadersModel]        `tfsdk:"static_request_headers" json:"staticRequestHeaders,computed_optional"`
 	TlsCiphers                  customfield.NestedObject[CDNResourceOptionsTlsCiphersModel]                  `tfsdk:"tls_ciphers" json:"tls_ciphers,computed"`
 	TlsVersions                 customfield.NestedObject[CDNResourceOptionsTlsVersionsModel]                 `tfsdk:"tls_versions" json:"tls_versions,computed_optional"`
@@ -106,6 +103,96 @@ type CDNResourceOptionsModel struct {
 	UserAgentACL                customfield.NestedObject[CDNResourceOptionsUserAgentACLModel]                `tfsdk:"user_agent_acl" json:"user_agent_acl,computed_optional"`
 	Waap                        customfield.NestedObject[CDNResourceOptionsWaapModel]                        `tfsdk:"waap" json:"waap,computed_optional"`
 	Websockets                  customfield.NestedObject[CDNResourceOptionsWebsocketsModel]                  `tfsdk:"websockets" json:"websockets,computed_optional"`
+}
+
+// MarshalJSONWithState implements apijson.CustomMarshaler interface.
+// For CDN options, the API requires complete nested objects when any field changes.
+// This method ensures that when an option is included, ALL its fields are serialized,
+// not just the changed fields (which is the default MarshalForPatch behavior).
+func (m CDNResourceOptionsModel) MarshalJSONWithState(plan any, state any) ([]byte, error) {
+	planModel, ok := plan.(CDNResourceOptionsModel)
+	if !ok {
+		if ptr, ok := plan.(*CDNResourceOptionsModel); ok && ptr != nil {
+			planModel = *ptr
+		} else {
+			return apijson.MarshalRoot(plan)
+		}
+	}
+
+	var stateModel CDNResourceOptionsModel
+	hasState := false
+	if state != nil {
+		if s, ok := state.(CDNResourceOptionsModel); ok {
+			stateModel = s
+			hasState = true
+		} else if ptr, ok := state.(*CDNResourceOptionsModel); ok && ptr != nil {
+			stateModel = *ptr
+			hasState = true
+		}
+	}
+
+	// Detect "create" scenario: MarshalRoot passes (m, m) so plan == state.
+	// In this case we should serialize all non-null options, not diff them.
+	isCreate := !hasState || reflect.DeepEqual(planModel, stateModel)
+
+	result := make(map[string]json.RawMessage)
+
+	// Use reflection to iterate over all option fields
+	planVal := reflect.ValueOf(planModel)
+	stateVal := reflect.ValueOf(stateModel)
+	planType := planVal.Type()
+
+	for i := 0; i < planType.NumField(); i++ {
+		field := planType.Field(i)
+		jsonTag := field.Tag.Get("json")
+		if jsonTag == "" || jsonTag == "-" {
+			continue
+		}
+		// Extract the JSON field name (before any comma)
+		jsonName := strings.Split(jsonTag, ",")[0]
+
+		planField := planVal.Field(i)
+		stateField := stateVal.Field(i)
+
+		// Get the attr.Value interface from the field
+		planAttr, planOk := planField.Interface().(attr.Value)
+		stateAttr, stateOk := stateField.Interface().(attr.Value)
+
+		if !planOk {
+			continue
+		}
+
+		// Check if the plan field is null or unknown
+		if planAttr.IsNull() || planAttr.IsUnknown() {
+			// If state had a value that's now being removed, we could send null
+			// But for CDN options, omitting is typically sufficient
+			continue
+		}
+
+		// For updates, check if this option changed from state; skip unchanged options
+		if !isCreate && stateOk && !stateAttr.IsNull() && !stateAttr.IsUnknown() {
+			if planAttr.Equal(stateAttr) {
+				// No change - skip this option
+				continue
+			}
+		}
+
+		// Option changed or is new - serialize the COMPLETE object using MarshalRoot
+		// (not MarshalForPatch, which would only include changed fields)
+		bytes, err := apijson.MarshalRoot(planField.Interface())
+		if err != nil {
+			return nil, err
+		}
+		if bytes != nil && string(bytes) != "null" {
+			result[jsonName] = json.RawMessage(bytes)
+		}
+	}
+
+	if len(result) == 0 {
+		return nil, nil // No changes to options
+	}
+
+	return json.Marshal(result)
 }
 
 type CDNResourceOptionsAllowedHTTPMethodsModel struct {
@@ -123,11 +210,6 @@ type CDNResourceOptionsBrowserCacheSettingsModel struct {
 	Value   types.String `tfsdk:"value" json:"value,required"`
 }
 
-type CDNResourceOptionsCacheHTTPHeadersModel struct {
-	Enabled types.Bool      `tfsdk:"enabled" json:"enabled,required"`
-	Value   *[]types.String `tfsdk:"value" json:"value,required"`
-}
-
 type CDNResourceOptionsCorsModel struct {
 	Enabled types.Bool                    `tfsdk:"enabled" json:"enabled,required"`
 	Value   customfield.Set[types.String] `tfsdk:"value" json:"value,required"`
@@ -138,11 +220,6 @@ type CDNResourceOptionsCountryACLModel struct {
 	Enabled        types.Bool                    `tfsdk:"enabled" json:"enabled,required"`
 	ExceptedValues customfield.Set[types.String] `tfsdk:"excepted_values" json:"excepted_values,required"`
 	PolicyType     types.String                  `tfsdk:"policy_type" json:"policy_type,required"`
-}
-
-type CDNResourceOptionsDisableCacheModel struct {
-	Enabled types.Bool `tfsdk:"enabled" json:"enabled,required"`
-	Value   types.Bool `tfsdk:"value" json:"value,required"`
 }
 
 type CDNResourceOptionsDisableProxyForceRangesModel struct {
@@ -368,7 +445,7 @@ type CDNResourceOptionsSliceModel struct {
 }
 
 type CDNResourceOptionsSniModel struct {
-	CustomHostname types.String `tfsdk:"custom_hostname" json:"custom_hostname,required"`
+	CustomHostname types.String `tfsdk:"custom_hostname" json:"custom_hostname,computed_optional"`
 	Enabled        types.Bool   `tfsdk:"enabled" json:"enabled,required"`
 	SniType        types.String `tfsdk:"sni_type" json:"sni_type,computed_optional"`
 }
@@ -384,14 +461,9 @@ type CDNResourceOptionsStaticResponseHeadersModel struct {
 }
 
 type CDNResourceOptionsStaticResponseHeadersValueModel struct {
-	Name   types.String    `tfsdk:"name" json:"name,required"`
-	Value  *[]types.String `tfsdk:"value" json:"value,required"`
-	Always types.Bool      `tfsdk:"always" json:"always,computed_optional"`
-}
-
-type CDNResourceOptionsStaticHeadersModel struct {
-	Enabled types.Bool           `tfsdk:"enabled" json:"enabled,required"`
-	Value   jsontypes.Normalized `tfsdk:"value" json:"value,required"`
+	Name   types.String                  `tfsdk:"name" json:"name,required"`
+	Value  customfield.Set[types.String] `tfsdk:"value" json:"value,required"`
+	Always types.Bool                    `tfsdk:"always" json:"always,computed_optional"`
 }
 
 type CDNResourceOptionsStaticRequestHeadersModel struct {

@@ -13,7 +13,6 @@ type CloudNetworkModel struct {
 	ID                  types.String                   `tfsdk:"id" json:"id,computed"`
 	ProjectID           types.Int64                    `tfsdk:"project_id" path:"project_id,required"`
 	RegionID            types.Int64                    `tfsdk:"region_id" path:"region_id,required"`
-	CreateRouter        types.Bool                     `tfsdk:"create_router" json:"create_router,computed_optional,no_refresh"`
 	Type                types.String                   `tfsdk:"type" json:"type,computed_optional"`
 	Name                types.String                   `tfsdk:"name" json:"name,required"`
 	Tags                customfield.Map[types.String]  `tfsdk:"tags" json:"tags,computed_optional,no_refresh"`
@@ -26,7 +25,6 @@ type CloudNetworkModel struct {
 	Region              types.String                   `tfsdk:"region" json:"region,computed"`
 	SegmentationID      types.Int64                    `tfsdk:"segmentation_id" json:"segmentation_id,computed"`
 	Shared              types.Bool                     `tfsdk:"shared" json:"shared,computed"`
-	TaskID              types.String                   `tfsdk:"task_id" json:"task_id,computed"`
 	UpdatedAt           timetypes.RFC3339              `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
 	Subnets             customfield.List[types.String] `tfsdk:"subnets" json:"subnets,computed"`
 }

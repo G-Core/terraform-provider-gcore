@@ -9,11 +9,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
@@ -26,22 +23,15 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"id": schema.Int64Attribute{
 				Description:   "Template ID",
 				Computed:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseNonNullStateForUnknown(), int64planmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseNonNullStateForUnknown()},
 			},
 			"binary_id": schema.Int64Attribute{
-				Description:   "ID of the WebAssembly binary to use for this template",
-				Required:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
+				Description: "ID of the WebAssembly binary to use for this template",
+				Required:    true,
 			},
 			"name": schema.StringAttribute{
-				Description:   "Unique name for the template (used for identification and searching)",
-				Required:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-			},
-			"owned": schema.BoolAttribute{
-				Description:   "Is the template owned by user?",
-				Required:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplace()},
+				Description: "Unique name for the template (used for identification and searching)",
+				Required:    true,
 			},
 			"params": schema.SetNestedAttribute{
 				Description: "Parameters",
@@ -85,21 +75,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 				},
-				PlanModifiers: []planmodifier.Set{setplanmodifier.RequiresReplace()},
 			},
 			"long_descr": schema.StringAttribute{
-				Description:   "Detailed markdown description explaining template features and usage",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description: "Detailed markdown description explaining template features and usage",
+				Optional:    true,
 			},
 			"short_descr": schema.StringAttribute{
-				Description:   "Brief one-line description displayed in template listings",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
-			},
-			"api_type": schema.StringAttribute{
-				Description: "Wasm API type",
-				Computed:    true,
+				Description: "Brief one-line description displayed in template listings",
+				Optional:    true,
 			},
 		},
 	}

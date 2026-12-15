@@ -5,12 +5,8 @@ package waap_domain_policy
 import (
 	"context"
 
-	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/path"
-	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
 var _ datasource.DataSourceWithConfigValidators = (*WaapDomainPolicyDataSource)(nil)
@@ -25,10 +21,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"policy_id": schema.StringAttribute{
 				Description: "The ID of the policy to retrieve",
-				Optional:    true,
-				Validators: []validator.String{
-					stringvalidator.LengthAtLeast(1),
-				},
+				Required:    true,
 			},
 			"domain_id": schema.Int64Attribute{
 				Description: "The domain ID",
@@ -37,15 +30,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"mode": schema.BoolAttribute{
 				Description: "Indicates if the security rule is active",
 				Computed:    true,
-			},
-			"find_one_by": schema.SingleNestedAttribute{
-				Optional: true,
-				Attributes: map[string]schema.Attribute{
-					"rule_set_id": schema.Int64Attribute{
-						Description: "Filter policies by rule set ID",
-						Optional:    true,
-					},
-				},
 			},
 		},
 	}
@@ -56,7 +40,5 @@ func (d *WaapDomainPolicyDataSource) Schema(ctx context.Context, req datasource.
 }
 
 func (d *WaapDomainPolicyDataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{
-		datasourcevalidator.ExactlyOneOf(path.MatchRoot("policy_id"), path.MatchRoot("find_one_by")),
-	}
+	return []datasource.ConfigValidator{}
 }

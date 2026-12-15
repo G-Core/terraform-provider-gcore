@@ -69,17 +69,28 @@ func (r *WaapDomainResource) Create(ctx context.Context, req resource.CreateRequ
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-	res := new(http.Response)
 	_, err = r.client.Waap.Domains.Update(
 		ctx,
 		data.DomainID.ValueInt64(),
 		waap.DomainUpdateParams{},
 		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		return
+	}
+
+	// Read back the full domain state to populate computed fields
+	res := new(http.Response)
+	_, err = r.client.Waap.Domains.Get(
+		ctx,
+		data.DomainID.ValueInt64(),
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read domain after create", err.Error())
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
@@ -114,17 +125,28 @@ func (r *WaapDomainResource) Update(ctx context.Context, req resource.UpdateRequ
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-	res := new(http.Response)
 	_, err = r.client.Waap.Domains.Update(
 		ctx,
 		data.DomainID.ValueInt64(),
 		waap.DomainUpdateParams{},
 		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		return
+	}
+
+	// Read back the full domain state to populate computed fields
+	res := new(http.Response)
+	_, err = r.client.Waap.Domains.Get(
+		ctx,
+		data.DomainID.ValueInt64(),
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read domain after update", err.Error())
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
@@ -200,7 +222,7 @@ func (r *WaapDomainResource) ImportState(ctx context.Context, req resource.Impor
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
-		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		resp.Diagnostics.AddError("failed to read domain during import", err.Error())
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)

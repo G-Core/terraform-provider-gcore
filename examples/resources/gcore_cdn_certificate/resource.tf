@@ -1,34 +1,19 @@
-resource "gcore_cdn_certificate" "example_cdn_certificate" {
-  name = "Example 1"
-  ssl_certificate = <<EOT
-  -----BEGIN CERTIFICATE-----
-  MIIBbDCCAROgAwIBAgIUO7Jr6p6V1ffLk5H0BlvBwkUAf6EwCgYIKoZIzj0EAwIw
-  KjETMBEGA1UECgwKRXhhbXBsZSBDQTETMBEGA1UEAwwKRXhhbXBsZSBDQTAeFw0y
-  NjAxMDEwMDAwMDBaFw0yNzAxMDEwMDAwMDBaMBYxFDASBgNVBAMMC2V4YW1wbGUu
-  Y29tMFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEujR4xvCs6bBJdBmjDcinZqvn
-  nm4AUQhigmNQtzaghLiB+FgWKuUhDItBGrzHitv7S+6vqSKvzsbB/Fh/TJTio6Mr
-  MCkwJwYDVR0RBCAwHoILZXhhbXBsZS5jb22CD3d3dy5leGFtcGxlLmNvbTAKBggq
-  hkjOPQQDAgNHADBEAiATxEYwXc/P8OzqWlbRj5N3Y2KAhRxoXI2Nb9mxVZTgjgIg
-  ZoSyI4JHPmxDJMM5TuL13BMFTjFa5DSJjVrPPdIDA7k=
-  -----END CERTIFICATE-----
-  -----BEGIN CERTIFICATE-----
-  MIIBbTCCARKgAwIBAgIUKWxEX1vv8B8fshiKOMmNkHxC/qMwCgYIKoZIzj0EAwIw
-  KjETMBEGA1UECgwKRXhhbXBsZSBDQTETMBEGA1UEAwwKRXhhbXBsZSBDQTAeFw0y
-  NjAxMDEwMDAwMDBaFw0zNjAxMDEwMDAwMDBaMCoxEzARBgNVBAoMCkV4YW1wbGUg
-  Q0ExEzARBgNVBAMMCkV4YW1wbGUgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNC
-  AARJcgXCyvBQrctF0gp7mkY/JbQWJ1VDaLWi4ABhcqgM8AsGORNCijBzTZ2HEYAl
-  p42pl/qH2TJkGewXdX1IvNXQoxYwFDASBgNVHRMBAf8ECDAGAQH/AgEAMAoGCCqG
-  SM49BAMCA0kAMEYCIQCRgojXvfwQJ2EIR8aFfmSdwgqCQfLAMNu2mcxCBXFMkQIh
-  AI3U85vXK285u6uf61iTiYpV/f2XaqA/sxplIZYCOlwM
-  -----END CERTIFICATE-----
+# Example: Own SSL certificate
+resource "gcore_cdn_certificate" "own_cert" {
+  name = "My SSL Certificate"
 
-  EOT
-  ssl_private_key = <<EOT
-  -----BEGIN PRIVATE KEY-----
-  MIGHAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBG0wawIBAQQg...
-  -----END PRIVATE KEY-----
+  # Write-only — values are sent to the API but never stored in state
+  ssl_certificate_wo = file("cert.pem")
+  ssl_private_key_wo = file("key.pem")
 
-  EOT
-  automated = false
+  # Increment to force re-send of cert/key
+  ssl_certificate_wo_version = 1
+
   validate_root_ca = true
+}
+
+# Example: Automated Let's Encrypt certificate
+resource "gcore_cdn_certificate" "automated_cert" {
+  name      = "Auto LE Certificate"
+  automated = true
 }

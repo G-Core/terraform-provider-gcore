@@ -180,7 +180,7 @@ func (r *CDNResourceResource) Delete(ctx context.Context, req resource.DeleteReq
 		return
 	}
 
-	err := r.client.CDN.CDNResources.Delete(
+	err := r.client.CDN.CDNResources.DeactivateAndDelete(
 		ctx,
 		data.ID.ValueInt64(),
 		option.WithMiddleware(logging.Middleware(ctx)),

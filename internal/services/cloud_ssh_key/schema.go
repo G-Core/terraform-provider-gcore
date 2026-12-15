@@ -57,10 +57,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Fingerprint",
 				Computed:    true,
 			},
-			"private_key": schema.StringAttribute{
-				Description: "The private part of an SSH key is the confidential portion of the key pair. It should never be shared or exposed. This key is used to prove your identity when connecting to a server. \n\nIf you omit the `public_key`, the platform will generate a key for you. The `private_key` will be returned **once** in the API response. Be sure to save it securely, as it cannot be retrieved again later. \n\nBest practice: Save the private key to a secure location on your machine (e.g., `~/.ssh/id_ed25519`) and set the file permissions to be readable only by you. The value is null if you supply your own public key.",
-				Computed:    true,
-			},
 			"state": schema.StringAttribute{
 				Description: "SSH key state\nAvailable values: \"ACTIVE\", \"DELETING\".",
 				Computed:    true,

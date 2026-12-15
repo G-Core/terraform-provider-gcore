@@ -1,18 +1,18 @@
 name: CI
 on:
+  # Keep push on `main` only. A branch push and its pull request share one head
+  # SHA, so triggering on both produces two check runs with the same job name.
+  # GitHub does not wait for both, which lets a required check pass unverified.
   push:
     branches:
-      - '**'
-      - '!integrated/**'
-      - '!stl-preview-head/**'
-      - '!stl-preview-base/**'
-      - '!generated'
-      - '!codegen/**'
-      - 'codegen/stl/**'
+      - main
   pull_request:
     branches-ignore:
       - 'stl-preview-head/**'
       - 'stl-preview-base/**'
+  # stlc-config dispatches this for preview branches, which never get a pull
+  # request here, so a preview SHA still gets exactly one run
+  workflow_dispatch: {}
 
 env:
   GOPRIVATE: github.com/G-Core/gcore-go,github.com/G-Core/gcore-go-staging
@@ -20,25 +20,48 @@ env:
 jobs:
   lint:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'push' || github.event.head_commit.message != 'codegen metadata'
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # Pinned checkout keeps source retrieval reproducible while using the latest stable fixes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      # If your Go SDK repo is private, uncomment the step below and add a
-      # fine-grained GitHub PAT with `Contents: Read` on the Go SDK repo
-      # as a secret named `GO_REPO_READ_TOKEN` in this repo. Apply this
-      # edit as custom code so stlc preserves it across regenerations.
-      # - name: Authenticate git for the private Go SDK repo
-      #   shell: bash
-      #   env:
-      #     GO_MODULE_REPO: ${{ github.repository == 'G-Core/terraform-provider-gcore-staging' && 'G-Core/gcore-go-staging' || 'G-Core/gcore-go' }}
-      #   run: git config --global url."https://x-access-token:${{ secrets.GO_REPO_READ_TOKEN }}@github.com/${GO_MODULE_REPO}".insteadOf "https://github.com/${GO_MODULE_REPO}"
+      # Fork pull requests receive no secrets, so skip the token there and let
+      # the link step fall back to the pinned public release.
+      - name: Generate gcore-sdk-bot read token
+        if: github.repository == 'G-Core/terraform-provider-gcore-staging' && !github.event.pull_request.head.repo.fork
+        id: app-token
+        # Pinned app-token generation provides current security fixes without mutable tags.
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.GCORE_SDK_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.GCORE_SDK_BOT_PRIVATE_KEY }}
+          owner: G-Core
+          repositories: gcore-go-staging
+          permission-contents: read
+
       - uses: ./.github/actions/setup-go
+        with:
+          go-repo-read-token: ${{ steps.app-token.outputs.token }}
 
+      # Link the co-generated go SDK: gcore-go-staging@<head> → @<base> → @main → pinned release (staging-only).
       - name: Link staging branch
         if: github.repository == 'G-Core/terraform-provider-gcore-staging'
+        env:
+          # On a pull request `ref_name` is `<number>/merge`, which no SDK
+          # branch matches, so prefer the head branch name.
+          GH_REF: ${{ github.head_ref || github.ref_name }}
+          # A PR stacked on a preview branch needs the SDK branch of its base.
+          GH_BASE_REF: ${{ github.base_ref }}
         run: |
-          ./scripts/link 'github.com/G-Core/gcore-go-staging@${{ github.ref_name }}' || true
+          for ref in "$GH_REF" "$GH_BASE_REF" main; do
+            [ -n "$ref" ] || continue
+            if go list -m "github.com/G-Core/gcore-go-staging@$ref" >/dev/null 2>&1; then
+              echo "Linking to gcore-go-staging@$ref"
+              ./scripts/link "github.com/G-Core/gcore-go-staging@$ref"
+              exit 0
+            fi
+          done
+          echo "No linkable gcore-go-staging branch (head, base or main); building against pinned release."
 
       - name: Bootstrap
         run: ./scripts/bootstrap
@@ -48,25 +71,56 @@ jobs:
 
   test:
     runs-on: ubuntu-latest
-    if: github.event_name == 'push' || github.event.pull_request.head.repo.fork
+    if: github.event_name != 'push' || github.event.head_commit.message != 'codegen metadata'
     steps:
-      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+      # `go test ./...` links the whole provider into every test binary; the build cache alone is ~5 GB and
+      # runs out of runner disk. Drop preinstalled toolchains the job never uses.
+      - name: Free runner disk
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/.ghcup /opt/hostedtoolcache/CodeQL
+          df -h /
 
-      # If your Go SDK repo is private, uncomment the step below and add a
-      # fine-grained GitHub PAT with `Contents: Read` on the Go SDK repo
-      # as a secret named `GO_REPO_READ_TOKEN` in this repo. Apply this
-      # edit as custom code so stlc preserves it across regenerations.
-      # - name: Authenticate git for the private Go SDK repo
-      #   shell: bash
-      #   env:
-      #     GO_MODULE_REPO: ${{ github.repository == 'G-Core/terraform-provider-gcore-staging' && 'G-Core/gcore-go-staging' || 'G-Core/gcore-go' }}
-      #   run: git config --global url."https://x-access-token:${{ secrets.GO_REPO_READ_TOKEN }}@github.com/${GO_MODULE_REPO}".insteadOf "https://github.com/${GO_MODULE_REPO}"
+      # Pinned checkout keeps source retrieval reproducible while using the latest stable fixes.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Fork pull requests receive no secrets, so skip the token there and let
+      # the link step fall back to the pinned public release.
+      - name: Generate gcore-sdk-bot read token
+        if: github.repository == 'G-Core/terraform-provider-gcore-staging' && !github.event.pull_request.head.repo.fork
+        id: app-token
+        # Pinned app-token generation provides current security fixes without mutable tags.
+        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        with:
+          client-id: ${{ vars.GCORE_SDK_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.GCORE_SDK_BOT_PRIVATE_KEY }}
+          owner: G-Core
+          repositories: gcore-go-staging
+          permission-contents: read
+
       - uses: ./.github/actions/setup-go
+        with:
+          go-repo-read-token: ${{ steps.app-token.outputs.token }}
 
+      # Link the co-generated go SDK: gcore-go-staging@<head> → @<base> → @main → pinned release (staging-only).
       - name: Link staging branch
         if: github.repository == 'G-Core/terraform-provider-gcore-staging'
+        env:
+          # On a pull request `ref_name` is `<number>/merge`, which no SDK
+          # branch matches, so prefer the head branch name.
+          GH_REF: ${{ github.head_ref || github.ref_name }}
+          # A PR stacked on a preview branch needs the SDK branch of its base.
+          GH_BASE_REF: ${{ github.base_ref }}
         run: |
-          ./scripts/link 'github.com/G-Core/gcore-go-staging@${{ github.ref_name }}' || true
+          for ref in "$GH_REF" "$GH_BASE_REF" main; do
+            [ -n "$ref" ] || continue
+            if go list -m "github.com/G-Core/gcore-go-staging@$ref" >/dev/null 2>&1; then
+              echo "Linking to gcore-go-staging@$ref"
+              ./scripts/link "github.com/G-Core/gcore-go-staging@$ref"
+              exit 0
+            fi
+          done
+          echo "No linkable gcore-go-staging branch (head, base or main); building against pinned release."
 
       - name: Bootstrap
         run: ./scripts/bootstrap

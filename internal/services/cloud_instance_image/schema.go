@@ -6,12 +6,12 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -41,9 +41,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"url": schema.StringAttribute{
-				Description:   "URL",
+				Description:   "URL of the image to download.",
 				Required:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Sensitive:     true,
+				PlanModifiers: []planmodifier.String{planmodifiers.RequiresReplaceIfPriorValueKnown()},
 			},
 			"architecture": schema.StringAttribute{
 				Description: "Image CPU architecture type: `aarch64`, `x86_64`\nAvailable values: \"aarch64\", \"x86_64\".",
@@ -59,8 +60,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description:   "When True, image cannot be deleted unless all volumes, created from it, are deleted.",
 				Computed:      true,
 				Optional:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplaceIfConfigured()},
-				Default:       booldefault.StaticBool(false),
+				PlanModifiers: []planmodifier.Bool{cowFormatPlanModifier()},
 			},
 			"os_distro": schema.StringAttribute{
 				Description:   "OS Distribution, i.e. Debian, CentOS, Ubuntu, CoreOS etc.",
@@ -128,49 +128,59 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				ElementType: types.StringType,
 			},
 			"created_at": schema.StringAttribute{
-				Description: "Datetime when the image was created",
-				Computed:    true,
-				CustomType:  timetypes.RFC3339Type{},
+				Description:   "Datetime when the image was created",
+				Computed:      true,
+				CustomType:    timetypes.RFC3339Type{},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "Task that created this entity. The value is null if no task created the image.",
-				Computed:    true,
+				Description:   "Task that created this entity. The value is null if no task created the image.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"currency_code": schema.StringAttribute{
 				Description: "Currency code. The value is null if the price is not available.",
 				Computed:    true,
 			},
 			"description": schema.StringAttribute{
-				Description: "Image description. The value is null if the image has no description.",
-				Computed:    true,
+				Description:   "Image description. The value is null if the image has no description.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"disk_format": schema.StringAttribute{
-				Description: "Disk format",
-				Computed:    true,
+				Description:   "Disk format",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"display_order": schema.Int64Attribute{
-				Description: "The display order of the image. The value is null if the image has no display order.",
-				Computed:    true,
+				Description:   "The display order of the image. The value is null if the image has no display order.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"gpu_driver": schema.StringAttribute{
-				Description: "Name of the GPU driver vendor. The value is null if the image has no GPU driver.",
-				Computed:    true,
+				Description:   "Name of the GPU driver vendor. The value is null if the image has no GPU driver.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"gpu_driver_type": schema.StringAttribute{
-				Description: "Type of the GPU driver. The value is null if the image has no GPU driver.",
-				Computed:    true,
+				Description:   "Type of the GPU driver. The value is null if the image has no GPU driver.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"gpu_driver_version": schema.StringAttribute{
-				Description: "Version of the installed GPU driver. The value is null if the image has no GPU driver.",
-				Computed:    true,
+				Description:   "Version of the installed GPU driver. The value is null if the image has no GPU driver.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"min_disk": schema.Int64Attribute{
-				Description: "Minimal boot volume required",
-				Computed:    true,
+				Description:   "Minimal boot volume required",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"min_ram": schema.Int64Attribute{
-				Description: "Minimal VM RAM required",
-				Computed:    true,
+				Description:   "Minimal VM RAM required",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"price_per_hour": schema.Float64Attribute{
 				Description: "Price per hour. The value is null if the price is not available.",
@@ -192,12 +202,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"region": schema.StringAttribute{
-				Description: "Region name",
-				Computed:    true,
+				Description:   "Region name",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"size": schema.Int64Attribute{
-				Description: "Image size in bytes. The value is null if the size is not known.",
-				Computed:    true,
+				Description:   "Image size in bytes. The value is null if the size is not known.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"status": schema.StringAttribute{
 				Description: "Image status, i.e. active",
@@ -209,8 +221,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"visibility": schema.StringAttribute{
-				Description: "Image visibility. Globally visible images are public",
-				Computed:    true,
+				Description:   "Image visibility. Globally visible images are public",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 		},
 	}

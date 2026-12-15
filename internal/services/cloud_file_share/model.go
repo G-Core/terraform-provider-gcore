@@ -15,8 +15,7 @@ type CloudFileShareModel struct {
 	Protocol         types.String                                               `tfsdk:"protocol" json:"protocol,required"`
 	Size             types.Int64                                                `tfsdk:"size" json:"size,required"`
 	TypeName         types.String                                               `tfsdk:"type_name" json:"type_name,computed_optional"`
-	VolumeType       types.String                                               `tfsdk:"volume_type" json:"volume_type,computed_optional"`
-	Access           customfield.NestedObjectList[CloudFileShareAccessModel]    `tfsdk:"access" json:"access,computed_optional,no_refresh"`
+	AccessRuleIDs    customfield.List[types.String]                             `tfsdk:"access_rule_ids" json:"-,computed,no_refresh"`
 	Network          customfield.NestedObject[CloudFileShareNetworkModel]       `tfsdk:"network" json:"network,computed_optional"`
 	Name             types.String                                               `tfsdk:"name" json:"name,required"`
 	Tags             customfield.Map[types.String]                              `tfsdk:"tags" json:"tags,computed_optional,no_refresh"`
@@ -39,11 +38,6 @@ func (m CloudFileShareModel) MarshalJSON() (data []byte, err error) {
 
 func (m CloudFileShareModel) MarshalJSONForUpdate(state CloudFileShareModel) (data []byte, err error) {
 	return apijson.MarshalForPatch(m, state)
-}
-
-type CloudFileShareAccessModel struct {
-	AccessMode types.String `tfsdk:"access_mode" json:"access_mode,required"`
-	IPAddress  types.String `tfsdk:"ip_address" json:"ip_address,required"`
 }
 
 type CloudFileShareNetworkModel struct {

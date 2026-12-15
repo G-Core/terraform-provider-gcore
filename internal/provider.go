@@ -9,6 +9,7 @@ import (
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/option"
+	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cdn_applied_preset"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cdn_certificate"
 	"github.com/G-Core/terraform-provider-gcore/internal/services/cdn_client_config"
@@ -132,13 +133,17 @@ func ProviderSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"api_key": schema.StringAttribute{
-				Optional: true,
+				Description: "The API key for authenticating with the Gcore API. Can also be set via the `GCORE_API_KEY` environment variable.",
+				Optional:    true,
+				Sensitive:   true,
 			},
 			"polling_interval_seconds": schema.Int64Attribute{
-				Optional: true,
+				Description: "Interval in seconds between polling requests for long-running operations. Defaults to `3`.",
+				Optional:    true,
 			},
 			"polling_timeout_seconds": schema.Int64Attribute{
-				Optional: true,
+				Description: "Timeout in seconds for polling long-running operations. Defaults to `7200`.",
+				Optional:    true,
 			},
 		},
 	}
@@ -193,6 +198,14 @@ func (p *GcoreProvider) Configure(ctx context.Context, req provider.ConfigureReq
 	} else {
 		opts = append(opts, option.WithPollingTimeoutSeconds(7200))
 	}
+
+	// Override Go SDK max retries to 4 from 2 which is the default.
+	// The max delay is capped at 8 secs, so the maximum value for max retries is 4.
+	opts = append(opts, option.WithMaxRetries(4))
+
+	// Set a Gcore-convention User-Agent so Terraform-originated traffic is
+	// identifiable in audit logs and telemetry.
+	opts = append(opts, custom.UserAgentOption(p.version))
 
 	client := gcore.NewClient(
 		opts...,
@@ -268,6 +281,7 @@ func (p *GcoreProvider) Resources(ctx context.Context) []func() resource.Resourc
 		cdn_logs_uploader_policy.NewResource,
 		cdn_logs_uploader_target.NewResource,
 		cdn_logs_uploader_config.NewResource,
+		cdn_origin_shielding.NewResource,
 	}
 }
 

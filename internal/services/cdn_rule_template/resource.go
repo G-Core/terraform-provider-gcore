@@ -100,15 +100,7 @@ func (r *CDNRuleTemplateResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 
-	var state *CDNRuleTemplateModel
-
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	dataBytes, err := data.MarshalJSON()
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return

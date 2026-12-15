@@ -8,8 +8,10 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 )
 
 var _ resource.ResourceWithConfigValidators = (*CloudProjectResource)(nil)
@@ -28,35 +30,31 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:    true,
 			},
 			"description": schema.StringAttribute{
-				Description: "Description of the project.",
-				Computed:    true,
-				Optional:    true,
+				Description:   "Description of the project.",
+				Optional:      true,
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"client_id": schema.Int64Attribute{
-				Description: "ID associated with the client.",
-				Computed:    true,
+				Description:   "ID associated with the client.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
 			},
 			"created_at": schema.StringAttribute{
-				Description: "Datetime of creation, which is automatically generated.",
-				Computed:    true,
-				CustomType:  timetypes.RFC3339Type{},
-			},
-			"deleted_at": schema.StringAttribute{
-				Description: "Datetime of deletion, which is automatically generated if the project is deleted.",
-				Computed:    true,
-				CustomType:  timetypes.RFC3339Type{},
+				Description:   "Datetime of creation, which is automatically generated.",
+				Computed:      true,
+				CustomType:    timetypes.RFC3339Type{},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"is_default": schema.BoolAttribute{
-				Description: "Indicates if the project is the default one. Each client always has one default project.",
-				Computed:    true,
+				Description:   "Indicates if the project is the default one. Each client always has one default project.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"state": schema.StringAttribute{
-				Description: "The state of the project.",
-				Computed:    true,
-			},
-			"task_id": schema.StringAttribute{
-				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-				Computed:    true,
+				Description:   "The state of the project.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 		},
 	}

@@ -6,14 +6,15 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -68,17 +69,30 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
+			// default_pool_id and insert_x_forwarded are create-only. An omitted
+			// value follows the API, because a pool created with this listener's
+			// ID becomes its default pool. A changed configured value replaces
+			// the listener, because PATCH cannot change it
 			"default_pool_id": schema.StringAttribute{
-				Description:   "ID of already existent Load Balancer Pool to attach listener to.",
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description: "ID of already existent Load Balancer Pool to attach listener to.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.RequiresReplaceIfConfigured(),
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
+			// no static default: false would plan true -> false for a listener
+			// that has true in the API and no configured value, and PATCH cannot
+			// apply that change
 			"insert_x_forwarded": schema.BoolAttribute{
-				Description:   "Add headers X-Forwarded-For, X-Forwarded-Port, X-Forwarded-Proto to requests. Only used with HTTP or `TERMINATED_HTTPS` protocols.",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplaceIfConfigured()},
-				Default:       booldefault.StaticBool(false),
+				Description: "Add headers X-Forwarded-For, X-Forwarded-Port, X-Forwarded-Proto to requests. Only used with HTTP or `TERMINATED_HTTPS` protocols.",
+				Optional:    true,
+				Computed:    true,
+				PlanModifiers: []planmodifier.Bool{
+					boolplanmodifier.RequiresReplaceIfConfigured(),
+					boolplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
 			"name": schema.StringAttribute{
 				Description: "Load balancer listener name",
@@ -97,22 +111,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 				ElementType: types.StringType,
 			},
-			"user_list": schema.ListNestedAttribute{
-				Description: "Load balancer listener list of username and encrypted password items",
-				Optional:    true,
-				NestedObject: schema.NestedAttributeObject{
-					Attributes: map[string]schema.Attribute{
-						"encrypted_password": schema.StringAttribute{
-							Description: "Password hash for HTTP basic authentication in crypt(3) format, for example SHA-256 ($5$) or bcrypt ($2b$). Do not send the password as plain text. Do not use the $apr1$ format.",
-							Required:    true,
-						},
-						"username": schema.StringAttribute{
-							Description: "Username for HTTP basic authentication. Use 3 to 32 letters, digits, periods, underscores or hyphens. Start with a letter or a digit. Do not end with a hyphen. Do not use spaces.",
-							Required:    true,
-						},
-					},
-				},
-			},
 			"connection_limit": schema.Int64Attribute{
 				Description: "Limit of the simultaneous connections. If -1 is provided, it is translated to the default value 100000.",
 				Computed:    true,
@@ -129,23 +127,8 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Validators: []validator.Int64{
 					int64validator.Between(0, 86400000),
 				},
-			},
-			"timeout_member_connect": schema.Int64Attribute{
-				Description:        "Backend member connection timeout in milliseconds. We are recommending to use `pool.timeout_member_connect` instead.",
-				Computed:           true,
-				Optional:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-				Validators: []validator.Int64{
-					int64validator.Between(0, 86400000),
-				},
-			},
-			"timeout_member_data": schema.Int64Attribute{
-				Description:        "Backend member inactivity timeout in milliseconds. We are recommending to use `pool.timeout_member_data` instead.",
-				Computed:           true,
-				Optional:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-				Validators: []validator.Int64{
-					int64validator.Between(0, 86400000),
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
 				},
 			},
 			"sni_secret_id": schema.ListAttribute{
@@ -154,10 +137,35 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
+				PlanModifiers: []planmodifier.List{
+					listplanmodifier.UseStateForUnknown(),
+				},
+			},
+			"user_list": schema.ListNestedAttribute{
+				Description: "Load balancer listener list of username and encrypted password items",
+				Optional:    true,
+				PlanModifiers: []planmodifier.List{
+					listplanmodifier.UseStateForUnknown(),
+				},
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"encrypted_password": schema.StringAttribute{
+							Description: "Password hash for HTTP basic authentication in crypt(3) format, for example SHA-256 ($5$) or bcrypt ($2b$). Do not send the password as plain text. Do not use the $apr1$ format.",
+							Required:    true,
+						},
+						"username": schema.StringAttribute{
+							Description: "Username for HTTP basic authentication. Use 3 to 32 letters, digits, periods, underscores or hyphens. Start with a letter or a digit. Do not end with a hyphen. Do not use spaces.",
+							Required:    true,
+						},
+					},
+				},
 			},
 			"creator_task_id": schema.StringAttribute{
 				Description: "Task that created this entity",
 				Computed:    true,
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
 			"operating_status": schema.StringAttribute{
 				Description: "Listener operating status\nAvailable values: \"DEGRADED\", \"DRAINING\", \"ERROR\", \"NO_MONITOR\", \"OFFLINE\", \"ONLINE\".",
@@ -171,6 +179,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						"OFFLINE",
 						"ONLINE",
 					),
+				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 			"provisioning_status": schema.StringAttribute{
@@ -186,42 +197,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						"PENDING_UPDATE",
 					),
 				},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
+				},
 			},
-			"task_id": schema.StringAttribute{
-				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
+			"insert_headers": schema.StringAttribute{
+				Description: "Dictionary of additional header insertion into HTTP headers. Only used with HTTP and `TERMINATED_HTTPS` protocols.",
 				Computed:    true,
-			},
-			"insert_headers": schema.MapAttribute{
-				Description: "Headers that the load balancer adds to the HTTP requests. The key is the header name. The value is `true` when the load balancer adds the header and `false` when it does not. Only for the HTTP and `TERMINATED_HTTPS` protocols.",
-				Computed:    true,
-				CustomType:  customfield.NewMapType[types.String](ctx),
-				ElementType: types.StringType,
-			},
-			"stats": schema.SingleNestedAttribute{
-				Description: "Statistics of the load balancer. It is available only in get functions by a flag.",
-				Computed:    true,
-				CustomType:  customfield.NewNestedObjectType[CloudLoadBalancerListenerStatsModel](ctx),
-				Attributes: map[string]schema.Attribute{
-					"active_connections": schema.Int64Attribute{
-						Description: "Currently active connections",
-						Computed:    true,
-					},
-					"bytes_in": schema.Int64Attribute{
-						Description: "Total bytes received",
-						Computed:    true,
-					},
-					"bytes_out": schema.Int64Attribute{
-						Description: "Total bytes sent",
-						Computed:    true,
-					},
-					"request_errors": schema.Int64Attribute{
-						Description: "Total requests that were unable to be fulfilled",
-						Computed:    true,
-					},
-					"total_connections": schema.Int64Attribute{
-						Description: "Total connections handled",
-						Computed:    true,
-					},
+				CustomType:  jsontypes.NormalizedType{},
+				PlanModifiers: []planmodifier.String{
+					stringplanmodifier.UseNonNullStateForUnknown(),
 				},
 			},
 		},

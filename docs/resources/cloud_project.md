@@ -34,11 +34,9 @@ resource "gcore_cloud_project" "example_cloud_project" {
 
 - `client_id` (Number) ID associated with the client.
 - `created_at` (String) Datetime of creation, which is automatically generated.
-- `deleted_at` (String) Datetime of deletion, which is automatically generated if the project is deleted.
 - `id` (Number) Project ID, which is automatically generated upon creation.
 - `is_default` (Boolean) Indicates if the project is the default one. Each client always has one default project.
 - `state` (String) The state of the project.
-- `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
 
 ## Import
 

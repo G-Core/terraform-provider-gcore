@@ -16,10 +16,6 @@ resource "gcore_cdn_resource" "example_cdn_resource" {
       enabled = true
       value = "3600s"
     }
-    cache_http_headers = {
-      enabled = false
-      value = ["vary", "content-length", "last-modified", "connection", "accept-ranges", "content-type", "content-encoding", "etag", "cache-control", "expires", "keep-alive", "server"]
-    }
     cors = {
       enabled = true
       value = ["example.com", "example.org"]
@@ -29,10 +25,6 @@ resource "gcore_cdn_resource" "example_cdn_resource" {
       enabled = true
       excepted_values = ["GB", "DE"]
       policy_type = "allow"
-    }
-    disable_cache = {
-      enabled = true
-      value = false
     }
     disable_proxy_force_ranges = {
       enabled = true
@@ -235,13 +227,6 @@ resource "gcore_cdn_resource" "example_cdn_resource" {
         value = ["Value_1", "Value_2", "Value_3"]
         always = false
       }]
-    }
-    static_headers = {
-      enabled = true
-      value = {
-        X-Example = "Value_1"
-        X-Example-Multiple = ["Value_2", "Value_3"]
-      }
     }
     static_request_headers = {
       enabled = true

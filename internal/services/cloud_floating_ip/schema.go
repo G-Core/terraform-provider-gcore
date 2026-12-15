@@ -6,6 +6,7 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -38,14 +39,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"fixed_ip_address": schema.StringAttribute{
-				Description: "If the port has multiple IP addresses, a specific one can be selected using this field. If not specified, the first IP in the port's list will be used by default.",
-				Computed:    true,
-				Optional:    true,
+				Description:   "If the port has multiple IP addresses, a specific one can be selected using this field. If not specified, the first IP in the port's list will be used by default.",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{ComputedIfPortSet()},
 			},
 			"port_id": schema.StringAttribute{
-				Description: "If provided, the floating IP will be immediately attached to the specified port.",
-				Computed:    true,
-				Optional:    true,
+				Description:   "If provided, the floating IP will be immediately attached to the specified port.",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{planmodifiers.UseNullForRemoval()},
 			},
 			"tags": schema.MapAttribute{
 				Description: "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
@@ -72,12 +75,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"router_id": schema.StringAttribute{
-				Description: "Router ID. Null when the floating IP is not attached to a port.",
-				Computed:    true,
+				Description:   "Router ID. Null when the floating IP is not attached to a port.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{UnknownOnPortChange()},
 			},
 			"status": schema.StringAttribute{
-				Description: "Floating IP status. DOWN - unassigned (available). ACTIVE - attached to a port (in use). ERROR - error state.\nAvailable values: \"ACTIVE\", \"DOWN\", \"ERROR\".",
-				Computed:    true,
+				Description:   "Floating IP status. DOWN - unassigned (available). ACTIVE - attached to a port (in use). ERROR - error state.\nAvailable values: \"ACTIVE\", \"DOWN\", \"ERROR\".",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{UnknownOnPortChange()},
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive(
 						"ACTIVE",
@@ -85,15 +90,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						"ERROR",
 					),
 				},
-			},
-			"task_id": schema.StringAttribute{
-				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-				Computed:    true,
-			},
-			"updated_at": schema.StringAttribute{
-				Description: "Datetime when the floating IP was last updated",
-				Computed:    true,
-				CustomType:  timetypes.RFC3339Type{},
 			},
 		},
 	}

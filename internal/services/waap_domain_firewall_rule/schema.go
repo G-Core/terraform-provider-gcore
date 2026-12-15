@@ -7,6 +7,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
@@ -49,6 +50,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The WAAP allows the request",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
+						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"block": schema.SingleNestedAttribute{
 						Description: "WAAP block action behavior could be configured with response status code and action duration.",

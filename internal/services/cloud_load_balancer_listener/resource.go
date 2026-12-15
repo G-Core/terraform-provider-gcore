@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/cloud"
@@ -17,6 +18,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/tidwall/gjson"
 )
 
 // Ensure provider defined types fully satisfy framework interfaces.
@@ -65,7 +67,17 @@ func (r *CloudLoadBalancerListenerResource) Create(ctx context.Context, req reso
 		return
 	}
 
+	dataBytes, err := data.MarshalJSON()
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
+
 	params := cloud.LoadBalancerListenerNewParams{}
+	if err := params.UnmarshalJSON(dataBytes); err != nil {
+		resp.Diagnostics.AddError("failed to deserialize into params", err.Error())
+		return
+	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -75,16 +87,10 @@ func (r *CloudLoadBalancerListenerResource) Create(ctx context.Context, req reso
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Listeners.New(
+	_, err = r.client.Cloud.LoadBalancers.Listeners.NewAndPoll(
 		ctx,
 		params,
-		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -119,7 +125,51 @@ func (r *CloudLoadBalancerListenerResource) Update(ctx context.Context, req reso
 		return
 	}
 
+	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
+
+	dataStr := strings.TrimSpace(string(dataBytes))
+
+	// If no fields have changed, skip the update and just refresh from API
+	if dataStr == "{}" || dataStr == "null" || len(dataBytes) == 0 {
+		// No changes to send - just read current state
+		getParams := cloud.LoadBalancerListenerGetParams{}
+		if !data.ProjectID.IsNull() {
+			getParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+		}
+		if !data.RegionID.IsNull() {
+			getParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+		}
+		res := new(http.Response)
+		_, err := r.client.Cloud.LoadBalancers.Listeners.Get(
+			ctx,
+			data.ID.ValueString(),
+			getParams,
+			option.WithResponseBodyInto(&res),
+			option.WithMiddleware(logging.Middleware(ctx)),
+		)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to read listener", err.Error())
+			return
+		}
+		bytes, _ := io.ReadAll(res.Body)
+		err = apijson.UnmarshalComputed(bytes, &data)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to deserialize response", err.Error())
+			return
+		}
+		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+		return
+	}
+
 	params := cloud.LoadBalancerListenerUpdateParams{}
+	if err := params.UnmarshalJSON(dataBytes); err != nil {
+		resp.Diagnostics.AddError("failed to deserialize into params", err.Error())
+		return
+	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -129,26 +179,20 @@ func (r *CloudLoadBalancerListenerResource) Update(ctx context.Context, req reso
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Listeners.Update(
+	resUpdate := new(http.Response)
+	_, err = r.client.Cloud.LoadBalancers.Listeners.UpdateAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
+		option.WithResponseBodyInto(&resUpdate),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	bytesUpdate, _ := io.ReadAll(resUpdate.Body)
+	err = apijson.UnmarshalComputed(bytesUpdate, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -194,10 +238,20 @@ func (r *CloudLoadBalancerListenerResource) Read(ctx context.Context, req resour
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, &data)
+	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+
+	// unmarshal fills computed_optional fields only when state is null, so a
+	// default pool that the API later changes or clears must be copied here
+	if v := gjson.GetBytes(bytes, "default_pool_id"); v.Exists() {
+		if v.Type == gjson.Null {
+			data.DefaultPoolID = types.StringNull()
+		} else {
+			data.DefaultPoolID = types.StringValue(v.String())
+		}
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -222,7 +276,7 @@ func (r *CloudLoadBalancerListenerResource) Delete(ctx context.Context, req reso
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	_, err := r.client.Cloud.LoadBalancers.Listeners.Delete(
+	err := r.client.Cloud.LoadBalancers.Listeners.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,

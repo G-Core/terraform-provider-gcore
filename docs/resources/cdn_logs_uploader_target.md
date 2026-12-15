@@ -48,9 +48,6 @@ Available values: "s3_gcore", "s3_amazon", "s3_oss", "s3_other", "s3_v1", "ftp",
 - `client_id` (Number) Client that owns the target.
 - `created` (String) Time when logs uploader target was created.
 - `id` (Number) The ID of this resource.
-- `related_uploader_configs` (List of Number) List of logs uploader configs that use this target.
-- `status` (String) Validation status of the logs uploader target. Informs if the specified target is reachable.
-- `updated` (String) Time when logs uploader target was updated.
 
 <a id="nestedatt--config"></a>
 ### Nested Schema for `config`
@@ -67,14 +64,14 @@ Optional:
 - `directory` (String)
 - `endpoint` (String) S3 storage endpoint URL. Must be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.
 - `hostname` (String)
-- `key_passphrase` (String)
+- `key_passphrase` (String, Sensitive)
 - `log_store` (String) SLS logstore name. 3-36 characters; lowercase letters, digits, hyphens, and underscores.
-- `password` (String)
-- `private_key` (String)
+- `password` (String, Sensitive)
+- `private_key` (String, Sensitive)
 - `project` (String) SLS project name. 3-63 characters; lowercase letters, digits, and hyphens.
 - `region` (String)
 - `retry` (Attributes) (see [below for nested schema](#nestedatt--config--retry))
-- `secret_access_key` (String)
+- `secret_access_key` (String, Sensitive)
 - `storage_id` (Number) ID of your Gcore Object Storage. The storage must be active and of the Standard type.
 - `timeout_seconds` (Number)
 - `topic` (String) Optional SLS topic (0-128 characters).
@@ -126,10 +123,10 @@ Required:
 Optional:
 
 - `access_key_id` (String) Alibaba access key ID.
-- `account_key` (String) Azure Blob Storage account key.
+- `account_key` (String, Sensitive) Azure Blob Storage account key.
 - `header_name` (String)
-- `secret_access_key` (String) Alibaba secret access key.
-- `token` (String)
+- `secret_access_key` (String, Sensitive) Alibaba secret access key.
+- `token` (String, Sensitive)
 
 
 

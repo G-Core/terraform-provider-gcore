@@ -245,10 +245,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 										},
 									},
 								},
-								"task_id": schema.StringAttribute{
-									Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-									Computed:    true,
-								},
 								"task_state": schema.StringAttribute{
 									Description: "Task state. The value is null if no operation is in progress.",
 									Computed:    true,
@@ -671,10 +667,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 										},
 									},
 								},
-								"task_id": schema.StringAttribute{
-									Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-									Computed:    true,
-								},
 								"updated_at": schema.StringAttribute{
 									Description: "Datetime when the load balancer was last updated. Null until the first update.",
 									Computed:    true,
@@ -792,10 +784,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 							},
-						},
-						"task_id": schema.StringAttribute{
-							Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-							Computed:    true,
 						},
 						"updated_at": schema.StringAttribute{
 							Description: "Datetime when the floating IP was last updated",

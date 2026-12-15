@@ -6,12 +6,13 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 )
@@ -37,8 +38,11 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"interfaces": schema.ListNestedAttribute{
-				Description: "List of interfaces to attach to router immediately after creation.",
-				Optional:    true,
+				Description:   "List of interfaces to attach to router immediately after creation.",
+				Computed:      true,
+				Optional:      true,
+				CustomType:    customfield.NewNestedObjectListType[CloudNetworkRouterInterfacesModel](ctx),
+				PlanModifiers: []planmodifier.List{planmodifiers.UseEmptyListWhenConfigNull()},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"subnet_id": schema.StringAttribute{
@@ -47,35 +51,38 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 					},
 				},
-				PlanModifiers: []planmodifier.List{listplanmodifier.RequiresReplace()},
 			},
 			"name": schema.StringAttribute{
 				Description: "name of router",
 				Required:    true,
 			},
 			"external_gateway_info": schema.SingleNestedAttribute{
-				Description: "External gateway configuration. Omit `network_id` to let the platform select the external network. If omitted, the router is created without an external gateway.",
-				Computed:    true,
-				Optional:    true,
-				CustomType:  customfield.NewNestedObjectType[CloudNetworkRouterExternalGatewayInfoModel](ctx),
+				Description:   "External gateway configuration. Omit `network_id` to let the platform select the external network. If omitted, the router is created without an external gateway.",
+				Computed:      true,
+				Optional:      true,
+				CustomType:    customfield.NewNestedObjectType[CloudNetworkRouterExternalGatewayInfoModel](ctx),
+				PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseNullForRemoval()},
 				Attributes: map[string]schema.Attribute{
+					"network_id": schema.StringAttribute{
+						Description:   "ID of the external network to connect the router to. If omitted, the platform selects one.",
+						Computed:      true,
+						Optional:      true,
+						PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown()},
+					},
 					"enable_snat": schema.BoolAttribute{
 						Description: "Is SNAT enabled. Defaults to true.",
 						Computed:    true,
 						Optional:    true,
 						Default:     booldefault.StaticBool(true),
 					},
-					"network_id": schema.StringAttribute{
-						Description: "ID of the external network to connect the router to. If omitted, the platform selects one.",
-						Optional:    true,
-					},
 				},
 			},
 			"routes": schema.ListNestedAttribute{
-				Description: "List of custom routes.",
-				Computed:    true,
-				Optional:    true,
-				CustomType:  customfield.NewNestedObjectListType[CloudNetworkRouterRoutesModel](ctx),
+				Description:   "List of custom routes.",
+				Computed:      true,
+				Optional:      true,
+				CustomType:    customfield.NewNestedObjectListType[CloudNetworkRouterRoutesModel](ctx),
+				PlanModifiers: []planmodifier.List{planmodifiers.UseEmptyListWhenConfigNull()},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"destination": schema.StringAttribute{
@@ -90,34 +97,30 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"created_at": schema.StringAttribute{
-				Description: "Datetime when the router was created",
-				Computed:    true,
-				CustomType:  timetypes.RFC3339Type{},
+				Description:   "Datetime when the router was created",
+				Computed:      true,
+				CustomType:    timetypes.RFC3339Type{},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description: "Task that created this entity. Null when the router wasn't created via a tracked task.",
-				Computed:    true,
+				Description:   "Task that created this entity. Null when the router wasn't created via a tracked task.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"distributed": schema.BoolAttribute{
-				Description: "Whether the router is distributed or centralized.",
-				Computed:    true,
+				Description:   "Whether the router is distributed or centralized.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
 			},
 			"region": schema.StringAttribute{
-				Description: "Region name",
-				Computed:    true,
+				Description:   "Region name",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 			"status": schema.StringAttribute{
-				Description: "Status of the router.",
-				Computed:    true,
-			},
-			"task_id": schema.StringAttribute{
-				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-				Computed:    true,
-			},
-			"updated_at": schema.StringAttribute{
-				Description: "Datetime when the router was last updated",
-				Computed:    true,
-				CustomType:  timetypes.RFC3339Type{},
+				Description:   "Status of the router.",
+				Computed:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
 			},
 		},
 	}

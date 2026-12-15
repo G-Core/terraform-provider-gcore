@@ -11,7 +11,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -47,26 +46,44 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description:   "Datetime when the secret will expire. Omit for a secret that does not expire.",
 				Optional:      true,
 				CustomType:    timetypes.RFC3339Type{},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{expirationRequiresReplace()},
 			},
 			"payload": schema.SingleNestedAttribute{
 				Description: "Secret payload.",
 				Optional:    true,
 				Attributes: map[string]schema.Attribute{
-					"certificate": schema.StringAttribute{
-						Description: "SSL certificate in PEM format.",
-						Required:    true,
+					"certificate_wo": schema.StringAttribute{
+						Description: "SSL certificate in PEM format. " +
+							"This is a write-only field — it will be sent to the API but never stored in state.",
+						Required:  true,
+						WriteOnly: true,
 					},
-					"certificate_chain": schema.StringAttribute{
-						Description: "SSL certificate chain of intermediates and root certificates in PEM format.",
-						Required:    true,
+					"certificate_chain_wo": schema.StringAttribute{
+						Description: "SSL certificate chain of intermediates and root certificates in PEM format. " +
+							"This is a write-only field — it will be sent to the API but never stored in state.",
+						Required:  true,
+						WriteOnly: true,
 					},
-					"private_key": schema.StringAttribute{
-						Description: "SSL private key in PEM format.",
-						Required:    true,
+					"private_key_wo": schema.StringAttribute{
+						Description: "SSL private key in PEM format. " +
+							"This is a write-only field — it will be sent to the API but never stored in state.",
+						Required:  true,
+						WriteOnly: true,
 					},
 				},
-				PlanModifiers: []planmodifier.Object{objectplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.Object{
+					objectReplaceUnlessAdoptingOrRemoved(secretImportAdoption.Key),
+				},
+			},
+			"payload_wo_version": schema.Int64Attribute{
+				Description: "The version of the payload sensitive params — increment this value to force " +
+					"Terraform to re-create the secret with updated payload values. Required together with " +
+					"`payload` when creating a secret. Omit both only for an existing secret whose material " +
+					"you do not have, such as an imported one; removing both keeps the secret unchanged.",
+				Optional: true,
+				PlanModifiers: []planmodifier.Int64{
+					int64ReplaceUnlessAdoptingOrRemoved(secretImportAdoption.Key),
+				},
 			},
 			"algorithm": schema.StringAttribute{
 				Description: "Metadata provided by a user or system for informational purposes. Null when not specified at secret creation.",

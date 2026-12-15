@@ -12,15 +12,14 @@ type CloudLoadBalancerPoolModel struct {
 	ID                   types.String                                                          `tfsdk:"id" json:"id,computed"`
 	ProjectID            types.Int64                                                           `tfsdk:"project_id" path:"project_id,required"`
 	RegionID             types.Int64                                                           `tfsdk:"region_id" path:"region_id,required"`
-	ListenerID           types.String                                                          `tfsdk:"listener_id" json:"listener_id,optional,no_refresh"`
-	LoadBalancerID       types.String                                                          `tfsdk:"load_balancer_id" json:"load_balancer_id,optional,no_refresh"`
+	ListenerID           types.String                                                          `tfsdk:"listener_id" json:"listener_id,computed_optional,no_refresh"`
+	LoadBalancerID       types.String                                                          `tfsdk:"load_balancer_id" json:"load_balancer_id,computed_optional,no_refresh"`
 	LbAlgorithm          types.String                                                          `tfsdk:"lb_algorithm" json:"lb_algorithm,required"`
 	Name                 types.String                                                          `tfsdk:"name" json:"name,required"`
 	Protocol             types.String                                                          `tfsdk:"protocol" json:"protocol,required"`
 	CaSecretID           types.String                                                          `tfsdk:"ca_secret_id" json:"ca_secret_id,optional"`
 	CrlSecretID          types.String                                                          `tfsdk:"crl_secret_id" json:"crl_secret_id,optional"`
 	SecretID             types.String                                                          `tfsdk:"secret_id" json:"secret_id,optional"`
-	TimeoutClientData    types.Int64                                                           `tfsdk:"timeout_client_data" json:"timeout_client_data,optional"`
 	TimeoutMemberConnect types.Int64                                                           `tfsdk:"timeout_member_connect" json:"timeout_member_connect,optional"`
 	TimeoutMemberData    types.Int64                                                           `tfsdk:"timeout_member_data" json:"timeout_member_data,optional"`
 	SessionPersistence   *CloudLoadBalancerPoolSessionPersistenceModel                         `tfsdk:"session_persistence" json:"session_persistence,optional"`
@@ -28,7 +27,6 @@ type CloudLoadBalancerPoolModel struct {
 	CreatorTaskID        types.String                                                          `tfsdk:"creator_task_id" json:"creator_task_id,computed"`
 	OperatingStatus      types.String                                                          `tfsdk:"operating_status" json:"operating_status,computed"`
 	ProvisioningStatus   types.String                                                          `tfsdk:"provisioning_status" json:"provisioning_status,computed"`
-	TaskID               types.String                                                          `tfsdk:"task_id" json:"task_id,computed"`
 	Listeners            customfield.NestedObjectList[CloudLoadBalancerPoolListenersModel]     `tfsdk:"listeners" json:"listeners,computed"`
 	Loadbalancers        customfield.NestedObjectList[CloudLoadBalancerPoolLoadbalancersModel] `tfsdk:"loadbalancers" json:"loadbalancers,computed"`
 }

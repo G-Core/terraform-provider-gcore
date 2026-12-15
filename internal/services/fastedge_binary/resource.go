@@ -4,16 +4,19 @@ package fastedge_binary
 
 import (
 	"context"
+	"crypto/md5"
+	"encoding/hex"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
+	"os"
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -64,19 +67,50 @@ func (r *FastedgeBinaryResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	res := new(http.Response)
-	_, err := r.client.Fastedge.Binaries.New(
+	filename := data.Filename.ValueString()
+
+	// Open the file for reading
+	file, err := os.Open(filename)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to open file", fmt.Sprintf("Cannot open file %s: %s", filename, err.Error()))
+		return
+	}
+	defer file.Close()
+
+	// Save expected checksum before unmarshal overwrites it
+	expectedChecksum := data.Checksum.ValueString()
+
+	// Upload the binary
+	result, err := r.client.Fastedge.Binaries.New(
 		ctx,
-		strings.NewReader(data.Body.ValueString()),
-		option.WithResponseBodyInto(&res),
+		file,
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
-		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		resp.Diagnostics.AddError("failed to upload binary", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, data.Body)
+
+	// Verify checksum matches what we calculated
+	if result.Checksum != expectedChecksum {
+		resp.Diagnostics.AddError(
+			"checksum mismatch",
+			fmt.Sprintf("Uploaded binary checksum (%s) does not match expected (%s). The file may have been corrupted during upload.", result.Checksum, expectedChecksum),
+		)
+		return
+	}
+
+	// Read the full binary to populate computed fields.
+	fullResult, err := r.client.Fastedge.Binaries.Get(
+		ctx,
+		result.ID,
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read binary after upload", err.Error())
+		return
+	}
+	err = apijson.UnmarshalComputed([]byte(fullResult.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -86,7 +120,15 @@ func (r *FastedgeBinaryResource) Create(ctx context.Context, req resource.Create
 }
 
 func (r *FastedgeBinaryResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// Update is not supported for this resource
+	// The only update scenario is a filename path change without content change
+	// (e.g., after import, or renaming the local file). No API call needed.
+	var data *FastedgeBinaryModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *FastedgeBinaryResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -98,24 +140,22 @@ func (r *FastedgeBinaryResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	res := new(http.Response)
-	_, err := r.client.Fastedge.Binaries.Get(
+	result, err := r.client.Fastedge.Binaries.Get(
 		ctx,
 		data.ID.ValueInt64(),
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
-	if res != nil && res.StatusCode == 404 {
-		resp.Diagnostics.AddWarning("Resource not found", "The resource was not found on the server and will be removed from state.")
-		resp.State.RemoveResource(ctx)
-		return
-	}
 	if err != nil {
+		if apiErr, ok := err.(*gcore.Error); ok && apiErr.StatusCode == http.StatusNotFound {
+			resp.Diagnostics.AddWarning("Resource not found", "The resource was not found on the server and will be removed from state.")
+			resp.State.RemoveResource(ctx)
+			return
+		}
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, data.Body)
+
+	err = apijson.UnmarshalComputed([]byte(result.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -139,11 +179,16 @@ func (r *FastedgeBinaryResource) Delete(ctx context.Context, req resource.Delete
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
+		if apiErr, ok := err.(*gcore.Error); ok && apiErr.StatusCode == http.StatusConflict {
+			resp.Diagnostics.AddWarning(
+				"Binary in use",
+				fmt.Sprintf("FastEdge binary (%d) is referenced by an application and cannot be deleted. Remove the application first, then delete the binary.", data.ID.ValueInt64()),
+			)
+			return
+		}
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *FastedgeBinaryResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -152,7 +197,7 @@ func (r *FastedgeBinaryResource) ImportState(ctx context.Context, req resource.I
 	path := int64(0)
 	diags := importpath.ParseImportID(
 		req.ID,
-		"<binary_id>",
+		"<id>",
 		&path,
 	)
 	resp.Diagnostics.Append(diags...)
@@ -162,27 +207,113 @@ func (r *FastedgeBinaryResource) ImportState(ctx context.Context, req resource.I
 
 	data.ID = types.Int64Value(path)
 
-	res := new(http.Response)
-	_, err := r.client.Fastedge.Binaries.Get(
+	result, err := r.client.Fastedge.Binaries.Get(
 		ctx,
 		path,
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, data.Body)
+	err = apijson.Unmarshal([]byte(result.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
 
+	// Filename is unknown after import - user must provide it
+	data.Filename = types.StringNull()
+
+	resp.Diagnostics.AddWarning(
+		"Filename required after import",
+		"The 'filename' attribute is not known after import. Please update your configuration with the correct local file path. A plan will show changes until the filename is set.",
+	)
+
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *FastedgeBinaryResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
+func (r *FastedgeBinaryResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	// Skip if destroying
+	if req.Plan.Raw.IsNull() {
+		return
+	}
 
+	// Skip if creating (no prior state)
+	if req.State.Raw.IsNull() {
+		var plan *FastedgeBinaryModel
+		resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		// Skip if filename is unknown
+		if plan.Filename.IsUnknown() || plan.Filename.IsNull() {
+			return
+		}
+
+		// Calculate checksum for new resource
+		checksum, err := fileChecksum(plan.Filename.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError(
+				"failed to read file",
+				fmt.Sprintf("Cannot read file %s to calculate checksum: %s", plan.Filename.ValueString(), err.Error()),
+			)
+			return
+		}
+		plan.Checksum = types.StringValue(checksum)
+		resp.Diagnostics.Append(resp.Plan.Set(ctx, &plan)...)
+		return
+	}
+
+	var plan *FastedgeBinaryModel
+	var state *FastedgeBinaryModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	// Skip if filename is unknown (during import)
+	if plan.Filename.IsUnknown() || plan.Filename.IsNull() {
+		return
+	}
+
+	filename := plan.Filename.ValueString()
+
+	// Calculate MD5 checksum of the local file
+	checksum, err := fileChecksum(filename)
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"failed to read file",
+			fmt.Sprintf("Cannot read file %s to calculate checksum: %s", filename, err.Error()),
+		)
+		return
+	}
+
+	// Set the checksum in the plan
+	plan.Checksum = types.StringValue(checksum)
+
+	// If checksum differs from state, trigger replacement
+	if !state.Checksum.IsNull() && state.Checksum.ValueString() != checksum {
+		resp.RequiresReplace = append(resp.RequiresReplace, path.Root("checksum"))
+	}
+
+	resp.Diagnostics.Append(resp.Plan.Set(ctx, &plan)...)
+}
+
+// fileChecksum calculates the MD5 checksum of a file
+func fileChecksum(filename string) (string, error) {
+	file, err := os.Open(filename)
+	if err != nil {
+		return "", err
+	}
+	defer file.Close()
+
+	hash := md5.New()
+	if _, err := io.Copy(hash, file); err != nil {
+		return "", err
+	}
+
+	return hex.EncodeToString(hash.Sum(nil)), nil
 }

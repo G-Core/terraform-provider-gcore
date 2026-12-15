@@ -10,9 +10,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -32,50 +32,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Origin group name.",
 				Required:    true,
 			},
-			"auth_type": schema.StringAttribute{
-				Description:        "**Deprecated.** No longer necessary. Defaults to `none`.\n\nOrigin authentication type.\n\nPossible values:\n- **none** - Used for public origins.\n- **awsSignatureV4** - Used for S3 storage.",
-				Optional:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-			},
-			"path": schema.StringAttribute{
-				Description:        "**Deprecated.** No longer necessary. Omit this field and the default origin path behavior will be used.\n\nOrigin path prefix.",
-				Optional:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-			},
 			"use_next": schema.BoolAttribute{
 				Description: "Defines whether to use the next origin from the origin group if origin responds with the cases specified in `proxy_next_upstream`.\nIf you enable it, you must specify cases in `proxy_next_upstream`.\n\nPossible values:\n- **true** - Option is enabled.\n- **false** - Option is disabled.",
+				Computed:    true,
 				Optional:    true,
 			},
-			"auth": schema.SingleNestedAttribute{
-				Description:        "**Deprecated.** To create S3 origins, configure them directly in sources with `origin_type` and `config` instead.\n\nCredentials to access the private bucket.",
-				Optional:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-				Attributes: map[string]schema.Attribute{
-					"s3_access_key_id": schema.StringAttribute{
-						Description: "Access key ID for the S3 account.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 4 to 255 characters.",
-						Required:    true,
-					},
-					"s3_bucket_name": schema.StringAttribute{
-						Description: "S3 bucket name.\n\nRestrictions:\n- If \"s3_type\": amazon, from 3 to 63 lowercase Latin letters (a-z), numbers (0-9), dots\n  and dashes; must start and end with a letter or number, must not contain two dots in\n  a row, and must not be formatted as an IP address.\n- If \"s3_type\": other, Latin letters (A-Z, a-z), numbers (0-9), dots, dashes,\n  underscores and colons.",
-						Required:    true,
-					},
-					"s3_secret_access_key": schema.StringAttribute{
-						Description: "Secret access key for the S3 account.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- From 16 to 255 characters.",
-						Required:    true,
-					},
-					"s3_type": schema.StringAttribute{
-						Description: "Storage type compatible with S3.\n\nPossible values:\n- **amazon** – AWS S3 storage.\n- **other** – Other (not AWS) S3 compatible storage.",
-						Required:    true,
-					},
-					"s3_region": schema.StringAttribute{
-						Description: "S3 storage region.\n\nThe parameter is required, if \"s3_type\": amazon.",
-						Optional:    true,
-					},
-					"s3_storage_hostname": schema.StringAttribute{
-						Description: "S3 storage hostname.\n\nThe parameter is required, if \"s3_type\": other.\n\nA hostname or an IPv4 address, optionally followed by a colon and a port from 1 to\n65535. IPv6 addresses are not supported.\n\nMust be a public address: private and reserved IP addresses, `localhost`, and hostnames that resolve to them are rejected.",
-						Optional:    true,
-					},
-				},
+			"s3_credentials_version": schema.Int64Attribute{
+				Description: "Version number for S3 credentials. Increment this value to force Terraform to re-send the write-only S3 credentials (s3_access_key_id, s3_secret_access_key) to the API. Required when any source has `s3_type` `amazon` or `other`.",
+				Optional:    true,
 			},
 			"proxy_next_upstream": schema.SetAttribute{
 				Description: "Defines cases when the request should be passed on to the next origin.\n\nPossible values:\n- **error** - an error occurred while establishing a connection with the origin, passing a request to it, or reading the response header\n- **timeout** - a timeout has occurred while establishing a connection with the origin, passing a request to it, or reading the response header\n- **`invalid_header`** - a origin returned an empty or invalid response\n- **`http_403`** - a origin returned a response with the code 403\n- **`http_404`** - a origin returned a response with the code 404\n- **`http_429`** - a origin returned a response with the code 429\n- **`http_500`** - a origin returned a response with the code 500\n- **`http_502`** - a origin returned a response with the code 502\n- **`http_503`** - a origin returned a response with the code 503\n- **`http_504`** - a origin returned a response with the code 504",
@@ -85,9 +49,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				ElementType: types.StringType,
 			},
 			"sources": schema.ListNestedAttribute{
-				Computed:   true,
-				Optional:   true,
-				CustomType: customfield.NewNestedObjectListType[CDNOriginGroupSourcesModel](ctx),
+				Description: "List of origin sources. Each source can be a host origin (with `source` field) or an S3 origin (with `origin_type = \"s3\"` and a `config` block).",
+				Required:    true,
+				CustomType:  customfield.NewNestedObjectListType[CDNOriginGroupSourcesModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"source": schema.StringAttribute{
@@ -95,14 +59,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							Optional:    true,
 						},
 						"backup": schema.BoolAttribute{
-							Description: "Defines whether the origin is a backup, meaning that it will not be used until one of active origins become unavailable.\n\nPossible values:\n- **true** - Origin is a backup.\n- **false** - Origin is not a backup.",
+							Description: "Defines whether the origin is a backup, meaning that it will not be used until one of active origins become unavailable.\n\nPossible values:\n- **true** - Origin is a backup.\n- **false** - Origin is not a backup.\n\nDefault value is false.",
 							Computed:    true,
 							Optional:    true,
+							Default:     booldefault.StaticBool(false),
 						},
 						"enabled": schema.BoolAttribute{
-							Description: "Enables or disables an origin source in the origin group.\n\nPossible values:\n- **true** - Origin is enabled and the CDN uses it to pull content.\n- **false** - Origin is disabled and the CDN does not use it to pull content.\n\nOrigin group must contain at least one enabled origin.",
+							Description: "Enables or disables an origin source in the origin group.\n\nPossible values:\n- **true** - Origin is enabled and the CDN uses it to pull content.\n- **false** - Origin is disabled and the CDN does not use it to pull content.\n\nOrigin group must contain at least one enabled origin.\n\nDefault value is true.",
 							Computed:    true,
 							Optional:    true,
+							Default:     booldefault.StaticBool(true),
 						},
 						"host_header_override": schema.StringAttribute{
 							Description: "Per-origin Host header override. When set, the CDN sends this value as the Host header when\nrequesting content from this origin instead of the default.\n\nNot accepted for an origin bound to a Gcore Object Storage (`s3_type` is `gcore`): any\nnon-null value is rejected, and the field is returned as `null` for such origins.",
@@ -110,13 +76,22 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						},
 						"config": schema.SingleNestedAttribute{
 							Description: "S3 storage configuration. Required when `origin_type` is `s3`.\n\nTo use your Gcore Object Storage as the origin, set `s3_type` to `gcore` and send only\n`storage_id` and `s3_bucket_name`. The CDN configures the connection for you, and the\nresponse returns only `s3_type`, `storage_id`, `s3_bucket_name` and `s3_auth_type`. For\nsuch an origin:\n- The CDN pulls content over HTTPS, regardless of the resource's `originProtocol`.\n- The CDN has read-only access to the bucket.\n- The CDN manages the Host header sent to the storage, so `host_header_override` is not\n  accepted and is returned as `null`.",
-							Computed:    true,
 							Optional:    true,
 							CustomType:  customfield.NewNestedObjectType[CDNOriginGroupSourcesConfigModel](ctx),
 							Attributes: map[string]schema.Attribute{
+								"s3_access_key_id": schema.StringAttribute{
+									Description: "Access key ID for the S3 account.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nThis is a write-only field — it will be sent to the API but never stored in state. Increment `s3_credentials_version` to force re-send.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 4 to 255 characters.",
+									Optional:    true,
+									WriteOnly:   true,
+								},
 								"s3_bucket_name": schema.StringAttribute{
 									Description: "S3 bucket name.\n\nRestrictions:\n- If `s3_type` is `amazon`: from 3 to 63 lowercase Latin letters (a-z), numbers (0-9),\n  dots and dashes; must start and end with a letter or number, must not contain two\n  dots in a row, and must not be formatted as an IP address.\n- If `s3_type` is `other`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes,\n  underscores and colons.\n- If `s3_type` is `gcore`: Latin letters (A-Z, a-z), numbers (0-9), dots, dashes and\n  underscores. The bucket must exist in the selected storage.",
 									Optional:    true,
+								},
+								"s3_secret_access_key": schema.StringAttribute{
+									Description: "Secret access key for the S3 account.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nThis is a write-only field — it will be sent to the API but never stored in state. Increment `s3_credentials_version` to force re-send.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- From 16 to 255 characters.",
+									Optional:    true,
+									WriteOnly:   true,
 								},
 								"s3_type": schema.StringAttribute{
 									Description: "Storage type compatible with S3.\n\nPossible values:\n- **amazon** - AWS S3 storage.\n- **other** - Other (not AWS) S3 compatible storage.\n- **gcore** - Your Gcore Object Storage. Select the storage and bucket, and the CDN\n  configures the connection.\nAvailable values: \"amazon\", \"other\", \"gcore\".",
@@ -129,22 +104,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 										),
 									},
 								},
-								"s3_access_key_id": schema.StringAttribute{
-									Description: "Access key ID for the S3 account. Returned as `*****`.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), colon, dash, and underscore.\n- From 4 to 255 characters.",
-									Optional:    true,
-								},
 								"s3_auth_type": schema.StringAttribute{
 									Description: "S3 authentication type.",
 									Computed:    true,
 									Optional:    true,
-									Default:     stringdefault.StaticString("awsSignatureV4"),
 								},
 								"s3_region": schema.StringAttribute{
 									Description: "S3 storage region.\n\nThe parameter is required if `s3_type` is `amazon`. Not allowed if `s3_type` is\n`gcore`: the CDN fills it and does not return it.",
-									Optional:    true,
-								},
-								"s3_secret_access_key": schema.StringAttribute{
-									Description: "Secret access key for the S3 account. Returned as `*****`.\n\nThe parameter is required if `s3_type` is `amazon` or `other`. Not allowed if\n`s3_type` is `gcore`: the CDN fills it and does not return it.\n\nRestrictions:\n- Latin letters (A-Z, a-z), numbers (0-9), pluses, slashes, dashes, colons and underscores.\n- From 16 to 255 characters.",
 									Optional:    true,
 								},
 								"s3_storage_hostname": schema.StringAttribute{

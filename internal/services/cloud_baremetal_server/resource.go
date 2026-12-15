@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/cloud"
@@ -15,6 +16,7 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -65,6 +67,12 @@ func (r *CloudBaremetalServerResource) Create(ctx context.Context, req resource.
 		return
 	}
 
+	// Terraform keeps a write-only value only in the configuration.
+	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password_wo"), &data.Password)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
 	params := cloud.BaremetalServerNewParams{}
 
 	if !data.ProjectID.IsNull() {
@@ -77,7 +85,8 @@ func (r *CloudBaremetalServerResource) Create(ctx context.Context, req resource.
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Baremetal.Servers.New(
+	// The create returns tasks. NewAndPoll waits for them and reads the new server.
+	_, err = r.client.Cloud.Baremetal.Servers.NewAndPoll(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -121,23 +130,51 @@ func (r *CloudBaremetalServerResource) Update(ctx context.Context, req resource.
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	// A rebuild applies image_id, ssh_key_id, user_data and the password. The PATCH takes none of them.
+	patch := *data
+	patch.ImageID, patch.SSHKeyID, patch.UserData, patch.Password = state.ImageID, state.SSHKeyID, state.UserData, state.Password
+	dataBytes, err := patch.MarshalJSONForUpdate(*state)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Baremetal.Servers.Update(
-		ctx,
-		data.ID.ValueString(),
-		params,
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to make http request", err.Error())
-		return
+	rebuild := len(rebuildReasons(*data, *state)) > 0
+	// A change of only the rebuild fields leaves the PATCH empty.
+	if !rebuild || !isEmptyPatch(dataBytes) {
+		// The update returns tasks. UpdateAndPoll waits for them and reads the server.
+		_, err = r.client.Cloud.Baremetal.Servers.UpdateAndPoll(
+			ctx,
+			data.ID.ValueString(),
+			params,
+			option.WithRequestBody("application/json", dataBytes),
+			option.WithResponseBodyInto(&res),
+			option.WithMiddleware(logging.Middleware(ctx)),
+		)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to make http request", err.Error())
+			return
+		}
+	}
+	if rebuild {
+		// Terraform keeps a write-only value only in the configuration.
+		var password types.String
+		resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password_wo"), &password)...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+		// The rebuild returns tasks. RebuildAndPoll waits for them and reads the server.
+		_, err = r.client.Cloud.Baremetal.Servers.RebuildAndPoll(
+			ctx,
+			data.ID.ValueString(),
+			rebuildParams(*data, password, params.ProjectID),
+			option.WithResponseBodyInto(&res),
+			option.WithMiddleware(logging.Middleware(ctx)),
+		)
+		if err != nil {
+			resp.Diagnostics.AddError("failed to make http request", err.Error())
+			return
+		}
 	}
 	bytes, _ := io.ReadAll(res.Body)
 	err = apijson.UnmarshalComputed(bytes, &data)
@@ -206,7 +243,8 @@ func (r *CloudBaremetalServerResource) Delete(ctx context.Context, req resource.
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	_, err := r.client.Cloud.Baremetal.Servers.Delete(
+	// The delete returns tasks, and keeps the ports and the floating IPs of the server.
+	err := r.client.Cloud.Baremetal.Servers.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -216,8 +254,6 @@ func (r *CloudBaremetalServerResource) Delete(ctx context.Context, req resource.
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudBaremetalServerResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -263,6 +299,87 @@ func (r *CloudBaremetalServerResource) ImportState(ctx context.Context, req reso
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudBaremetalServerResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
+// ModifyPlan keeps the port group of each interface that stays on the server. Without it every
+// update plans the group as unknown and sends the interfaces again.
+func (r *CloudBaremetalServerResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
+		return
+	}
 
+	var plan, state *CloudBaremetalServerModel
+	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() || plan.Interfaces == nil || state.Interfaces == nil {
+		return
+	}
+
+	if keepPortGroups(*plan.Interfaces, *state.Interfaces) {
+		resp.Diagnostics.Append(resp.Plan.SetAttribute(ctx, path.Root("interfaces"), plan.Interfaces)...)
+	}
+
+	if reasons := rebuildReasons(*plan, *state); len(reasons) > 0 {
+		resp.Diagnostics.AddWarning(
+			"Applying this change erases the local disk of the server",
+			fmt.Sprintf("A change of %s rebuilds or replaces the server, and both write the OS image to the local disk again: "+
+				"all data on the disk is lost.", strings.Join(reasons, ", ")),
+		)
+	}
+
+	// The API accepts a new group for an attached port and changes nothing, so the next plan
+	// shows the same change again. Stop at plan time instead.
+	for _, portID := range movedPortGroups(*plan.Interfaces, *state.Interfaces) {
+		resp.Diagnostics.AddAttributeError(
+			path.Root("interfaces"),
+			"Port group of an attached port cannot change",
+			fmt.Sprintf("The port %s is attached to the server, and the API does not move an attached port to another port group. "+
+				"Remove the interface, apply, then add it again with the new port_group.", portID),
+		)
+	}
+}
+
+// movedPortGroups returns the ports that are in the state and in the plan with different known groups.
+func movedPortGroups(plan, state []*CloudBaremetalServerInterfacesModel) (moved []string) {
+	groups := make(map[string]types.Int64, len(state))
+	for _, iface := range state {
+		if iface != nil && !iface.PortID.IsNull() && !iface.PortID.IsUnknown() {
+			groups[iface.PortID.ValueString()] = iface.PortGroup
+		}
+	}
+	for _, iface := range plan {
+		if iface == nil || iface.PortID.IsUnknown() || iface.PortGroup.IsUnknown() || iface.PortGroup.IsNull() {
+			continue
+		}
+		group, ok := groups[iface.PortID.ValueString()]
+		if ok && !group.IsNull() && !group.Equal(iface.PortGroup) {
+			moved = append(moved, iface.PortID.ValueString())
+		}
+	}
+	return moved
+}
+
+// keepPortGroups gives each planned interface with an unknown port group the group that the same
+// port has in the state. It reports whether it changed the plan.
+func keepPortGroups(plan, state []*CloudBaremetalServerInterfacesModel) (changed bool) {
+	groups := make(map[string]types.Int64, len(state))
+	for _, iface := range state {
+		if iface != nil && !iface.PortID.IsNull() && !iface.PortID.IsUnknown() {
+			groups[iface.PortID.ValueString()] = iface.PortGroup
+		}
+	}
+	for _, iface := range plan {
+		if iface == nil || !iface.PortGroup.IsUnknown() || iface.PortID.IsUnknown() {
+			continue
+		}
+		if group, ok := groups[iface.PortID.ValueString()]; ok {
+			iface.PortGroup = group
+			changed = true
+		}
+	}
+	return changed
+}
+
+// isEmptyPatch reports whether an update body has no fields.
+func isEmptyPatch(body []byte) bool {
+	trimmed := strings.TrimSpace(string(body))
+	return trimmed == "" || trimmed == "{}" || trimmed == "null"
 }

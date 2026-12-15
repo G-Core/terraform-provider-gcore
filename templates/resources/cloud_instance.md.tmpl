@@ -1,0 +1,166 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+An instance belongs to a project and has a UUID. All instance requests use the project route
+`/cloud/v1/projects/{project_id}/instances`, without a region. Set `region_id` to choose the region where the
+instance is created.
+
+`project_id` and `region_id` are required. The instance does not use the `cloud_project_id` and
+`cloud_region_id` of the provider, or the `GCORE_CLOUD_PROJECT_ID` and `GCORE_CLOUD_REGION_ID` environment
+variables.
+
+The instance boots from a `gcore_cloud_volume` that you create first, set in `boot_volume_id`. It connects to
+networks through `gcore_cloud_port` resources, set in `interfaces`. Security groups and port security belong
+to the port. The volumes and ports must be in the region of the instance. The delete of the instance keeps its
+volumes, ports and floating IPs.
+
+A change of `name`, `tags`, `flavor_name`, `interfaces`, `data_volume_ids` or `placement_group_id` updates the
+instance in place. A change of `flavor_name` resizes the instance. A change of any other argument replaces the
+instance.
+
+## Example Usage
+
+The examples use this boot volume and SSH key:
+
+{{tffile "examples/resources/gcore_cloud_instance/prereq.tf"}}
+
+### Instance with one public interface
+
+A port without `network_id` is a port in the external network, with a public IPv4 address.
+
+{{tffile "examples/resources/gcore_cloud_instance/basic.tf"}}
+
+### Instance with two interfaces
+
+The order of `interfaces` is the NIC order. Add a new interface at the end of the list, and remove any
+interface. The API does not reorder interfaces.
+
+{{tffile "examples/resources/gcore_cloud_instance/two-interface.tf"}}
+
+### Dual-stack public interface
+
+The port gets a public IPv4 and a public IPv6 address, one from each subnet of the external network.
+Choose an IPv4 subnet with free addresses. A port without `ip_assignments` gets only an IPv4 address.
+
+{{tffile "examples/resources/gcore_cloud_instance/dual-stack.tf"}}
+
+### Instance with floating IP
+
+The floating IP belongs to the port, so it stays attached when the instance is replaced or deleted.
+
+{{tffile "examples/resources/gcore_cloud_instance/fip.tf"}}
+
+### Instance with custom security group
+
+The port sets the security group of the interface.
+
+{{tffile "examples/resources/gcore_cloud_instance/custom-sg.tf"}}
+
+### Instance with data volumes and a placement group
+
+A change of `data_volume_ids` attaches and detaches volumes in place. Set `data_volume_ids = []` to detach all
+data volumes. Do not also set `instance_id_to_attach_to` on these volumes: the volume and the instance would
+both manage the attachment.
+
+{{tffile "examples/resources/gcore_cloud_instance/data-volumes.tf"}}
+
+### Windows instance
+
+Terraform does not store the write-only `password_wo`. To replace the instance with a new password, change the
+password and increment `password_wo_version`.
+
+{{tffile "examples/resources/gcore_cloud_instance/windows.tf"}}
+
+### Windows instance with two users
+
+The `user_data` script adds a second user during provisioning.
+
+{{tffile "examples/resources/gcore_cloud_instance/windows-userdata.tf"}}
+
+## Migrate from the region API
+
+Earlier `2.0.0` pre-releases created the instance through the region API, with inline volumes and interfaces.
+The resource keeps its name and the instance keeps its UUID. Update the configuration:
+
+- Set `project_id` and `region_id`. The instance no longer takes them from the provider.
+- Rename `flavor` to `flavor_name`, and `servergroup_id` to `placement_group_id`.
+- Replace `ssh_key_name` with `ssh_key_id`, the ID of a `gcore_cloud_ssh_key`.
+- Remove `username`, `name_template`, `allow_app_ports`, `configuration` and `vm_state`.
+- Replace `volumes` with `boot_volume_id` and `data_volume_ids`. Import each volume of the instance as a
+  `gcore_cloud_volume`.
+- Replace each `interfaces` entry with `{ port_id = ... }`, in the same order. Import each port of the instance
+  as a `gcore_cloud_port`, and move `security_groups` to `security_group_ids` on the port. The data source
+  `gcore_cloud_instance` lists the port IDs in `interfaces`.
+- A floating IP stays attached to its port. To manage it, import it as a `gcore_cloud_floating_ip`.
+
+```terraform
+import {
+  to = gcore_cloud_volume.boot
+  id = "<project_id>/<region_id>/<volume_id>"
+}
+
+import {
+  to = gcore_cloud_port.public
+  id = "<project_id>/<port_id>"
+}
+
+resource "gcore_cloud_volume" "boot" {
+  project_id = 1
+  region_id  = 1
+  name       = "my-boot-volume"
+  source     = "image"
+  image_id   = "0f25a566-91a4-4507-aa42-bdd732fb998d"
+  size       = 10
+}
+
+resource "gcore_cloud_port" "public" {
+  project_id = 1
+  region_id  = 1
+}
+
+resource "gcore_cloud_instance" "instance" {
+  project_id     = 1
+  region_id      = 1
+  name           = "my-instance"
+  flavor_name    = "g1-standard-2-4"
+  boot_volume_id = gcore_cloud_volume.boot.id
+  interfaces     = [{ port_id = gcore_cloud_port.public.id }]
+}
+```
+
+Run `terraform plan`. The plan imports the volumes and ports and changes nothing on the instance. An instance
+that was created with `user_data` or `password_wo` needs `ignore_changes`, see the import section.
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+
+The import reads the instance and changes nothing. The import ID must hold the project: a bare `<instance_id>`
+fails.
+
+No API response returns `user_data` or the password. After an import, a configuration that sets `user_data` or
+`password_wo_version` plans a replacement of the instance. To keep the instance, add the arguments to
+`ignore_changes`:
+
+```terraform
+resource "gcore_cloud_instance" "example" {
+  # ...
+  lifecycle {
+    ignore_changes = [user_data, password_wo_version]
+  }
+}
+```
+{{ end }}

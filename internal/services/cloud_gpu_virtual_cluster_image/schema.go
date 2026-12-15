@@ -6,12 +6,11 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
@@ -49,7 +48,8 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"url": schema.StringAttribute{
 				Description:   "Image URL",
 				Required:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Sensitive:     true,
+				PlanModifiers: []planmodifier.String{planmodifiers.RequiresReplaceIfPriorValueKnown()},
 			},
 			"hw_firmware_type": schema.StringAttribute{
 				Description: "Specifies the type of firmware with which to boot the guest.\nAvailable values: \"bios\", \"uefi\".",
@@ -83,8 +83,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description:   "When True, image cannot be deleted unless all volumes, created from it, are deleted.",
 				Computed:      true,
 				Optional:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplaceIfConfigured()},
-				Default:       booldefault.StaticBool(false),
+				PlanModifiers: []planmodifier.Bool{cowFormatPlanModifier()},
 			},
 			"os_type": schema.StringAttribute{
 				Description: "The operating system installed on the image. Linux by default\nAvailable values: \"linux\", \"windows\".",
@@ -154,6 +153,9 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"size": schema.Int64Attribute{
 				Description: "Image size in bytes.",
 				Computed:    true,
+				PlanModifiers: []planmodifier.Int64{
+					int64planmodifier.UseStateForUnknown(),
+				},
 			},
 			"status": schema.StringAttribute{
 				Description: "Image status",

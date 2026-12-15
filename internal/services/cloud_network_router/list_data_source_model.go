@@ -54,7 +54,6 @@ type CloudNetworkRoutersItemsDataSourceModel struct {
 	RegionID            types.Int64                                                                     `tfsdk:"region_id" json:"region_id,computed"`
 	Routes              customfield.NestedObjectList[CloudNetworkRoutersRoutesDataSourceModel]          `tfsdk:"routes" json:"routes,computed"`
 	Status              types.String                                                                    `tfsdk:"status" json:"status,computed"`
-	TaskID              types.String                                                                    `tfsdk:"task_id" json:"task_id,computed"`
 	UpdatedAt           timetypes.RFC3339                                                               `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
 }
 

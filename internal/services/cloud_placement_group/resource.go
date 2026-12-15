@@ -4,8 +4,8 @@ package cloud_placement_group
 
 import (
 	"context"
+	"errors"
 	"fmt"
-	"io"
 	"net/http"
 
 	"github.com/G-Core/gcore-go"
@@ -65,31 +65,26 @@ func (r *CloudPlacementGroupResource) Create(ctx context.Context, req resource.C
 		return
 	}
 
-	params := cloud.PlacementGroupNewParams{}
+	params := cloud.PlacementGroupNewParams{
+		RegionID: data.RegionID.ValueInt64(),
+		Name:     data.Name.ValueString(),
+		Policy:   cloud.PlacementGroupNewParamsPolicy(data.Policy.ValueString()),
+	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-	res := new(http.Response)
-	_, err = r.client.Cloud.PlacementGroups.New(
+	group, err := r.client.Cloud.PlacementGroups.NewAndPoll(
 		ctx,
 		params,
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.UnmarshalComputed([]byte(group.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -117,15 +112,14 @@ func (r *CloudPlacementGroupResource) Read(ctx context.Context, req resource.Rea
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	res := new(http.Response)
-	_, err := r.client.Cloud.PlacementGroups.Get(
+	group, err := r.client.Cloud.PlacementGroups.Get(
 		ctx,
 		data.ID.ValueString(),
 		params,
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
-	if res != nil && res.StatusCode == 404 {
+	var apiErr *gcore.Error
+	if errors.As(err, &apiErr) && apiErr.StatusCode == http.StatusNotFound {
 		resp.Diagnostics.AddWarning("Resource not found", "The resource was not found on the server and will be removed from state.")
 		resp.State.RemoveResource(ctx)
 		return
@@ -134,8 +128,7 @@ func (r *CloudPlacementGroupResource) Read(ctx context.Context, req resource.Rea
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, &data)
+	err = apijson.Unmarshal([]byte(group.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -159,7 +152,7 @@ func (r *CloudPlacementGroupResource) Delete(ctx context.Context, req resource.D
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	_, err := r.client.Cloud.PlacementGroups.Delete(
+	err := r.client.Cloud.PlacementGroups.DeleteAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -170,7 +163,6 @@ func (r *CloudPlacementGroupResource) Delete(ctx context.Context, req resource.D
 		return
 	}
 
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudPlacementGroupResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -192,22 +184,19 @@ func (r *CloudPlacementGroupResource) ImportState(ctx context.Context, req resou
 	data.ProjectID = types.Int64Value(path_project_id)
 	data.ID = types.StringValue(path_placement_group_id)
 
-	res := new(http.Response)
-	_, err := r.client.Cloud.PlacementGroups.Get(
+	group, err := r.client.Cloud.PlacementGroups.Get(
 		ctx,
 		path_placement_group_id,
 		cloud.PlacementGroupGetParams{
 			ProjectID: param.NewOpt(path_project_id),
 		},
-		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.Unmarshal(bytes, &data)
+	err = apijson.Unmarshal([]byte(group.RawJSON()), &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -216,6 +205,24 @@ func (r *CloudPlacementGroupResource) ImportState(ctx context.Context, req resou
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudPlacementGroupResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
-
+func (r *CloudPlacementGroupResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.State.Raw.IsNull() {
+		return
+	}
+	var state *CloudPlacementGroupModel
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+	replacing := !req.Plan.Raw.IsNull()
+	if replacing {
+		var plan *CloudPlacementGroupModel
+		resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
+		if resp.Diagnostics.HasError() || !replacesGroup(plan, state) {
+			return
+		}
+	}
+	if warning, ok := nonEmptyDeleteWarning(ctx, state, replacing); ok {
+		resp.Diagnostics.Append(warning)
+	}
 }

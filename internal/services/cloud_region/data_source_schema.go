@@ -7,10 +7,12 @@ import (
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
+	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -23,7 +25,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 		Attributes: map[string]schema.Attribute{
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
-				Required:    true,
+				Optional:    true,
 			},
 			"show_volume_types": schema.BoolAttribute{
 				Description: "If true, null `available_volume_type` is replaced with a list of available volume types.",
@@ -147,11 +149,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 			},
-			"task_id": schema.StringAttribute{
-				Description:        "This field is deprecated and can be ignored",
-				Computed:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-			},
 			"vlan_physical_network": schema.StringAttribute{
 				Description: "Physical network name to create vlan networks",
 				Computed:    true,
@@ -189,6 +186,22 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
 			},
+			"find_one_by": schema.SingleNestedAttribute{
+				Optional: true,
+				Attributes: map[string]schema.Attribute{
+					"display_name": schema.StringAttribute{
+						Description: "Filter regions by display name. Case-insensitive exact match.",
+						Optional:    true,
+					},
+					"product": schema.StringAttribute{
+						Description: "If defined then return only regions that support given product.\nAvailable values: \"containers\", \"inference\".",
+						Optional:    true,
+						Validators: []validator.String{
+							stringvalidator.OneOfCaseInsensitive("containers", "inference"),
+						},
+					},
+				},
+			},
 			"coordinates": schema.SingleNestedAttribute{
 				Description: "Coordinates of the region",
 				Computed:    true,
@@ -211,5 +224,7 @@ func (d *CloudRegionDataSource) Schema(ctx context.Context, req datasource.Schem
 }
 
 func (d *CloudRegionDataSource) ConfigValidators(_ context.Context) []datasource.ConfigValidator {
-	return []datasource.ConfigValidator{}
+	return []datasource.ConfigValidator{
+		datasourcevalidator.ExactlyOneOf(path.MatchRoot("region_id"), path.MatchRoot("find_one_by")),
+	}
 }

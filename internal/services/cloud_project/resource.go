@@ -117,7 +117,9 @@ func (r *CloudProjectResource) Update(ctx context.Context, req resource.UpdateRe
 	res := new(http.Response)
 	_, err = r.client.Cloud.Projects.Update(
 		ctx,
-		cloud.ProjectUpdateParams{},
+		cloud.ProjectUpdateParams{
+			ProjectID: param.NewOpt(data.ID.ValueInt64()),
+		},
 		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
@@ -148,7 +150,9 @@ func (r *CloudProjectResource) Read(ctx context.Context, req resource.ReadReques
 	res := new(http.Response)
 	_, err := r.client.Cloud.Projects.Get(
 		ctx,
-		cloud.ProjectGetParams{},
+		cloud.ProjectGetParams{
+			ProjectID: param.NewOpt(data.ID.ValueInt64()),
+		},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -180,9 +184,11 @@ func (r *CloudProjectResource) Delete(ctx context.Context, req resource.DeleteRe
 		return
 	}
 
-	_, err := r.client.Cloud.Projects.Delete(
+	err := r.client.Cloud.Projects.DeleteAndPoll(
 		ctx,
-		cloud.ProjectDeleteParams{},
+		cloud.ProjectDeleteParams{
+			ProjectID: param.NewOpt(data.ID.ValueInt64()),
+		},
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {

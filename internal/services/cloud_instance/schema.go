@@ -42,11 +42,18 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
-			"password": schema.StringAttribute{
+			"password_wo": schema.StringAttribute{
 				Description:   "Password of the default user. No response returns it. A Windows image needs a password. For a Windows image, the create checks these rules: the password has a minimum of 6 characters, it contains no word 'admin', and it contains 3 of these character types: digits, lowercase letters, uppercase letters, other characters. For a Linux image, the password enables SSH login with a password. Send `password` or `user_data`, not both.",
 				Optional:      true,
 				Sensitive:     true,
+				WriteOnly:     true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"password_wo_version": schema.Int64Attribute{
+				Description: "Instance password write-only version. Used to trigger updates of the " +
+					"write-only password field.",
+				Optional:      true,
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"ssh_key_id": schema.StringAttribute{
 				Description:   "ID of the SSH key to add to the default user.",

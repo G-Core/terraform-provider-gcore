@@ -1,0 +1,113 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+Every WAAP domain has API Discovery settings, so Terraform never creates or deletes them. Creating the resource
+applies the configured values, and settings left out of the configuration keep their current values.
+Removing the resource leaves the settings as they were last applied. Set them back first if you want other values.
+
+API Discovery is not available on every plan. On an account without it, applying this resource fails with
+"This feature is not available under your current plan". Accounts that don't declare this resource are not affected.
+
+The API checks that `description_file_location` is reachable, and the apply fails if it isn't.
+
+## Manage each domain from one configuration
+
+`gcore_waap_domain`, `gcore_waap_domain_settings` and `gcore_waap_domain_api_discovery_settings` don't create
+anything. They take over an existing domain by its ID, and destroy leaves the domain and its settings in place.
+So Terraform can't tell when two configurations manage the same domain. Each apply then overwrites the values the
+other set, and both plans keep showing changes. Manage each domain from a single configuration.
+
+## Example Usage
+
+### All attributes
+
+The following example shows all configurable attributes for this resource.
+
+{{ tffile "examples/resources/gcore_waap_domain_api_discovery_settings/resource.tf" }}
+
+### Manage only some settings
+
+This example turns on the traffic scan only. The description file settings keep their current values and don't
+show up as changes:
+
+```terraform
+resource "gcore_waap_domain_api_discovery_settings" "example" {
+  domain_id                   = gcore_waap_domain.example.domain_id
+  traffic_scan_enabled        = true
+  traffic_scan_interval_hours = 6
+}
+```
+
+### Migrating from the v0 `gcore_waap_domain` resource
+
+The v0 `gcore_waap_domain` resource managed the domain status, its settings and its API Discovery settings in one
+resource. Now the status stays on `gcore_waap_domain`, and the `api_discovery_settings` block moves to this
+resource with the same attribute names. If the v0 resource also had a `settings` block, move it to
+`gcore_waap_domain_settings`.
+
+```terraform
+# v0
+resource "gcore_waap_domain" "example" {
+  name   = "example.com"
+  status = "monitor"
+  api_discovery_settings {
+    description_file_location            = "https://api.example.com/v1/openapi.json"
+    description_file_scan_enabled        = true
+    description_file_scan_interval_hours = 24
+    traffic_scan_enabled                 = true
+    traffic_scan_interval_hours          = 6
+  }
+}
+
+# now
+resource "gcore_waap_domain" "example" {
+  domain_id = 12345
+  status    = "monitor"
+}
+
+resource "gcore_waap_domain_api_discovery_settings" "example" {
+  domain_id                            = gcore_waap_domain.example.domain_id
+  description_file_location            = "https://api.example.com/v1/openapi.json"
+  description_file_scan_enabled        = true
+  description_file_scan_interval_hours = 24
+  traffic_scan_enabled                 = true
+  traffic_scan_interval_hours          = 6
+}
+```
+
+Remove the v0 resource from v0 state (`terraform state rm`) instead of destroying it. Then import the domain and
+each settings resource you declare, for example with `import` blocks (Terraform 1.5 or later):
+
+```terraform
+import {
+  to = gcore_waap_domain.example
+  id = "12345"
+}
+
+import {
+  to = gcore_waap_domain_api_discovery_settings.example
+  id = "12345"
+}
+```
+
+The next plan should show only the imports and no changes. Without the `import` blocks, the plan shows the
+resources as to be created. Applying it is still safe: it picks up the existing domain by its ID and sets the
+listed values.
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+{{ end }}

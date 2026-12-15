@@ -1,0 +1,64 @@
+{
+  "$comment": [
+    "Acceptance-test failures and skips that are known and not regressions, grouped by root cause.",
+    "",
+    "check-results.py reports these as accepted, separately from unexpected failures,",
+    "which still fail the job. Each group needs an id, a ticket, a reason and",
+    "package-qualified test names. A renamed test is no longer exempt until its new",
+    "name is added; a deleted test only produces a warning.",
+    "",
+    "A test whose feature is not available in any region skips until its variable is",
+    "set in the acctest environment. List it in a group with \"result\": \"skip\" so the",
+    "skip is accepted; the report flags it as now passing once the variable is set and",
+    "the test runs. A group accepts only its own result, which defaults to fail."
+  ],
+  "groups": [
+    {
+      "id": "fastedge-invalid-wasm-fixture",
+      "jira": "GCLOUD2-32013",
+      "reason": "The test fixture is not a valid WebAssembly binary, so every test that uploads it fails at create.",
+      "tests": [
+        "fastedge_binary.TestAccFastedgeBinary_basic",
+        "fastedge_binary.TestAccFastedgeBinary_import",
+        "fastedge_app.TestAccFastedgeApp_basic",
+        "fastedge_app.TestAccFastedgeApp_import",
+        "fastedge_app.TestAccFastedgeApp_update"
+      ]
+    },
+    {
+      "id": "fastedge-datasource-missing-required-args",
+      "jira": "GCLOUD2-32015",
+      "reason": "The data-source configs omit a required argument, so the plan is rejected before any API call.",
+      "tests": [
+        "fastedge_binary.TestAccFastedgeBinaryDataSource_basic",
+        "fastedge_binary.TestAccFastedgeBinary_dataSource",
+        "fastedge_app.TestAccFastedgeAppDataSource_basic"
+      ]
+    },
+    {
+      "id": "dns-zone-import-nonempty-plan",
+      "jira": "GCLOUD2-32012",
+      "reason": "The import step expects no changes but plans an update.",
+      "tests": [
+        "dns_zone.TestAccDNSZone_withMeta"
+      ]
+    },
+    {
+      "id": "loadbalancer-resize-vrrp-ips-inconsistent",
+      "jira": "GCLOUD2-28553",
+      "reason": "After a resize the API returns vrrp_ips with different addresses and roles, so the apply fails with an inconsistent result.",
+      "tests": [
+        "cloud_load_balancer.TestAccCloudLoadBalancer_resize"
+      ]
+    },
+    {
+      "id": "file-share-ddn-unavailable",
+      "jira": "GCLOUD2-30110",
+      "result": "skip",
+      "reason": "DDN file shares are not available in production in any region yet, so GCORE_FILE_SHARE_DDN_REGION_ID stays unset and the test skips.",
+      "tests": [
+        "cloud_file_share.TestAccCloudFileShare_ddnNoDrift"
+      ]
+    }
+  ]
+}

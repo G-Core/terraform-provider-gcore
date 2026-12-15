@@ -13,6 +13,7 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
+	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -81,10 +82,14 @@ func (r *CloudSecurityGroupResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.SecurityGroups.New(
+	_, err = r.client.Cloud.SecurityGroups.NewAndPoll(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
+		// Rules are managed by gcore_cloud_security_group_rule. The API applies a
+		// default ingress + egress template when "rules" is omitted, so always send
+		// an empty list to create the group without rules.
+		option.WithJSONSet("rules", []any{}),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -97,6 +102,9 @@ func (r *CloudSecurityGroupResource) Create(ctx context.Context, req resource.Cr
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -135,7 +143,7 @@ func (r *CloudSecurityGroupResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.SecurityGroups.Update(
+	_, err = r.client.Cloud.SecurityGroups.UpdateAndPoll(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -152,6 +160,9 @@ func (r *CloudSecurityGroupResource) Update(ctx context.Context, req resource.Up
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -198,6 +209,10 @@ func (r *CloudSecurityGroupResource) Read(ctx context.Context, req resource.Read
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -278,6 +293,10 @@ func (r *CloudSecurityGroupResource) ImportState(ctx context.Context, req resour
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
+	}
+
+	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
+		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

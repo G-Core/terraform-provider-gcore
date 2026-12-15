@@ -1,0 +1,52 @@
+---
+page_title: "{{ .Name }} {{ .Type }} - {{ .RenderedProviderName }}"
+subcategory: ""
+description: |-
+  {{ .Description }}
+---
+
+# {{ .Name }} ({{ .Type }})
+
+{{ .Description }}
+
+## Example Usage
+
+### Public load balancer
+
+Creates a public load balancer with a public VIP address.
+
+{{tffile "examples/resources/gcore_cloud_load_balancer/public-lb.tf"}}
+
+### Public load balancer with its own port
+
+Uses a separate `gcore_cloud_port` as the VIP, so the VIP address survives destroy/recreate cycles.
+
+{{tffile "examples/resources/gcore_cloud_load_balancer/public-lb-port.tf"}}
+
+### Private load balancer
+
+Creates a load balancer on a private network with no public IP. `vip_network_id` and `vip_subnet_id` place the VIP in the private subnet.
+
+{{tffile "examples/resources/gcore_cloud_load_balancer/private-lb.tf"}}
+
+### Private load balancer in dual-stack mode
+
+Creates a private load balancer with both IPv4 and IPv6 addresses, using a dual-stack `gcore_cloud_port` as `vip_port_id`.
+
+{{tffile "examples/resources/gcore_cloud_load_balancer/private-lb-dualstack.tf"}}
+
+### Floating IP for a private load balancer
+
+Associates a floating IP with an existing private load balancer to provide public access.
+
+{{tffile "examples/resources/gcore_cloud_load_balancer/private-lb-fip.tf"}}
+
+{{ .SchemaMarkdown | trimspace }}
+
+{{ if .HasImport }}
+## Import
+
+Import is supported using the following syntax:
+
+{{ codefile "shell" .ImportFile }}
+{{ end }}

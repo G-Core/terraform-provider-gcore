@@ -39,31 +39,34 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"image_id": schema.StringAttribute{
-				Description:   "OS image to write to the server's local disk.",
-				Required:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				Description: "OS image to write to the server's local disk. A change rebuilds the server in place, which erases the local disk.",
+				Required:    true,
 			},
 			"region_id": schema.Int64Attribute{
 				Description:   "Region to provision the server in.",
 				Required:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
-			"password": schema.StringAttribute{
-				Description:   "Password of the default user. No response returns it. A Windows image needs a password. For a Windows image, the create checks these rules: the password has a minimum of 6 characters, it contains no word 'admin', and it contains 3 of these character types: digits, lowercase letters, uppercase letters, other characters. For a Linux image, the password enables SSH login with a password. Send `password` or `user_data`, not both.",
-				Optional:      true,
-				Sensitive:     true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			"password_wo": schema.StringAttribute{
+				Description: "Password of the default user. No response returns it. A Windows image needs a password. For a Windows image, the create checks these rules: the password has a minimum of 6 characters, it contains no word 'admin', and it contains 3 of these character types: digits, lowercase letters, uppercase letters, other characters. For a Linux image, the password enables SSH login with a password. Send `password` or `user_data`, not both.",
+				Optional:    true,
+				Sensitive:   true,
+				WriteOnly:   true,
+			},
+			"password_wo_version": schema.Int64Attribute{
+				Description: "Version of the write-only password. Terraform does not store `password_wo`, so a new password alone plans no change. Increment this value to rebuild the server with the new password, which erases the local disk.",
+				Optional:    true,
 			},
 			"ssh_key_id": schema.StringAttribute{
-				Description:   "ID of the SSH key to add to the default user.",
+				Description:   "ID of the SSH key to add to the default user. A change rebuilds the server in place, which erases the local disk. Removing the value replaces the server.",
 				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{replaceWhenRemoved()},
 			},
 			"user_data": schema.StringAttribute{
-				Description:   "cloud-init user data (raw or base64). Windows: may be combined with password (password sets the Administrator account). Linux: mutually exclusive with password.",
+				Description:   "cloud-init user data (raw or base64). Windows: may be combined with password (password sets the Administrator account). Linux: mutually exclusive with password. A change rebuilds the server in place, which erases the local disk. Removing the value replaces the server.",
 				Optional:      true,
 				Sensitive:     true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+				PlanModifiers: []planmodifier.String{replaceWhenRemoved()},
 			},
 			"interfaces": schema.ListNestedAttribute{
 				Description: "Pre-created ports to attach, in NIC/boot order.",
@@ -91,7 +94,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 			},
 			"tags": schema.MapAttribute{
-				Description: "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
+				Description: "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewMapType[types.String](ctx),

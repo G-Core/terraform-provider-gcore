@@ -28,7 +28,7 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			},
 			"listener_id": schema.StringAttribute{
 				Description: "Listener ID",
-				Optional:    true,
+				Required:    true,
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},
@@ -40,11 +40,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 			"region_id": schema.Int64Attribute{
 				Description: "Region ID",
 				Required:    true,
-			},
-			"show_stats": schema.BoolAttribute{
-				Description: "Show stats",
-				Computed:    true,
-				Optional:    true,
 			},
 			"admin_state_up": schema.BoolAttribute{
 				Description: "Administrative state of the resource. When set to true, the resource is enabled and operational. When set to false, the resource is disabled and will not process traffic. Defaults to true.",
@@ -130,29 +125,9 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Description: "ID of the secret where PKCS12 file is stored for `TERMINATED_HTTPS` or PROMETHEUS load balancer",
 				Computed:    true,
 			},
-			"task_id": schema.StringAttribute{
-				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
-				Computed:    true,
-			},
 			"timeout_client_data": schema.Int64Attribute{
 				Description: "Frontend client inactivity timeout in milliseconds",
 				Computed:    true,
-				Validators: []validator.Int64{
-					int64validator.Between(0, 86400000),
-				},
-			},
-			"timeout_member_connect": schema.Int64Attribute{
-				Description:        "Backend member connection timeout in milliseconds",
-				Computed:           true,
-				DeprecationMessage: "This attribute is deprecated.",
-				Validators: []validator.Int64{
-					int64validator.Between(0, 86400000),
-				},
-			},
-			"timeout_member_data": schema.Int64Attribute{
-				Description:        "Backend member inactivity timeout in milliseconds",
-				Computed:           true,
-				DeprecationMessage: "This attribute is deprecated.",
 				Validators: []validator.Int64{
 					int64validator.Between(0, 86400000),
 				},
@@ -174,33 +149,6 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 				CustomType:  customfield.NewListType[types.String](ctx),
 				ElementType: types.StringType,
-			},
-			"stats": schema.SingleNestedAttribute{
-				Description: "Statistics of the load balancer. It is available only in get functions by a flag.",
-				Computed:    true,
-				CustomType:  customfield.NewNestedObjectType[CloudLoadBalancerListenerStatsDataSourceModel](ctx),
-				Attributes: map[string]schema.Attribute{
-					"active_connections": schema.Int64Attribute{
-						Description: "Currently active connections",
-						Computed:    true,
-					},
-					"bytes_in": schema.Int64Attribute{
-						Description: "Total bytes received",
-						Computed:    true,
-					},
-					"bytes_out": schema.Int64Attribute{
-						Description: "Total bytes sent",
-						Computed:    true,
-					},
-					"request_errors": schema.Int64Attribute{
-						Description: "Total requests that were unable to be fulfilled",
-						Computed:    true,
-					},
-					"total_connections": schema.Int64Attribute{
-						Description: "Total connections handled",
-						Computed:    true,
-					},
-				},
 			},
 			"user_list": schema.ListNestedAttribute{
 				Description: "Load balancer listener users list",
