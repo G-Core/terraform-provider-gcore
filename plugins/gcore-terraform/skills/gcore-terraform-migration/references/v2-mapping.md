@@ -1,6 +1,6 @@
 # v0 → v2 Mapping
 
-**Verified against:** `G-Core/gcore` `2.0.0-rc.3` <!-- x-release-please-version -->
+**Verified against:** `G-Core/gcore` `2.0.0-rc.4` <!-- x-release-please-version -->
 
 This is the release this copy of the skill ships with. Each release writes its version here, and maintainers
 re-check the rows before a release whenever it changes a mapped type. The rows were checked against the

@@ -19,7 +19,7 @@ Add this repository as a plugin marketplace at the tag of your target provider r
 plugin:
 
 ```text
-/plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.3
+/plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.4
 /plugin install gcore-terraform@gcore-terraform
 ```
 
@@ -28,7 +28,7 @@ The `#v2` branch has the skills' unreleased changes. The default branch holds pr
 From a shell, `--sparse` checks out only the plugin files instead of the whole provider repository:
 
 ```sh
-claude plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.3 --sparse .claude-plugin plugins
+claude plugin marketplace add G-Core/terraform-provider-gcore#v2.0.0-rc.4 --sparse .claude-plugin plugins
 claude plugin install gcore-terraform@gcore-terraform
 ```
 
@@ -38,7 +38,7 @@ The skills use the standard `SKILL.md` format. Copy the skill folder from the re
 folder, for example `.agents/skills/` or `.claude/skills/`:
 
 ```sh
-git clone --depth 1 --branch v2.0.0-rc.3 https://github.com/G-Core/terraform-provider-gcore.git /tmp/gcore-tf
+git clone --depth 1 --branch v2.0.0-rc.4 https://github.com/G-Core/terraform-provider-gcore.git /tmp/gcore-tf
 mkdir -p .agents/skills
 cp -R /tmp/gcore-tf/plugins/gcore-terraform/skills/gcore-terraform-migration .agents/skills/
 ```
