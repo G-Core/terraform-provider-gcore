@@ -3,8 +3,6 @@
 package cloud_network_router
 
 import (
-	"context"
-
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
@@ -15,7 +13,7 @@ type CloudNetworkRouterModel struct {
 	ID                  types.String                                                         `tfsdk:"id" json:"id,computed"`
 	ProjectID           types.Int64                                                          `tfsdk:"project_id" path:"project_id,required"`
 	RegionID            types.Int64                                                          `tfsdk:"region_id" path:"region_id,required"`
-	Interfaces          customfield.NestedObjectList[CloudNetworkRouterInterfacesModel]      `tfsdk:"interfaces" json:"interfaces,computed_optional"`
+	Interfaces          *[]*CloudNetworkRouterInterfacesModel                                `tfsdk:"interfaces" json:"interfaces,optional"`
 	Name                types.String                                                         `tfsdk:"name" json:"name,required"`
 	ExternalGatewayInfo customfield.NestedObject[CloudNetworkRouterExternalGatewayInfoModel] `tfsdk:"external_gateway_info" json:"external_gateway_info,computed_optional"`
 	Routes              customfield.NestedObjectList[CloudNetworkRouterRoutesModel]          `tfsdk:"routes" json:"routes,computed_optional"`
@@ -24,6 +22,8 @@ type CloudNetworkRouterModel struct {
 	Distributed         types.Bool                                                           `tfsdk:"distributed" json:"distributed,computed"`
 	Region              types.String                                                         `tfsdk:"region" json:"region,computed"`
 	Status              types.String                                                         `tfsdk:"status" json:"status,computed"`
+	TaskID              types.String                                                         `tfsdk:"task_id" json:"task_id,computed"`
+	UpdatedAt           timetypes.RFC3339                                                    `tfsdk:"updated_at" json:"updated_at,computed" format:"date-time"`
 }
 
 func (m CloudNetworkRouterModel) MarshalJSON() (data []byte, err error) {
@@ -31,27 +31,7 @@ func (m CloudNetworkRouterModel) MarshalJSON() (data []byte, err error) {
 }
 
 func (m CloudNetworkRouterModel) MarshalJSONForUpdate(state CloudNetworkRouterModel) (data []byte, err error) {
-	// Interfaces are managed via attach/detach API calls, exclude from PATCH
-	mCopy := m
-	mCopy.Interfaces = state.Interfaces
-
-	return apijson.MarshalForPatch(mCopy, state)
-}
-
-// NormalizeExternalGateway sets external_gateway_info to null when the router
-// has no gateway. Router.ExternalGatewayInfo in the SDK is a value type, so a
-// router without a gateway comes back as an empty object
-func (m *CloudNetworkRouterModel) NormalizeExternalGateway(ctx context.Context) {
-	if m.ExternalGatewayInfo.IsNull() || m.ExternalGatewayInfo.IsUnknown() {
-		return
-	}
-	gateway, diags := m.ExternalGatewayInfo.Value(ctx)
-	if diags.HasError() || gateway == nil {
-		return
-	}
-	if gateway.NetworkID.ValueString() == "" {
-		m.ExternalGatewayInfo = customfield.NullObject[CloudNetworkRouterExternalGatewayInfoModel](ctx)
-	}
+	return apijson.MarshalForPatch(m, state)
 }
 
 type CloudNetworkRouterInterfacesModel struct {
@@ -59,8 +39,8 @@ type CloudNetworkRouterInterfacesModel struct {
 }
 
 type CloudNetworkRouterExternalGatewayInfoModel struct {
-	NetworkID  types.String `tfsdk:"network_id" json:"network_id,computed_optional"`
 	EnableSnat types.Bool   `tfsdk:"enable_snat" json:"enable_snat,computed_optional"`
+	NetworkID  types.String `tfsdk:"network_id" json:"network_id,optional"`
 }
 
 type CloudNetworkRouterRoutesModel struct {

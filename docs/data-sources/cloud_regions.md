@@ -70,6 +70,7 @@ Available values: "admin", "internal", "public".
 - `slug` (String) Short, human-readable region identifier (e.g. luxembourg-2, santa-clara-1).
 - `state` (String) Region state
 Available values: "ACTIVE", "DELETED", "DELETING", "DELETION_FAILED", "INACTIVE", "MAINTENANCE", "NEW".
+- `task_id` (String, Deprecated) This field is deprecated and can be ignored
 - `vlan_physical_network` (String) Physical network name to create vlan networks
 - `zone` (String) Geographical zone
 Available values: "AMERICAS", "APAC", "EMEA", "RUSSIA_AND_CIS".

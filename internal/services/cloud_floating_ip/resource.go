@@ -13,7 +13,6 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -82,7 +81,7 @@ func (r *CloudFloatingIPResource) Create(ctx context.Context, req resource.Creat
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.FloatingIPs.NewAndPoll(
+	_, err = r.client.Cloud.FloatingIPs.New(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -98,9 +97,6 @@ func (r *CloudFloatingIPResource) Create(ctx context.Context, req resource.Creat
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -139,7 +135,7 @@ func (r *CloudFloatingIPResource) Update(ctx context.Context, req resource.Updat
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.FloatingIPs.UpdateAndPoll(
+	_, err = r.client.Cloud.FloatingIPs.Update(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -156,9 +152,6 @@ func (r *CloudFloatingIPResource) Update(ctx context.Context, req resource.Updat
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -207,10 +200,6 @@ func (r *CloudFloatingIPResource) Read(ctx context.Context, req resource.ReadReq
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -233,7 +222,7 @@ func (r *CloudFloatingIPResource) Delete(ctx context.Context, req resource.Delet
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.FloatingIPs.DeleteAndPoll(
+	_, err := r.client.Cloud.FloatingIPs.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -289,10 +278,6 @@ func (r *CloudFloatingIPResource) ImportState(ctx context.Context, req resource.
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

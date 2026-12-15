@@ -4,15 +4,10 @@ package waap_domain_advanced_rule
 
 import (
 	"context"
-	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
@@ -59,7 +54,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The WAAP allows the request",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
-						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"block": schema.SingleNestedAttribute{
 						Description: "WAAP block action behavior could be configured with response status code and action duration.",
@@ -68,13 +62,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 							"action_duration": schema.StringAttribute{
 								Description: "How long a rule's block action will apply to subsequent requests. Can be specified in seconds or by using a numeral followed by 's', 'm', 'h', or 'd' to represent time format (seconds, minutes, hours, or days). Empty time intervals are not allowed. If not specified, the action is applied only to the request that triggers the rule.",
 								Optional:    true,
-								Validators: []validator.String{
-									stringvalidator.LengthBetween(1, 10),
-									stringvalidator.RegexMatches(
-										regexp.MustCompile(`^[1-9][0-9]*[smhd]?$`),
-										"must be a positive number, optionally followed by s, m, h or d",
-									),
-								},
 							},
 							"status_code": schema.Int64Attribute{
 								Description: "An HTTP status code that the WAAP returns if a rule blocks a request.\nAvailable values: 403, 405, 418, 429.",
@@ -96,19 +83,16 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Description: "The WAAP presents the user with a captcha",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
-						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"handshake": schema.MapAttribute{
 						Description: "The WAAP performs automatic browser validation",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
-						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"monitor": schema.MapAttribute{
 						Description: "The WAAP monitors the request but takes no action",
 						Optional:    true,
 						ElementType: jsontypes.NormalizedType{},
-						Validators:  []validator.Map{mapvalidator.SizeAtMost(0)},
 					},
 					"tag": schema.SingleNestedAttribute{
 						Description: "WAAP tag action gets a list of tags to tag the request scope with",
@@ -118,16 +102,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								Description: "The list of user defined tags to tag the request with",
 								Required:    true,
 								ElementType: types.StringType,
-								Validators: []validator.Set{
-									setvalidator.SizeBetween(1, 5),
-									setvalidator.NoNullValues(),
-									setvalidator.ValueStringsAre(
-										stringvalidator.RegexMatches(
-											regexp.MustCompile(`^[A-Za-z][A-Za-z0-9 ]*$`),
-											"must start with a letter and contain only letters, digits and spaces",
-										),
-									),
-								},
 							},
 						},
 					},
@@ -161,15 +135,5 @@ func (r *WaapDomainAdvancedRuleResource) Schema(ctx context.Context, req resourc
 }
 
 func (r *WaapDomainAdvancedRuleResource) ConfigValidators(_ context.Context) []resource.ConfigValidator {
-	action := path.MatchRoot("action")
-	return []resource.ConfigValidator{
-		resourcevalidator.ExactlyOneOf(
-			action.AtName("allow"),
-			action.AtName("block"),
-			action.AtName("captcha"),
-			action.AtName("handshake"),
-			action.AtName("monitor"),
-			action.AtName("tag"),
-		),
-	}
+	return []resource.ConfigValidator{}
 }

@@ -55,6 +55,8 @@ Available values: "available", "awaiting_transfer", "backup_creating", "backup_r
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--tags))
 - `type_name` (String) File share type name
 Available values: "ddn", "standard", "vast".
+- `volume_type` (String, Deprecated) Deprecated. Use `type_name` instead. File share disk type
+Available values: "ddn_share_type", "default_share_type", "vast_share_type".
 
 <a id="nestedatt--find_one_by"></a>
 ### Nested Schema for `find_one_by`

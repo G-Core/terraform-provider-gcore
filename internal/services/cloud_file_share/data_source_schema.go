@@ -142,6 +142,18 @@ func DataSourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 			},
+			"volume_type": schema.StringAttribute{
+				Description:        "Deprecated. Use `type_name` instead. File share disk type\nAvailable values: \"ddn_share_type\", \"default_share_type\", \"vast_share_type\".",
+				Computed:           true,
+				DeprecationMessage: "This attribute is deprecated.",
+				Validators: []validator.String{
+					stringvalidator.OneOfCaseInsensitive(
+						"ddn_share_type",
+						"default_share_type",
+						"vast_share_type",
+					),
+				},
+			},
 			"network": schema.SingleNestedAttribute{
 				Description: "Network and subnet of the file share.",
 				Computed:    true,

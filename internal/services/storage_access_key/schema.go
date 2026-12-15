@@ -53,7 +53,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"secret_key": schema.StringAttribute{
 				Description: "Secret key used as the password in S3 authentication. Save this now — it cannot be retrieved again.",
 				Computed:    true,
-				Sensitive:   true,
 			},
 			"valid": schema.BoolAttribute{
 				Description: "False once the key's `expires_at` has passed; the key is removed by the background cleanup\nshortly afterwards. Always true for a key with no expiry. A key that does not exist returns\n404, so false never means \"missing\". Reflects the cached state, not a live backend check.",

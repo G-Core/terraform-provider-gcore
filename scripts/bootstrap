@@ -24,11 +24,3 @@ export GOPRIVATE="${GOPRIVATE:+$GOPRIVATE,}github.com/G-Core/gcore-go,github.com
 
 echo "==> Installing Go dependencies…"
 go mod tidy -e || true
-
-echo "==> Installing git hooks…"
-if command -v lefthook &> /dev/null; then
-  lefthook install
-else
-  echo "  lefthook not found. Install with: brew install lefthook"
-  echo "  Then run: lefthook install"
-fi

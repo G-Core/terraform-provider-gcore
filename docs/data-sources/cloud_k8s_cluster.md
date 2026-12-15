@@ -60,6 +60,7 @@ data "gcore_cloud_k8s_cluster" "example_cloud_k8s_cluster" {
 - `services_ipv6_pool` (String) The IPv6 pool for the services. Null when `is_ipv6` is false
 - `status` (String) Status
 Available values: "Deleting", "Failed", "Pending", "Provisioned", "Provisioning", "Unknown".
+- `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
 - `version` (String) K8s version
 
 <a id="nestedatt--find_one_by"></a>

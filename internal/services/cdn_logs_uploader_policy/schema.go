@@ -10,18 +10,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/float64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/attr"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/float64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -38,21 +34,15 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"date_format": schema.StringAttribute{
 				Description: "Date format for logs.",
-				Computed:    true,
 				Optional:    true,
-				Default:     stringdefault.StaticString(""),
 			},
 			"description": schema.StringAttribute{
 				Description: "Description of the policy.",
-				Computed:    true,
 				Optional:    true,
-				Default:     stringdefault.StaticString(""),
 			},
 			"format_type": schema.StringAttribute{
 				Description: "Format type for logs.\n\nPossible values:\n- **\"\"** - empty, it means it will apply the format configurations from the policy.\n- **\"json\"** - output the logs as json lines.\nAvailable values: \"json\", \"\".",
-				Computed:    true,
 				Optional:    true,
-				Default:     stringdefault.StaticString(""),
 				Validators: []validator.String{
 					stringvalidator.OneOfCaseInsensitive("json", ""),
 				},
@@ -71,10 +61,8 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"tags": schema.MapAttribute{
 				Description: "Tags allow for dynamic decoration of logs by adding predefined fields to the log format. These tags serve as customizable key-value pairs that can be included in log entries to enhance context and readability.",
-				Computed:    true,
 				Optional:    true,
 				ElementType: types.StringType,
-				Default:     mapdefault.StaticValue(types.MapValueMust(types.StringType, map[string]attr.Value{})),
 			},
 			"field_conversions": schema.MapNestedAttribute{
 				Description: "Per-field value conversions for exported logs. Maps a canonical Gcore field name to the pipeline applied to its values. Field names are limited to 255 characters and must not be empty. Each key must be present in `fields`, and each conversion type must be listed in that field's `allowed_conversions` from `/cdn/v2/logs_uploader/policies/fields`. Conversions in a pipeline are applied in array order. Values are converted independently of `field_remap`, which renames the exported field: both are keyed on the canonical field name.",
@@ -216,23 +204,20 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Default: int64default.StaticInt64(0),
 			},
 			"fields": schema.ListAttribute{
-				Description:   "List of fields to include in logs. Duplicate names are allowed for plain text output, but rejected when `format_type` is `json` or a `field_remap` is set (each field becomes a distinct output key).",
-				Computed:      true,
-				Optional:      true,
-				CustomType:    customfield.NewListType[types.String](ctx),
-				ElementType:   types.StringType,
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+				Description: "List of fields to include in logs. Duplicate names are allowed for plain text output, but rejected when `format_type` is `json` or a `field_remap` is set (each field becomes a distinct output key).",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewListType[types.String](ctx),
+				ElementType: types.StringType,
 			},
 			"client_id": schema.Int64Attribute{
-				Description:   "Client that owns the policy.",
-				Computed:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
+				Description: "Client that owns the policy.",
+				Computed:    true,
 			},
 			"created": schema.StringAttribute{
-				Description:   "Time when logs uploader policy was created.",
-				Computed:      true,
-				CustomType:    timetypes.RFC3339Type{},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description: "Time when logs uploader policy was created.",
+				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
 			},
 			"updated": schema.StringAttribute{
 				Description: "Time when logs uploader policy was updated.",
@@ -240,11 +225,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				CustomType:  timetypes.RFC3339Type{},
 			},
 			"related_uploader_configs": schema.ListAttribute{
-				Description:   "List of logs uploader configs that use this policy.",
-				Computed:      true,
-				CustomType:    customfield.NewListType[types.Int64](ctx),
-				ElementType:   types.Int64Type,
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
+				Description: "List of logs uploader configs that use this policy.",
+				Computed:    true,
+				CustomType:  customfield.NewListType[types.Int64](ctx),
+				ElementType: types.Int64Type,
 			},
 		},
 	}

@@ -12,10 +12,8 @@ import (
 	"github.com/G-Core/gcore-go/cdn"
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -61,17 +59,10 @@ func (r *CDNOriginGroupResource) Create(ctx context.Context, req resource.Create
 	var data *CDNOriginGroupModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
 
-	// Write-only fields (S3 credentials) are null in plan, get sources from config
-	var configSources customfield.NestedObjectList[CDNOriginGroupSourcesModel]
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("sources"), &configSources)...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	data.Sources = configSources
 
 	dataBytes, err := data.MarshalJSON()
 	if err != nil {
@@ -104,23 +95,18 @@ func (r *CDNOriginGroupResource) Update(ctx context.Context, req resource.Update
 	var data *CDNOriginGroupModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var state *CDNOriginGroupModel
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
 
-	// Write-only fields (S3 credentials) are null in plan, get sources from config
-	var configSources customfield.NestedObjectList[CDNOriginGroupSourcesModel]
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("sources"), &configSources)...)
+	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
-	data.Sources = configSources
 
 	dataBytes, err := data.MarshalJSONForUpdate(*state)
 	if err != nil {
@@ -176,7 +162,7 @@ func (r *CDNOriginGroupResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
@@ -244,31 +230,6 @@ func (r *CDNOriginGroupResource) ImportState(ctx context.Context, req resource.I
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CDNOriginGroupResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	// Skip if this is a destroy or create operation
-	if req.Plan.Raw.IsNull() || req.State.Raw.IsNull() {
-		return
-	}
+func (r *CDNOriginGroupResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
 
-	var plan, state CDNOriginGroupModel
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &plan)...)
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Preserve purely computed fields from state to prevent drift
-	plan.HasRelatedResources = state.HasRelatedResources
-
-	// use_next: computed+optional — preserve from state when user didn't specify
-	if plan.UseNext.IsUnknown() {
-		plan.UseNext = state.UseNext
-	}
-
-	// proxy_next_upstream: computed+optional — preserve from state when user didn't specify
-	if plan.ProxyNextUpstream.IsUnknown() {
-		plan.ProxyNextUpstream = state.ProxyNextUpstream
-	}
-
-	resp.Diagnostics.Append(resp.Plan.Set(ctx, &plan)...)
 }

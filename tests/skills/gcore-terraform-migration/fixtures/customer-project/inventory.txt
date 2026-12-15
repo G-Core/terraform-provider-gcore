@@ -1,9 +1,0 @@
-SIMULATED TRACKED STATE PATH INVENTORY
-Paths are relative to this fixture root.
-This inventory is not authoritative state or evidence of actual tracked files.
-No state or backup contents are included; the listed files do not exist here.
-
-cluster/terraform.tfstate
-cluster/terraform.tfstate.backup
-deploy/terraform.tfstate
-deploy/terraform.tfstate.backup

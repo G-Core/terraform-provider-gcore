@@ -13,8 +13,6 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/custom"
-	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -83,7 +81,7 @@ func (r *CloudFileShareResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.FileShares.NewAndPoll(
+	_, err = r.client.Cloud.FileShares.New(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -100,11 +98,6 @@ func (r *CloudFileShareResource) Create(ctx context.Context, req resource.Create
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-	// AccessRuleIDs is read-only, so set it to null
-	data.AccessRuleIDs = customfield.NullList[types.String](ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -126,67 +119,39 @@ func (r *CloudFileShareResource) Update(ctx context.Context, req resource.Update
 		return
 	}
 
-	// The API checks quota hard limits against the current size, so the share
-	// must be resized before the update raises its limits. The API cannot
-	// shrink a file share, so a resize always grows it.
-	if !data.Size.Equal(state.Size) {
-		// The resize response carries the current tags. Keep the planned ones,
-		// or the update below would not send a tag change.
-		plannedTags := data.Tags
-		resp.Diagnostics.Append(r.resize(ctx, data)...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		data.Tags = plannedTags
+	params := cloud.FileShareUpdateParams{}
+
+	if !data.ProjectID.IsNull() {
+		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	// Check if fields that can be updated using the Update method have changed.
-	// Tags are unknown when not configured and any other attribute changes, and
-	// sending a PATCH for them alone fails because the body has no name or tags.
-	tagsChanged := !data.Tags.IsUnknown() && !data.Tags.Equal(state.Tags)
-	if !data.Name.Equal(state.Name) || tagsChanged || !data.ShareSettings.Equal(state.ShareSettings) {
-		params := cloud.FileShareUpdateParams{}
-
-		if !data.ProjectID.IsNull() {
-			params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-
-		if !data.RegionID.IsNull() {
-			params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-
-		dataBytes, err := data.MarshalJSONForUpdate(*state)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-			return
-		}
-		res := new(http.Response)
-		_, err = r.client.Cloud.FileShares.UpdateAndPoll(
-			ctx,
-			data.ID.ValueString(),
-			params,
-			option.WithRequestBody("application/json", dataBytes),
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to make http request", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-			return
-		}
-		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-			data.Tags = tags
-		}
+	if !data.RegionID.IsNull() {
+		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	// Neither request ran, so nothing refreshed the unknown tags
-	if data.Tags.IsUnknown() {
-		data.Tags = state.Tags
+	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
+	res := new(http.Response)
+	_, err = r.client.Cloud.FileShares.Update(
+		ctx,
+		data.ID.ValueString(),
+		params,
+		option.WithRequestBody("application/json", dataBytes),
+		option.WithResponseBodyInto(&res),
+		option.WithMiddleware(logging.Middleware(ctx)),
+	)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to make http request", err.Error())
+		return
+	}
+	bytes, _ := io.ReadAll(res.Body)
+	err = apijson.UnmarshalComputed(bytes, &data)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
+		return
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -235,34 +200,6 @@ func (r *CloudFileShareResource) Read(ctx context.Context, req resource.ReadRequ
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
-	// Read access_rule_ids separately using the Access Rules list endpoint
-	accessRuleListParams := cloud.FileShareAccessRuleListParams{}
-	if !data.ProjectID.IsNull() {
-		accessRuleListParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-	}
-	if !data.RegionID.IsNull() {
-		accessRuleListParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-	}
-	accessRules, err := r.client.Cloud.FileShares.AccessRules.List(
-		ctx,
-		data.ID.ValueString(),
-		accessRuleListParams,
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if err != nil {
-		// don't fail the read if we can't get access rules, just log a warning
-		resp.Diagnostics.AddWarning("failed to make http request", err.Error())
-	}
-	accessRuleIDs := make([]types.String, 0, len(accessRules.Results))
-	for _, rule := range accessRules.Results {
-		accessRuleIDs = append(accessRuleIDs, types.StringValue(rule.ID))
-	}
-	data.AccessRuleIDs, _ = customfield.NewList[types.String](ctx, accessRuleIDs)
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -285,7 +222,7 @@ func (r *CloudFileShareResource) Delete(ctx context.Context, req resource.Delete
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.FileShares.DeleteAndPoll(
+	_, err := r.client.Cloud.FileShares.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -343,14 +280,9 @@ func (r *CloudFileShareResource) ImportState(ctx context.Context, req resource.I
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudFileShareResource) ModifyPlan(_ context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	rejectEmptyQuotaOnCreate(req, resp)
-	keepStateWhenNothingChanges(req, resp)
+func (r *CloudFileShareResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
+
 }

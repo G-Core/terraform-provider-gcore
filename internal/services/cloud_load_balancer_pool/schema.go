@@ -6,13 +6,11 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -39,26 +37,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"listener_id": schema.StringAttribute{
-				Description: "Listener ID",
-				Computed:    true, // read back from listeners[]; see backfillParentIDs
-				Optional:    true,
-				PlanModifiers: []planmodifier.String{
-					// NOT UseStateForUnknown: a null state plus a coincident change must
-					// plan unknown, not null, because the apply-time back-fill resolves it.
-					stringplanmodifier.UseNonNullStateForUnknown(),
-					// Shared pools list several default listeners; the API does not
-					// mark L7-only entries, so every listed listener stays in place.
-					planmodifiers.StringRequiresReplaceUnlessMemberOf("listeners", "id"),
-				},
+				Description:   "Listener ID",
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"load_balancer_id": schema.StringAttribute{
-				Description: "Loadbalancer ID",
-				Computed:    true, // read back from loadbalancers[]; see backfillParentIDs
-				Optional:    true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseNonNullStateForUnknown(),
-					planmodifiers.StringRequiresReplaceUnlessMemberOf("loadbalancers", "id"),
-				},
+				Description:   "Loadbalancer ID",
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"lb_algorithm": schema.StringAttribute{
 				Description: "Load balancer algorithm\nAvailable values: \"LEAST_CONNECTIONS\", \"ROUND_ROBIN\", \"SOURCE_IP\".",
@@ -100,6 +86,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"secret_id": schema.StringAttribute{
 				Description: "Secret ID for TLS client authentication to the member servers",
 				Optional:    true,
+			},
+			"timeout_client_data": schema.Int64Attribute{
+				Description:        "Frontend client inactivity timeout in milliseconds. We are recommending to use `listener.timeout_client_data` instead.",
+				Optional:           true,
+				DeprecationMessage: "This attribute is deprecated.",
+				Validators: []validator.Int64{
+					int64validator.Between(0, 86400000),
+				},
 			},
 			"timeout_member_connect": schema.Int64Attribute{
 				Description: "Backend member connection timeout in milliseconds",
@@ -152,9 +146,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			"creator_task_id": schema.StringAttribute{
 				Description: "Task that created this entity",
 				Computed:    true,
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.UseStateForUnknown(),
-				},
 			},
 			"operating_status": schema.StringAttribute{
 				Description: "Pool operating status\nAvailable values: \"DEGRADED\", \"DRAINING\", \"ERROR\", \"NO_MONITOR\", \"OFFLINE\", \"ONLINE\".",
@@ -184,13 +175,14 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 			},
+			"task_id": schema.StringAttribute{
+				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
+				Computed:    true,
+			},
 			"listeners": schema.ListNestedAttribute{
 				Description: "Listeners IDs",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectListType[CloudLoadBalancerPoolListenersModel](ctx),
-				PlanModifiers: []planmodifier.List{
-					listplanmodifier.UseStateForUnknown(),
-				},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{
@@ -204,9 +196,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description: "Load balancers IDs",
 				Computed:    true,
 				CustomType:  customfield.NewNestedObjectListType[CloudLoadBalancerPoolLoadbalancersModel](ctx),
-				PlanModifiers: []planmodifier.List{
-					listplanmodifier.UseStateForUnknown(),
-				},
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"id": schema.StringAttribute{

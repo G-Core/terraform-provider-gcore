@@ -26,7 +26,7 @@ func (m StorageObjectStorageBucketModel) MarshalJSONForUpdate(state StorageObjec
 }
 
 type StorageObjectStorageBucketCorsModel struct {
-	AllowedOrigins customfield.Set[types.String] `tfsdk:"allowed_origins" json:"allowed_origins,computed_optional"`
+	AllowedOrigins *[]types.String `tfsdk:"allowed_origins" json:"allowed_origins,optional"`
 }
 
 type StorageObjectStorageBucketStorageObjectStorageBucketLifecycleModel struct {
@@ -34,5 +34,5 @@ type StorageObjectStorageBucketStorageObjectStorageBucketLifecycleModel struct {
 }
 
 type StorageObjectStorageBucketPolicyModel struct {
-	IsPublic types.Bool `tfsdk:"is_public" json:"is_public,computed_optional"`
+	IsPublic types.Bool `tfsdk:"is_public" json:"is_public,optional"`
 }

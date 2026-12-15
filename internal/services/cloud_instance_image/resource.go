@@ -3,7 +3,6 @@
 package cloud_instance_image
 
 import (
-	"bytes"
 	"context"
 	"fmt"
 	"io"
@@ -14,7 +13,6 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -83,7 +81,7 @@ func (r *CloudInstanceImageResource) Create(ctx context.Context, req resource.Cr
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Instances.Images.UploadAndPoll(
+	_, err = r.client.Cloud.Instances.Images.Upload(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -99,16 +97,6 @@ func (r *CloudInstanceImageResource) Create(ctx context.Context, req resource.Cr
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
-	// cow_format has no schema default, so an omitted attribute reaches
-	// Create unknown and comes out of the decode null (the API never returns
-	// it); recover it from the stored disk_format instead.
-	if data.CowFormat.IsUnknown() || data.CowFormat.IsNull() {
-		data.CowFormat = cowFormatFromDiskFormat(data.DiskFormat)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -146,10 +134,6 @@ func (r *CloudInstanceImageResource) Update(ctx context.Context, req resource.Up
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-	// Fix: API rejects "tags":null, expects "tags":{} when removing all tags
-	if data.Tags.IsNull() && !state.Tags.IsNull() {
-		dataBytes = bytes.Replace(dataBytes, []byte(`"tags":null`), []byte(`"tags":{}`), 1)
-	}
 	res := new(http.Response)
 	_, err = r.client.Cloud.Instances.Images.Update(
 		ctx,
@@ -168,16 +152,6 @@ func (r *CloudInstanceImageResource) Update(ctx context.Context, req resource.Up
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
-	// A plan built over a null prior cow_format (state written before it
-	// was recovered, or -refresh=false) carries it unknown; recover it from
-	// the stored disk_format like Create and Read do.
-	if data.CowFormat.IsUnknown() || data.CowFormat.IsNull() {
-		data.CowFormat = cowFormatFromDiskFormat(data.DiskFormat)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -226,17 +200,6 @@ func (r *CloudInstanceImageResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
-	// cow_format is never returned, but disk_format is its stored form, so
-	// refresh it from there. This also repairs state written before the
-	// recovery existed (null, or a default false recorded on a raw image).
-	if cow := cowFormatFromDiskFormat(data.DiskFormat); !cow.IsNull() {
-		data.CowFormat = cow
-	}
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -259,7 +222,7 @@ func (r *CloudInstanceImageResource) Delete(ctx context.Context, req resource.De
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.Instances.Images.DeleteAndPoll(
+	_, err := r.client.Cloud.Instances.Images.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -269,6 +232,8 @@ func (r *CloudInstanceImageResource) Delete(ctx context.Context, req resource.De
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudInstanceImageResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -315,34 +280,9 @@ func (r *CloudInstanceImageResource) ImportState(ctx context.Context, req resour
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
-	// cow_format is create-only and never returned; recover it from the
-	// stored disk format so the first plan after import does not replace
-	// the image over a value the API cannot echo.
-	data.CowFormat = cowFormatFromDiskFormat(data.DiskFormat)
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudInstanceImageResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	// Warn while an import adoption of url is planned: the value is written
-	// to state without the API acting on it and no refresh can correct it,
-	// so this is the only moment a wrong value can be caught.
-	if req.State.Raw.IsNull() || req.Plan.Raw.IsNull() {
-		return
-	}
+func (r *CloudInstanceImageResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
 
-	var plan, state *CloudInstanceImageModel
-
-	// The warning is advisory, so a decode problem must never fail the plan.
-	if req.Plan.Get(ctx, &plan).HasError() || req.State.Get(ctx, &state).HasError() {
-		return
-	}
-
-	if adoptingURL(state.URL, plan.URL) {
-		resp.Diagnostics.Append(urlAdoptionWarning())
-	}
 }

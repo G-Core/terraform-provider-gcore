@@ -8,6 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 )
@@ -34,28 +35,24 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"type": schema.StringAttribute{
-				Description: "Secret type. Currently only `aws-iam` is supported.",
-				Required:    true,
+				Description:   "Secret type. Currently only `aws-iam` is supported.",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"data": schema.SingleNestedAttribute{
 				Description: "Secret data.",
 				Required:    true,
 				Attributes: map[string]schema.Attribute{
-					"aws_access_key_id_wo": schema.StringAttribute{
+					"aws_access_key_id": schema.StringAttribute{
 						Description: "AWS IAM key ID.",
 						Required:    true,
-						WriteOnly:   true,
 					},
-					"aws_secret_access_key_wo": schema.StringAttribute{
+					"aws_secret_access_key": schema.StringAttribute{
 						Description: "AWS IAM secret key.",
 						Required:    true,
-						WriteOnly:   true,
 					},
 				},
-			},
-			"data_wo_version": schema.Int64Attribute{
-				Description: "The version of the data sensitive params - used to trigger updates of write-only params.",
-				Required:    true,
+				PlanModifiers: []planmodifier.Object{objectplanmodifier.RequiresReplace()},
 			},
 		},
 	}

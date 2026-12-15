@@ -11,6 +11,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
@@ -22,7 +23,7 @@ var _ resource.ResourceWithConfigValidators = (*CloudNetworkSubnetResource)(nil)
 
 func ResourceSchema(ctx context.Context) schema.Schema {
 	return schema.Schema{
-		MarkdownDescription: "Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration. A new subnet is not connected to any router. To connect it, list it in the `interfaces` of a `gcore_cloud_network_router`.",
+		MarkdownDescription: "Subnets define IP address ranges within a network for instance connectivity, with support for DHCP and DNS configuration.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:      true,
@@ -48,6 +49,18 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
+			"router_id_to_connect": schema.StringAttribute{
+				Description:   "ID of the router to connect to. Requires `connect_to_network_router` set to true. If not specified, attempts to find a router created during network creation.",
+				Optional:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+			},
+			"connect_to_network_router": schema.BoolAttribute{
+				Description:   "True if the network's router should get a gateway in this subnet. Must be explicitly 'false' when the subnet has no gateway IP (`enable_gateway` is false or `gateway_ip` is null).",
+				Computed:      true,
+				Optional:      true,
+				PlanModifiers: []planmodifier.Bool{boolplanmodifier.RequiresReplaceIfConfigured()},
+				Default:       booldefault.StaticBool(true),
+			},
 			"ip_version": schema.Int64Attribute{
 				Description: "IP version\nAvailable values: 4, 6.",
 				Computed:    true,
@@ -63,7 +76,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"enable_gateway": schema.BoolAttribute{
 				Description: "Set to false for a subnet without a gateway IP. Then omit `gateway_ip` or set it to null. Set to true for a subnet with a gateway IP. Then omit `gateway_ip` or set it to an address. If omitted, `gateway_ip` alone sets the gateway.",
-				Computed:    true,
 				Optional:    true,
 			},
 			"enable_dhcp": schema.BoolAttribute{
@@ -124,6 +136,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 			},
 			"region": schema.StringAttribute{
 				Description: "Region name",
+				Computed:    true,
+			},
+			"task_id": schema.StringAttribute{
+				Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
 				Computed:    true,
 			},
 			"total_ips": schema.Int64Attribute{

@@ -31,6 +31,7 @@ type CloudFileShareDataSourceModel struct {
 	SubnetID         types.String                                                         `tfsdk:"subnet_id" json:"subnet_id,computed"`
 	SubnetName       types.String                                                         `tfsdk:"subnet_name" json:"subnet_name,computed"`
 	TypeName         types.String                                                         `tfsdk:"type_name" json:"type_name,computed"`
+	VolumeType       types.String                                                         `tfsdk:"volume_type" json:"volume_type,computed"`
 	Network          customfield.NestedObject[CloudFileShareNetworkDataSourceModel]       `tfsdk:"network" json:"network,computed"`
 	ShareSettings    customfield.NestedObject[CloudFileShareShareSettingsDataSourceModel] `tfsdk:"share_settings" json:"share_settings,computed"`
 	Tags             customfield.NestedObjectList[CloudFileShareTagsDataSourceModel]      `tfsdk:"tags" json:"tags,computed"`

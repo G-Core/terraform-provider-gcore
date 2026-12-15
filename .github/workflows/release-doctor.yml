@@ -12,14 +12,12 @@ jobs:
     if: github.repository == 'G-Core/terraform-provider-gcore' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'release-please') || github.head_ref == 'next')
 
     steps:
-      # Pinned checkout keeps source retrieval reproducible while using the latest stable fixes.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
 
       - name: Check release environment
         run: |
           bash ./bin/check-release-environment
         env:
-          GCORE_SDK_BOT_CLIENT_ID: ${{ vars.GCORE_SDK_BOT_CLIENT_ID }}
-          GCORE_SDK_BOT_PRIVATE_KEY: ${{ secrets.GCORE_SDK_BOT_PRIVATE_KEY }}
+          RELEASE_PLEASE_TOKEN: ${{ secrets.RELEASE_PLEASE_TOKEN }}
           GPG_SIGNING_KEY: ${{ secrets.GCORE_GPG_SIGNING_KEY || secrets.GPG_SIGNING_KEY }}
           GPG_SIGNING_PASSWORD: ${{ secrets.GCORE_GPG_SIGNING_PASSWORD || secrets.GPG_SIGNING_PASSWORD }}

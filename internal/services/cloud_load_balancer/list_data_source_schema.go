@@ -104,6 +104,11 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 					),
 				},
 			},
+			"show_stats": schema.BoolAttribute{
+				Description: "Show statistics",
+				Computed:    true,
+				Optional:    true,
+			},
 			"with_ddos": schema.BoolAttribute{
 				Description: "Show Advanced DDoS protection profile, if exists",
 				Computed:    true,
@@ -448,6 +453,33 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 							Description: "Region ID",
 							Computed:    true,
 						},
+						"stats": schema.SingleNestedAttribute{
+							Description: "Statistics of load balancer. Null unless requested via `show_stats`.",
+							Computed:    true,
+							CustomType:  customfield.NewNestedObjectType[CloudLoadBalancersStatsDataSourceModel](ctx),
+							Attributes: map[string]schema.Attribute{
+								"active_connections": schema.Int64Attribute{
+									Description: "Currently active connections",
+									Computed:    true,
+								},
+								"bytes_in": schema.Int64Attribute{
+									Description: "Total bytes received",
+									Computed:    true,
+								},
+								"bytes_out": schema.Int64Attribute{
+									Description: "Total bytes sent",
+									Computed:    true,
+								},
+								"request_errors": schema.Int64Attribute{
+									Description: "Total requests that were unable to be fulfilled",
+									Computed:    true,
+								},
+								"total_connections": schema.Int64Attribute{
+									Description: "Total connections handled",
+									Computed:    true,
+								},
+							},
+						},
 						"tags": schema.ListNestedAttribute{
 							Description: "List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
 							Computed:    true,
@@ -468,6 +500,10 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 									},
 								},
 							},
+						},
+						"task_id": schema.StringAttribute{
+							Description: "The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.",
+							Computed:    true,
 						},
 						"updated_at": schema.StringAttribute{
 							Description: "Datetime when the load balancer was last updated. Null until the first update.",

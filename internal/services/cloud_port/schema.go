@@ -7,17 +7,11 @@ import (
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/hashicorp/terraform-plugin-framework-timetypes/timetypes"
-	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
-	"github.com/hashicorp/terraform-plugin-framework-validators/setvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/mapplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/setplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -47,63 +41,53 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Description:   "Network to create the port in. When omitted, it is the network of the subnets in `ip_assignments`, or the region's public network if `ip_assignments` is omitted. Every subnet in `ip_assignments` must belong to it.",
 				Computed:      true,
 				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured(), stringplanmodifier.UseStateForUnknown()},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
 			},
 			"port_security_enabled": schema.BoolAttribute{
-				Description:   "When true, the network driver enforces port security on this port (anti-spoofing checks and security-group filtering apply). Defaults to the network's setting.",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Bool{boolplanmodifier.UseStateForUnknown()},
+				Description: "When true, the network driver enforces port security on this port (anti-spoofing checks and security-group filtering apply). Defaults to the network's setting.",
+				Computed:    true,
+				Optional:    true,
 			},
 			"security_group_ids": schema.SetAttribute{
-				Description:   "List of security group IDs to attach to the port.",
-				Computed:      true,
-				Optional:      true,
-				CustomType:    customfield.NewSetType[types.String](ctx),
-				ElementType:   types.StringType,
-				PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
-				Validators:    []validator.Set{setvalidator.SizeAtMost(10)},
+				Description: "List of security group IDs to attach to the port.",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewSetType[types.String](ctx),
+				ElementType: types.StringType,
 			},
 			"tags": schema.MapAttribute{
-				Description:   "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
-				Computed:      true,
-				Optional:      true,
-				CustomType:    customfield.NewMapType[types.String](ctx),
-				ElementType:   types.StringType,
-				PlanModifiers: []planmodifier.Map{mapplanmodifier.UseStateForUnknown()},
+				Description: "Key-value tags to associate with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Both tag keys and values have a maximum length of 255 characters. Tag keys and values cannot contain characters from U+0080 to U+00FF or above U+FFFF. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values.",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewMapType[types.String](ctx),
+				ElementType: types.StringType,
 			},
 			"allowed_address_pairs": schema.SetNestedAttribute{
-				Description:   "A set of zero or more allowed port address pair and/or subnet masks.",
-				Computed:      true,
-				Optional:      true,
-				CustomType:    customfield.NewNestedObjectSetType[CloudPortAllowedAddressPairsModel](ctx),
-				PlanModifiers: []planmodifier.Set{setplanmodifier.UseStateForUnknown()},
-				Validators:    []validator.Set{setvalidator.SizeAtMost(10)},
+				Description: "A set of zero or more allowed port address pair and/or subnet masks.",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewNestedObjectSetType[CloudPortAllowedAddressPairsModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"ip_address": schema.StringAttribute{
-							Description: "IP address or subnet of the allowed address pair. Required in each entry.",
+							Description: "IP address or subnet of the allowed address pair",
 							Computed:    true,
 							Optional:    true,
-							Validators:  []validator.String{requiredInEntry{}},
 						},
 					},
 				},
 			},
 			"ip_assignments": schema.ListNestedAttribute{
-				Description:   "IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.",
-				Computed:      true,
-				Optional:      true,
-				CustomType:    customfield.NewNestedObjectListType[CloudPortIPAssignmentsModel](ctx),
-				PlanModifiers: []planmodifier.List{listplanmodifier.UseStateForUnknown()},
-				Validators:    []validator.List{listvalidator.SizeBetween(1, 64)},
+				Description: "IP addresses to assign. All subnets must belong to the same network. Repeat a subnet to get several addresses from it. Omit the field to get one address from an IPv4 subnet.",
+				Computed:    true,
+				Optional:    true,
+				CustomType:  customfield.NewNestedObjectListType[CloudPortIPAssignmentsModel](ctx),
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"subnet_id": schema.StringAttribute{
-							Description: "ID of the subnet. Required in each entry.",
+							Description: "ID of the subnet",
 							Computed:    true,
 							Optional:    true,
-							Validators:  []validator.String{requiredInEntry{}},
 						},
 						"ip_address": schema.StringAttribute{
 							Description: "IP address to assign. Omit it to get any free address of the subnet, which is the only option when the subnet's free addresses are not known to the caller.",
@@ -114,15 +98,13 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"created_at": schema.StringAttribute{
-				Description:   "Datetime when the port was created.",
-				Computed:      true,
-				CustomType:    timetypes.RFC3339Type{},
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description: "Datetime when the port was created.",
+				Computed:    true,
+				CustomType:  timetypes.RFC3339Type{},
 			},
 			"mac_address": schema.StringAttribute{
-				Description:   "MAC address of the port",
-				Computed:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description: "MAC address of the port",
+				Computed:    true,
 			},
 			"updated_at": schema.StringAttribute{
 				Description: "Datetime when the port was last updated.",

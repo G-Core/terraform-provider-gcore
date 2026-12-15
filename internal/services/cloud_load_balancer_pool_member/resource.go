@@ -81,7 +81,7 @@ func (r *CloudLoadBalancerPoolMemberResource) Create(ctx context.Context, req re
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Pools.Members.NewAndPoll(
+	_, err = r.client.Cloud.LoadBalancers.Pools.Members.New(
 		ctx,
 		data.PoolID.ValueString(),
 		params,
@@ -138,7 +138,7 @@ func (r *CloudLoadBalancerPoolMemberResource) Update(ctx context.Context, req re
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Pools.Members.UpdateAndPoll(
+	_, err = r.client.Cloud.LoadBalancers.Pools.Members.Update(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -229,22 +229,18 @@ func (r *CloudLoadBalancerPoolMemberResource) Delete(ctx context.Context, req re
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.LoadBalancers.Pools.Members.DeleteAndPoll(
+	_, err := r.client.Cloud.LoadBalancers.Pools.Members.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
 		option.WithMiddleware(logging.Middleware(ctx)),
-		// Concurrent member deletes contend on the pool's task lock (held
-		// ~20s per delete, 409 until released, no Retry-After hint). The
-		// client-wide retry budget gives up before the lock frees; extend it
-		// so parallel deletes of up to ~7 members self-serialize through the
-		// lock instead of failing the apply.
-		option.WithMaxRetries(20),
 	)
 	if err != nil {
-		resp.Diagnostics.AddError("failed to delete load balancer pool member", err.Error())
+		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
+
+	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudLoadBalancerPoolMemberResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
@@ -299,4 +295,5 @@ func (r *CloudLoadBalancerPoolMemberResource) ImportState(ctx context.Context, r
 }
 
 func (r *CloudLoadBalancerPoolMemberResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
+
 }

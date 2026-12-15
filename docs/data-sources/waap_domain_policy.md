@@ -25,9 +25,20 @@ data "gcore_waap_domain_policy" "example_waap_domain_policy" {
 ### Required
 
 - `domain_id` (Number) The domain ID
+
+### Optional
+
+- `find_one_by` (Attributes) (see [below for nested schema](#nestedatt--find_one_by))
 - `policy_id` (String) The ID of the policy to retrieve
 
 ### Read-Only
 
 - `id` (String) The ID of the policy to retrieve
 - `mode` (Boolean) Indicates if the security rule is active
+
+<a id="nestedatt--find_one_by"></a>
+### Nested Schema for `find_one_by`
+
+Optional:
+
+- `rule_set_id` (Number) Filter policies by rule set ID

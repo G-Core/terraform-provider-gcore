@@ -33,23 +33,20 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:      true,
 				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
-			"password_wo": schema.StringAttribute{
-				Description: "Registry password.",
-				Required:    true,
-				WriteOnly:   true,
+			"password": schema.StringAttribute{
+				Description:   "Registry password.",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"registry_url": schema.StringAttribute{
-				Description: "Registry URL.",
-				Required:    true,
+				Description:   "Registry URL.",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 			"username": schema.StringAttribute{
-				Description: "Registry username.",
-				Required:    true,
-			},
-			"password_wo_version": schema.Int64Attribute{
-				Description: "Registry credential password write-only version. Used to trigger updates of the " +
-					"write-only password field.",
-				Required: true,
+				Description:   "Registry username.",
+				Required:      true,
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
 			},
 		},
 	}

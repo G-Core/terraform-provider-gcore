@@ -39,20 +39,23 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				NestedObject: schema.NestedAttributeObject{
 					Attributes: map[string]schema.Attribute{
 						"slot": schema.Int64Attribute{
-							Description: "Secret slot ID.",
+							Description: "Unix timestamp (seconds since epoch) indicating when this secret version becomes active. Use for time-based secret rotation.",
 							Required:    true,
 						},
 						"checksum": schema.StringAttribute{
-							Description: "A checksum of the secret value for integrity verification.",
+							Description: "SHA-256 hash of the decrypted value for integrity verification (auto-generated)",
 							Computed:    true,
 						},
 						"value": schema.StringAttribute{
-							Description: "The value of the secret. Write-only: sent to the API but never stored in state. Changes are detected by comparing the local SHA-256 hash with the server checksum.",
+							Description: "The plaintext secret value. Will be encrypted with AES-256-GCM before storage.",
 							Optional:    true,
-							Sensitive:   true,
 						},
 					},
 				},
+			},
+			"app_count": schema.Int64Attribute{
+				Description: "The number of applications that use this secret.",
+				Computed:    true,
 			},
 		},
 	}

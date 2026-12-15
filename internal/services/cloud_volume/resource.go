@@ -13,11 +13,8 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/custom"
-	"github.com/G-Core/terraform-provider-gcore/internal/importadoption"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -84,7 +81,7 @@ func (r *CloudVolumeResource) Create(ctx context.Context, req resource.CreateReq
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.Volumes.NewAndPoll(
+	_, err = r.client.Cloud.Volumes.New(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -95,32 +92,17 @@ func (r *CloudVolumeResource) Create(ctx context.Context, req resource.CreateReq
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	// Use raw JSON from the response to unmarshal the "computed" fields into the data model
 	bytes, _ := io.ReadAll(res.Body)
 	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-	backfillTypeName(data)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudVolumeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	// Import-adoption window (internal/importadoption): settle re-arms the
-	// marker on an errored apply and clears it on a successful one. Installed
-	// before the first fallible step so every error raised in this method
-	// re-arms. Every non-error exit below writes plan state.
-	adopting, settle := importAdoption.BeginUpdate(ctx, req.Private, resp.Private, &resp.Diagnostics)
-	defer settle()
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
 	var data *CloudVolumeModel
 
 	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
@@ -137,137 +119,27 @@ func (r *CloudVolumeResource) Update(ctx context.Context, req resource.UpdateReq
 		return
 	}
 
-	if adopting {
-		// Verify before the resize/PATCH branches so a mismatch never follows a real change.
-		resp.Diagnostics.Append(verifyAdoption(ctx, *data, *state)...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-	}
-
-	// type_name changes that reach Update are retypable (see
-	// TypeNameReplaceUnlessRetypable); finish the retype before a resize.
-	retyped, diags := r.retypeIfChanged(ctx, data, state)
-	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	if retyped {
-		// resp.State still holds the prior state, which an error below would
-		// save as is. Record the new type now so a failed resize or PATCH
-		// cannot hide the retype.
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("type_name"), data.TypeName)...)
-		resp.Diagnostics.Append(resp.State.SetAttribute(ctx, path.Root("volume_type"), data.TypeName)...)
-	}
-
-	// Handle volume size changes (resize) separately before other updates
-	sizeChanged := !data.Size.IsUnknown() && !data.Size.Equal(state.Size)
-
-	if sizeChanged {
-		resizeParams := cloud.VolumeResizeParams{
-			Size: data.Size.ValueInt64(),
-		}
-
-		if !data.ProjectID.IsNull() {
-			resizeParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-
-		if !data.RegionID.IsNull() {
-			resizeParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-
-		res := new(http.Response)
-		_, err := r.client.Cloud.Volumes.ResizeAndPoll(
-			ctx,
-			data.ID.ValueString(),
-			resizeParams,
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to make http request", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-			return
-		}
-		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-			data.Tags = tags
-		}
-	}
-
-	// Check if name or tags have changed before sending update request
-	nameChanged := !data.Name.Equal(state.Name)
-	tagsChanged := !data.Tags.IsUnknown() && !data.Tags.Equal(state.Tags)
-
-	// Only send update request if name or tags changed
-	if nameChanged || tagsChanged {
-		params := cloud.VolumeUpdateParams{}
-
-		if !data.ProjectID.IsNull() {
-			params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-
-		if !data.RegionID.IsNull() {
-			params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-
-		dataBytes, err := data.MarshalJSONForUpdate(*state)
-		if err == nil {
-			// PATCH /v1/volumes accepts name and tags only; keep adopted create-only
-			// attributes (state null, plan set) off the wire.
-			dataBytes, err = importadoption.KeepKeys(dataBytes, "name", "tags")
-		}
-		if err != nil {
-			resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-			return
-		}
-		res := new(http.Response)
-		_, err = r.client.Cloud.Volumes.Update(
-			ctx,
-			data.ID.ValueString(),
-			params,
-			option.WithRequestBody("application/json", dataBytes),
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to make http request", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-			return
-		}
-		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-			data.Tags = tags
-		}
-	}
-
-	// Any change entering Update marks computed plan values as unknown, and
-	// an adopting apply after import may send nothing at all. Always refresh
-	// from the API so every computed field is known before saving state;
-	// type_name follows volume_type where it is still unset.
-	getParams := cloud.VolumeGetParams{}
+	params := cloud.VolumeUpdateParams{}
 
 	if !data.ProjectID.IsNull() {
-		getParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
 	if !data.RegionID.IsNull() {
-		getParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
+	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
 	res := new(http.Response)
-	_, err := r.client.Cloud.Volumes.Get(
+	_, err = r.client.Cloud.Volumes.Update(
 		ctx,
 		data.ID.ValueString(),
-		getParams,
+		params,
+		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -281,10 +153,6 @@ func (r *CloudVolumeResource) Update(ctx context.Context, req resource.UpdateReq
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-	backfillTypeName(data)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -332,18 +200,6 @@ func (r *CloudVolumeResource) Read(ctx context.Context, req resource.ReadRequest
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-	backfillTypeName(data)
-	normaliseTypeNameCase(data)
-
-	// Advance the import-adoption marker (internal/importadoption). Must run on
-	// every successful Read: Terraform persists this refresh in `terraform apply`
-	// even when the plan is a no-op - the only hook that retires a marker whose
-	// import adopted nothing.
-	resp.Diagnostics.Append(importAdoption.Advance(ctx, resp.Private)...)
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
@@ -366,7 +222,7 @@ func (r *CloudVolumeResource) Delete(ctx context.Context, req resource.DeleteReq
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.Volumes.DeleteAndPoll(
+	_, err := r.client.Cloud.Volumes.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -424,25 +280,9 @@ func (r *CloudVolumeResource) ImportState(ctx context.Context, req resource.Impo
 		return
 	}
 
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-	backfillTypeName(data)
-
-	// source, attachment_tag, image_id, instance_id_to_attach_to and snapshot_id
-	// are no_refresh and stay null here; mark the adoption window so their plan
-	// modifiers know this null came from an import.
-	resp.Diagnostics.Append(importAdoption.Mark(ctx, resp.Private)...)
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
-func (r *CloudVolumeResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
-	// Never writes private state (PlannedPrivate is dropped on no-op plans);
-	// retirement is Read's Advance. The guard errors, the hook only warns, and
-	// the hook stays silent once the guard has erred.
-	refuseAdoptionWithoutSource(ctx, req, resp)
-	importAdoptionPlan.ModifyPlan(ctx, req, resp)
-	warnRecordedTypeNameDrift(ctx, req, resp)
-	checkCreatePrerequisites(ctx, req, resp)
+func (r *CloudVolumeResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
+
 }

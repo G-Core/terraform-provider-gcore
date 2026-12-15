@@ -62,10 +62,6 @@
   "release-type": "simple",
   "extra-files": [
     "internal/version.go",
-    "README.md",
-    "examples/provider/provider.tf",
-    "docs/index.md",
-    "plugins/gcore-terraform/skills/gcore-terraform-migration/references/v2-mapping.md",
-    "plugins/gcore-terraform/README.md"
+    "README.md"
   ]
 }

@@ -15,7 +15,6 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -66,12 +65,6 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 
-	// Terraform keeps a write-only value only in the configuration.
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("password_wo"), &data.Password)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
 	params := cloud.InstanceNewParams{}
 
 	if !data.ProjectID.IsNull() {
@@ -84,8 +77,7 @@ func (r *CloudInstanceResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 	res := new(http.Response)
-	// The create returns tasks. NewAndPoll waits for them and reads the new instance.
-	_, err = r.client.Cloud.Instances.NewAndPoll(
+	_, err = r.client.Cloud.Instances.New(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
@@ -135,8 +127,7 @@ func (r *CloudInstanceResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 	res := new(http.Response)
-	// The update returns tasks. UpdateAndPoll waits for them and reads the instance.
-	_, err = r.client.Cloud.Instances.UpdateAndPoll(
+	_, err = r.client.Cloud.Instances.Update(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -215,9 +206,7 @@ func (r *CloudInstanceResource) Delete(ctx context.Context, req resource.DeleteR
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
 	}
 
-	// The delete returns tasks. DeleteAndPoll waits for them. It keeps the volumes, the ports and the
-	// floating IPs of the instance, which are separate resources.
-	err := r.client.Cloud.Instances.DeleteAndPoll(
+	_, err := r.client.Cloud.Instances.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,

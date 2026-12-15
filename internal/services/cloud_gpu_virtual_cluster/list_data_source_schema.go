@@ -421,7 +421,6 @@ func ListDataSourceSchema(ctx context.Context) schema.Schema {
 								},
 								"user_data": schema.StringAttribute{
 									Description: "Optional custom user data. The value is null if no user data was set.",
-									Sensitive:   true,
 									Computed:    true,
 								},
 								"username": schema.StringAttribute{

@@ -41,7 +41,7 @@ Fast storage rejects true. Defaults to false (full read-write) when omitted.
 - `access_key` (String) Access key ID used as the username in S3 authentication. Pass this in the `AWS_ACCESS_KEY_ID` field of your S3 client.
 - `created_at` (String) ISO 8601 timestamp when the access key was created
 - `id` (String) Access key ID used as the username in S3 authentication. Pass this in the `AWS_ACCESS_KEY_ID` field of your S3 client.
-- `secret_key` (String, Sensitive) Secret key used as the password in S3 authentication. Save this now — it cannot be retrieved again.
+- `secret_key` (String) Secret key used as the password in S3 authentication. Save this now — it cannot be retrieved again.
 - `valid` (Boolean) False once the key's `expires_at` has passed; the key is removed by the background cleanup
 shortly afterwards. Always true for a key with no expiry. A key that does not exist returns
 404, so false never means "missing". Reflects the cached state, not a live backend check.

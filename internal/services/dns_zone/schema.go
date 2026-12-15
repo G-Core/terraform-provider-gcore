@@ -6,11 +6,10 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -32,46 +31,15 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Required:      true,
 				PlanModifiers: []planmodifier.String{stringplanmodifier.UseNonNullStateForUnknown(), stringplanmodifier.RequiresReplace()},
 			},
-			"contact": schema.StringAttribute{
-				Description:   "email address of the administrator responsible for this zone",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
-			"expiry": schema.Int64Attribute{
-				Description:   "number of seconds after which secondary name servers should stop answering request for this zone",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-			},
-			"nx_ttl": schema.Int64Attribute{
-				Description:   "Time To Live of cache",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-			},
-			"primary_server": schema.StringAttribute{
-				Description:   "primary master name server for zone",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
-			},
-			"refresh": schema.Int64Attribute{
-				Description:   "number of seconds after which secondary name servers should query the master for the SOA record, to detect zone changes.",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-			},
-			"retry": schema.Int64Attribute{
-				Description:   "number of seconds after which secondary name servers should retry to request the serial number",
-				Computed:      true,
-				Optional:      true,
-				PlanModifiers: []planmodifier.Int64{int64planmodifier.UseStateForUnknown()},
-			},
 			"meta": schema.MapAttribute{
 				Description: "arbitrarily data of zone in json format\nyou can specify `webhook` url and `webhook_method` here\nwebhook will get a map with three arrays: for created, updated and deleted rrsets\n`webhook_method` can be POST, PUT or PATCH; it can be omitted, POST will be used by default\nwebhook must be an absolute http or https URL of a public address; redirects are not followed",
 				Optional:    true,
-				ElementType: customfield.MetaStringType{},
+				ElementType: jsontypes.NormalizedType{},
+			},
+			"contact": schema.StringAttribute{
+				Description: "email address of the administrator responsible for this zone",
+				Computed:    true,
+				Optional:    true,
 			},
 			"enabled": schema.BoolAttribute{
 				Description: "If a zone is disabled, then its records will not be resolved on dns servers",
@@ -79,8 +47,33 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Optional:    true,
 				Default:     booldefault.StaticBool(true),
 			},
+			"expiry": schema.Int64Attribute{
+				Description: "number of seconds after which secondary name servers should stop answering request for this zone",
+				Computed:    true,
+				Optional:    true,
+			},
+			"nx_ttl": schema.Int64Attribute{
+				Description: "Time To Live of cache",
+				Computed:    true,
+				Optional:    true,
+			},
+			"primary_server": schema.StringAttribute{
+				Description: "primary master name server for zone",
+				Computed:    true,
+				Optional:    true,
+			},
+			"refresh": schema.Int64Attribute{
+				Description: "number of seconds after which secondary name servers should query the master for the SOA record, to detect zone changes.",
+				Computed:    true,
+				Optional:    true,
+			},
+			"retry": schema.Int64Attribute{
+				Description: "number of seconds after which secondary name servers should retry to request the serial number",
+				Computed:    true,
+				Optional:    true,
+			},
 			"dnssec_enabled": schema.BoolAttribute{
-				Description: "Whether DNSSEC is turned on for the zone. Use the `gcore_dns_zone_dnssec` resource to turn it on or off.",
+				Description: "describe dnssec status\ntrue means dnssec is enabled for the zone\nfalse means dnssec is disabled for the zone",
 				Computed:    true,
 			},
 			"dnssec_status": schema.StringAttribute{
@@ -96,8 +89,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"status": schema.StringAttribute{
-				Computed:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Computed: true,
 			},
 			"warnings": schema.ListAttribute{
 				Computed:    true,
@@ -127,9 +119,8 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 			},
 			"rrsets_amount": schema.SingleNestedAttribute{
-				Computed:      true,
-				CustomType:    customfield.NewNestedObjectType[DNSZoneRrsetsAmountModel](ctx),
-				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
+				Computed:   true,
+				CustomType: customfield.NewNestedObjectType[DNSZoneRrsetsAmountModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"dynamic": schema.SingleNestedAttribute{
 						Description: "Amount of dynamic RRsets in zone",

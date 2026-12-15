@@ -13,10 +13,8 @@ import (
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
-	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -77,35 +75,29 @@ func (r *CloudNetworkRouterResource) Create(ctx context.Context, req resource.Cr
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	// According to API docs, interfaces and routes can be created in a single POST call
 	dataBytes, err := data.MarshalJSON()
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-	router, err := r.client.Cloud.Networks.Routers.NewAndPoll(
+	res := new(http.Response)
+	_, err = r.client.Cloud.Networks.Routers.New(
 		ctx,
 		params,
 		option.WithRequestBody("application/json", dataBytes),
+		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-
-	// Use apijson.MarshalRoot instead of router.RawJSON() for consistent handling
-	routerBytes, err := apijson.MarshalRoot(router)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize router response", err.Error())
-		return
-	}
-	err = apijson.UnmarshalComputed(routerBytes, &data)
+	bytes, _ := io.ReadAll(res.Body)
+	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.NormalizeExternalGateway(ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -127,134 +119,40 @@ func (r *CloudNetworkRouterResource) Update(ctx context.Context, req resource.Up
 		return
 	}
 
-	routerID := data.ID.ValueString()
-
-	var projectIDOpt param.Opt[int64]
-	if !data.ProjectID.IsNull() {
-		projectIDOpt = param.NewOpt(data.ProjectID.ValueInt64())
-	}
-
-	var regionIDOpt param.Opt[int64]
-	if !data.RegionID.IsNull() {
-		regionIDOpt = param.NewOpt(data.RegionID.ValueInt64())
-	}
-
-	toAttach, toDetach, diags := diffInterfaces(ctx, data.Interfaces, state.Interfaces)
-	resp.Diagnostics.Append(diags...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Step 1: Attach new interfaces FIRST (before PATCH)
-	// This ensures interfaces exist before routes that reference them are added
-	for _, subnetID := range toAttach {
-		attachParams := cloud.NetworkRouterAttachSubnetParams{
-			SubnetID:  subnetID,
-			ProjectID: projectIDOpt,
-			RegionID:  regionIDOpt,
-		}
-
-		_, err := r.client.Cloud.Networks.Routers.AttachSubnet(
-			ctx,
-			routerID,
-			attachParams,
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError(
-				"failed to attach subnet to router",
-				fmt.Sprintf("SubnetID: %s, Error: %s", subnetID, err.Error()),
-			)
-			return
-		}
-	}
-
-	// Step 2: Send PATCH for all field updates (routes, name, external_gateway_info)
-	// This happens after attach and before detach to satisfy both:
-	// - Routes can reference newly attached interfaces (nexthop validation)
-	// - Routes are deleted before interfaces are detached (API constraint)
 	params := cloud.NetworkRouterUpdateParams{}
-	params.ProjectID = projectIDOpt
-	params.RegionID = regionIDOpt
+
+	if !data.ProjectID.IsNull() {
+		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
+	}
+
+	if !data.RegionID.IsNull() {
+		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
+	}
 
 	dataBytes, err := data.MarshalJSONForUpdate(*state)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-
-	if shouldSendPatch(dataBytes) {
-		res := new(http.Response)
-		_, err = r.client.Cloud.Networks.Routers.UpdateAndPoll(
-			ctx,
-			routerID,
-			params,
-			option.WithRequestBody("application/json", dataBytes),
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to make http request", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-			return
-		}
-		data.NormalizeExternalGateway(ctx)
-	}
-
-	// Step 3: Detach old interfaces LAST (after PATCH)
-	// This ensures routes referencing these interfaces are deleted first
-	for _, subnetID := range toDetach {
-		detachParams := cloud.NetworkRouterDetachSubnetParams{
-			SubnetID:  cloud.SubnetIDParam{SubnetID: subnetID},
-			ProjectID: projectIDOpt,
-			RegionID:  regionIDOpt,
-		}
-
-		_, err := r.client.Cloud.Networks.Routers.DetachSubnet(
-			ctx,
-			routerID,
-			detachParams,
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError(
-				"failed to detach subnet from router",
-				fmt.Sprintf("SubnetID: %s, Error: %s", subnetID, err.Error()),
-			)
-			return
-		}
-	}
-
-	// Step 4: GET to refresh final state after all operations
-	getParams := cloud.NetworkRouterGetParams{}
-	getParams.ProjectID = projectIDOpt
-	getParams.RegionID = regionIDOpt
-
-	readRes := new(http.Response)
-	_, err = r.client.Cloud.Networks.Routers.Get(
+	res := new(http.Response)
+	_, err = r.client.Cloud.Networks.Routers.Update(
 		ctx,
-		routerID,
-		getParams,
-		option.WithResponseBodyInto(&readRes),
+		data.ID.ValueString(),
+		params,
+		option.WithRequestBody("application/json", dataBytes),
+		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
-		resp.Diagnostics.AddError("failed to read router after update", err.Error())
+		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	readBytes, _ := io.ReadAll(readRes.Body)
-	err = apijson.UnmarshalComputed(readBytes, &data)
+	bytes, _ := io.ReadAll(res.Body)
+	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
-		resp.Diagnostics.AddError("failed to deserialize router after update", err.Error())
+		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.ClearRemovedGateway(ctx, readBytes)
-	data.NormalizeExternalGateway(ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -296,13 +194,11 @@ func (r *CloudNetworkRouterResource) Read(ctx context.Context, req resource.Read
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.ClearRemovedGateway(ctx, bytes)
-	data.NormalizeExternalGateway(ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -326,7 +222,7 @@ func (r *CloudNetworkRouterResource) Delete(ctx context.Context, req resource.De
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.Networks.Routers.DeleteAndPoll(
+	_, err := r.client.Cloud.Networks.Routers.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -383,60 +279,10 @@ func (r *CloudNetworkRouterResource) ImportState(ctx context.Context, req resour
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.NormalizeExternalGateway(ctx)
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CloudNetworkRouterResource) ModifyPlan(_ context.Context, _ resource.ModifyPlanRequest, _ *resource.ModifyPlanResponse) {
 
-}
-
-func diffInterfaces(ctx context.Context, plan customfield.NestedObjectList[CloudNetworkRouterInterfacesModel], state customfield.NestedObjectList[CloudNetworkRouterInterfacesModel]) (toAttach []string, toDetach []string, diags diag.Diagnostics) {
-	if plan.Equal(state) {
-		return
-	}
-
-	oldInterfaces, diagnostics := state.AsStructSliceT(ctx)
-	diags.Append(diagnostics...)
-	if diags.HasError() {
-		return
-	}
-
-	newInterfaces, diagnostics := plan.AsStructSliceT(ctx)
-	diags.Append(diagnostics...)
-	if diags.HasError() {
-		return
-	}
-
-	oldInterfaceMap := make(map[string]struct{}, len(oldInterfaces))
-	for _, oldIface := range oldInterfaces {
-		if subnetID := oldIface.SubnetID.ValueString(); subnetID != "" {
-			oldInterfaceMap[subnetID] = struct{}{}
-		}
-	}
-
-	newInterfaceMap := make(map[string]struct{}, len(newInterfaces))
-	for _, newIface := range newInterfaces {
-		if subnetID := newIface.SubnetID.ValueString(); subnetID != "" {
-			newInterfaceMap[subnetID] = struct{}{}
-			if _, exists := oldInterfaceMap[subnetID]; !exists {
-				toAttach = append(toAttach, subnetID)
-			}
-		}
-	}
-
-	for _, oldIface := range oldInterfaces {
-		if subnetID := oldIface.SubnetID.ValueString(); subnetID != "" {
-			if _, exists := newInterfaceMap[subnetID]; !exists {
-				toDetach = append(toDetach, subnetID)
-			}
-		}
-	}
-
-	return
-}
-
-func shouldSendPatch(dataBytes []byte) bool {
-	return len(dataBytes) > 0 && string(dataBytes) != "{}" && string(dataBytes) != "null"
 }

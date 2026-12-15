@@ -4,18 +4,15 @@ package cloud_load_balancer
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/cloud"
 	"github.com/G-Core/gcore-go/option"
 	"github.com/G-Core/gcore-go/packages/param"
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
-	"github.com/G-Core/terraform-provider-gcore/internal/custom"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -68,17 +65,7 @@ func (r *CloudLoadBalancerResource) Create(ctx context.Context, req resource.Cre
 		return
 	}
 
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-
 	params := cloud.LoadBalancerNewParams{}
-	if err := params.UnmarshalJSON(dataBytes); err != nil {
-		resp.Diagnostics.AddError("failed to deserialize into params", err.Error())
-		return
-	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -88,10 +75,16 @@ func (r *CloudLoadBalancerResource) Create(ctx context.Context, req resource.Cre
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
+	dataBytes, err := data.MarshalJSON()
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.NewAndPoll(
+	_, err = r.client.Cloud.LoadBalancers.New(
 		ctx,
 		params,
+		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -104,9 +97,6 @@ func (r *CloudLoadBalancerResource) Create(ctx context.Context, req resource.Cre
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -129,49 +119,6 @@ func (r *CloudLoadBalancerResource) Update(ctx context.Context, req resource.Upd
 		return
 	}
 
-	// Handle flavor changes with ResizeAndPoll - if only flavor changed, skip regular update
-	flavorChanged := !data.Flavor.Equal(state.Flavor) && !data.Flavor.IsNull()
-
-	if flavorChanged {
-		resizeParams := cloud.LoadBalancerResizeParams{
-			Flavor: data.Flavor.ValueString(),
-		}
-
-		if !data.ProjectID.IsNull() {
-			resizeParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-
-		if !data.RegionID.IsNull() {
-			resizeParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-
-		res := new(http.Response)
-		_, err := r.client.Cloud.LoadBalancers.ResizeAndPoll(
-			ctx,
-			data.ID.ValueString(),
-			resizeParams,
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to resize load balancer", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize resize response", err.Error())
-			return
-		}
-		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-			data.Tags = tags
-		}
-
-		// After resize, set state and return (don't call regular Update)
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
-	}
-
 	params := cloud.LoadBalancerUpdateParams{}
 
 	if !data.ProjectID.IsNull() {
@@ -187,64 +134,12 @@ func (r *CloudLoadBalancerResource) Update(ctx context.Context, req resource.Upd
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
 		return
 	}
-
-	dataStr := strings.TrimSpace(string(dataBytes))
-
-	// If no fields have changed, skip the update and just refresh from API
-	if dataStr == "{}" || dataStr == "null" || len(dataBytes) == 0 {
-		// No changes to send - just read current state
-		res := new(http.Response)
-		_, err := r.client.Cloud.LoadBalancers.Get(
-			ctx,
-			data.ID.ValueString(),
-			cloud.LoadBalancerGetParams{
-				ProjectID: params.ProjectID,
-				RegionID:  params.RegionID,
-			},
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to read load balancer", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize response", err.Error())
-			return
-		}
-		if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-			data.Tags = tags
-		}
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
-	}
-
-	// Call Update - note: API returns empty vrrp_ips despite docs claiming otherwise
+	res := new(http.Response)
 	_, err = r.client.Cloud.LoadBalancers.Update(
 		ctx,
 		data.ID.ValueString(),
 		params,
 		option.WithRequestBody("application/json", dataBytes),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to update load balancer", err.Error())
-		return
-	}
-
-	// IMPORTANT: The PATCH endpoint returns vrrp_ips: [] (empty array) even though docs say otherwise.
-	// We must do an explicit GET to retrieve all computed fields including vrrp_ips.
-	// This matches the old provider behavior: resourceLoadBalancerV2Read(ctx, d, m)
-	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Get(
-		ctx,
-		data.ID.ValueString(),
-		cloud.LoadBalancerGetParams{
-			ProjectID: params.ProjectID,
-			RegionID:  params.RegionID,
-		},
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -257,9 +152,6 @@ func (r *CloudLoadBalancerResource) Update(ctx context.Context, req resource.Upd
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -302,14 +194,10 @@ func (r *CloudLoadBalancerResource) Read(ctx context.Context, req resource.ReadR
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
@@ -334,7 +222,7 @@ func (r *CloudLoadBalancerResource) Delete(ctx context.Context, req resource.Del
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.LoadBalancers.DeleteAndPoll(
+	_, err := r.client.Cloud.LoadBalancers.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -390,27 +278,6 @@ func (r *CloudLoadBalancerResource) ImportState(ctx context.Context, req resourc
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-
-	if tags, ok := custom.ConvertAPITagsToCustomfieldMap(ctx, bytes); ok {
-		data.Tags = tags
-	}
-
-	// Populate flavor from the nested flavor object in API response.
-	// The API returns flavor as {"flavor_id": "...", "flavor_name": "lb1-1-2", ...}
-	// but Terraform expects just the flavor name string.
-	// Without this, terraform plan after import would show flavor changing from null
-	// to the config value, triggering an unnecessary resize operation.
-	// See: GCLOUD2-20778
-	if data.Flavor.IsNull() || data.Flavor.IsUnknown() {
-		var rawResponse struct {
-			Flavor *struct {
-				FlavorName string `json:"flavor_name"`
-			} `json:"flavor"`
-		}
-		if err := json.Unmarshal(bytes, &rawResponse); err == nil && rawResponse.Flavor != nil && rawResponse.Flavor.FlavorName != "" {
-			data.Flavor = types.StringValue(rawResponse.Flavor.FlavorName)
-		}
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

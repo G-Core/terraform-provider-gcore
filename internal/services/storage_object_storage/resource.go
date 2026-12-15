@@ -70,7 +70,7 @@ func (r *StorageObjectStorageResource) Create(ctx context.Context, req resource.
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Storage.ObjectStorages.NewAndPoll(
+	_, err = r.client.Storage.ObjectStorages.New(
 		ctx,
 		storage.ObjectStorageNewParams{},
 		option.WithRequestBody("application/json", dataBytes),
@@ -140,7 +140,7 @@ func (r *StorageObjectStorageResource) Delete(ctx context.Context, req resource.
 		return
 	}
 
-	err := r.client.Storage.ObjectStorages.DeleteAndPoll(
+	err := r.client.Storage.ObjectStorages.Delete(
 		ctx,
 		data.ID.ValueInt64(),
 		storage.ObjectStorageDeleteParams{},

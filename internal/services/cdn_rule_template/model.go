@@ -5,6 +5,7 @@ package cdn_rule_template
 import (
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
+	"github.com/hashicorp/terraform-plugin-framework-jsontypes/jsontypes"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
@@ -321,7 +322,7 @@ type CDNRuleTemplateOptionsSliceModel struct {
 }
 
 type CDNRuleTemplateOptionsSniModel struct {
-	CustomHostname types.String `tfsdk:"custom_hostname" json:"custom_hostname,computed_optional"`
+	CustomHostname types.String `tfsdk:"custom_hostname" json:"custom_hostname,required"`
 	Enabled        types.Bool   `tfsdk:"enabled" json:"enabled,required"`
 	SniType        types.String `tfsdk:"sni_type" json:"sni_type,computed_optional"`
 }
@@ -343,8 +344,8 @@ type CDNRuleTemplateOptionsStaticResponseHeadersValueModel struct {
 }
 
 type CDNRuleTemplateOptionsStaticHeadersModel struct {
-	Enabled types.Bool                  `tfsdk:"enabled" json:"enabled,required"`
-	Value   customfield.MetaStringValue `tfsdk:"value" json:"value,required"`
+	Enabled types.Bool           `tfsdk:"enabled" json:"enabled,required"`
+	Value   jsontypes.Normalized `tfsdk:"value" json:"value,required"`
 }
 
 type CDNRuleTemplateOptionsStaticRequestHeadersModel struct {

@@ -6,15 +6,16 @@ import (
 	"context"
 
 	"github.com/G-Core/terraform-provider-gcore/internal/customfield"
-	"github.com/G-Core/terraform-provider-gcore/internal/planmodifiers"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
+	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
@@ -54,6 +55,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Validators: []validator.Int64{
 					int64validator.AtLeast(1),
 				},
+				PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()},
 			},
 			"type_name": schema.StringAttribute{
 				Description: "Standard file share type\nAvailable values: \"standard\", \"ddn\", \"vast\".",
@@ -68,35 +70,60 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				},
 				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
 			},
-			"access_rule_ids": schema.ListAttribute{
-				Description: "List of access rules IDs associated with the file share",
+			"volume_type": schema.StringAttribute{
+				Description:        "Deprecated. Use `type_name` instead.\nAvailable values: \"default_share_type\", \"ddn_share_type\", \"vast_share_type\".",
+				Computed:           true,
+				Optional:           true,
+				DeprecationMessage: "This attribute is deprecated.",
+				Validators: []validator.String{
+					stringvalidator.OneOfCaseInsensitive(
+						"default_share_type",
+						"ddn_share_type",
+						"vast_share_type",
+					),
+				},
+				PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplaceIfConfigured()},
+			},
+			"access": schema.ListNestedAttribute{
+				Description: "Access Rules",
 				Computed:    true,
-				CustomType:  customfield.NewListType[types.String](ctx),
-				ElementType: types.StringType,
+				Optional:    true,
+				CustomType:  customfield.NewNestedObjectListType[CloudFileShareAccessModel](ctx),
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"access_mode": schema.StringAttribute{
+							Description: "Access mode\nAvailable values: \"ro\", \"rw\".",
+							Required:    true,
+							Validators: []validator.String{
+								stringvalidator.OneOfCaseInsensitive("ro", "rw"),
+							},
+						},
+						"ip_address": schema.StringAttribute{
+							Description: "Source IP or network",
+							Required:    true,
+						},
+					},
+				},
+				PlanModifiers: []planmodifier.List{listplanmodifier.RequiresReplaceIfConfigured()},
 			},
 			"network": schema.SingleNestedAttribute{
-				Description: "File share network configuration. Required when `type_name` is `standard`. Not accepted for `vast` and `ddn` shares, which get their network from the API.",
+				Description: "File share network configuration",
 				Computed:    true,
 				Optional:    true,
 				CustomType:  customfield.NewNestedObjectType[CloudFileShareNetworkModel](ctx),
 				Attributes: map[string]schema.Attribute{
 					"network_id": schema.StringAttribute{
-						Description:   "Network ID. Required when `network` is set. Changing it replaces the file share.",
-						Computed:      true,
-						Optional:      true,
-						PlanModifiers: []planmodifier.String{stringplanmodifier.RequiresReplace()},
+						Description: "Network ID.",
+						Computed:    true,
+						Optional:    true,
 					},
 					"subnet_id": schema.StringAttribute{
 						Description: "Subnetwork ID. If the subnet is not selected, it will be selected automatically.",
 						Computed:    true,
 						Optional:    true,
-						PlanModifiers: []planmodifier.String{
-							stringplanmodifier.UseStateForUnknown(),
-							stringplanmodifier.RequiresReplaceIfConfigured(),
-						},
 					},
 				},
-				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
+				PlanModifiers: []planmodifier.Object{objectplanmodifier.RequiresReplaceIfConfigured()},
 			},
 			"name": schema.StringAttribute{
 				Description: "File share name",
@@ -122,7 +149,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Validators: []validator.Int64{
 							int64validator.Between(0, 2147483647),
 						},
-						PlanModifiers: []planmodifier.Int64{planmodifiers.Int64UseStateForUnknownInclNull()},
 					},
 					"uid": schema.Int64Attribute{
 						Description: "When set created file share will be owned by group with given UID",
@@ -131,7 +157,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Validators: []validator.Int64{
 							int64validator.Between(0, 2147483647),
 						},
-						PlanModifiers: []planmodifier.Int64{planmodifiers.Int64UseStateForUnknownInclNull()},
 					},
 					"allowed_characters": schema.StringAttribute{
 						Description: "Determines which characters are allowed in file names. Choose between:\n  - Lowest Common Denominator (LCD), allows only characters allowed by all VAST Cluster-supported protocols\n  - Native Protocol Limit (NPL), imposes no limitation beyond that of the client protocol.\nAvailable values: \"LCD\", \"NPL\".",
@@ -140,7 +165,7 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Validators: []validator.String{
 							stringvalidator.OneOfCaseInsensitive("LCD", "NPL"),
 						},
-						PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateForUnknownInclNull()},
+						Default: stringdefault.StaticString("LCD"),
 					},
 					"path_length": schema.StringAttribute{
 						Description: "Affects the maximum limit of file path component name length. Choose between:\n  - Lowest Common Denominator (LCD), imposes the lowest common denominator file length limit of all VAST Cluster-supported protocols. With this option, the limitation on the length of a single component of the path is 255 characters\n  - Native Protocol Limit (NPL), imposes no limitation beyond that of the client protocol.\nAvailable values: \"LCD\", \"NPL\".",
@@ -149,10 +174,10 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 						Validators: []validator.String{
 							stringvalidator.OneOfCaseInsensitive("LCD", "NPL"),
 						},
-						PlanModifiers: []planmodifier.String{planmodifiers.StringUseStateForUnknownInclNull()},
+						Default: stringdefault.StaticString("LCD"),
 					},
 					"quota": schema.SingleNestedAttribute{
-						Description: "Default user and group quotas. If you omit `quota`, Terraform keeps the quotas that the file share has. Set `quota = {}` to remove both defaults from an existing file share. To create a file share without default quotas, omit `quota`. Terraform never disables quotas, because that also removes the overrides for specified users and groups, which Terraform does not manage.",
+						Description: "Default user and group quotas. Use the update request to add quotas for specified users and groups after they write to the file share.",
 						Computed:    true,
 						Optional:    true,
 						CustomType:  customfield.NewNestedObjectType[CloudFileShareShareSettingsQuotaModel](ctx),
@@ -171,7 +196,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									"grace_period": schema.StringAttribute{
 										Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.",
 										Optional:    true,
-										Validators:  []validator.String{gracePeriodValidator{}},
 									},
 									"soft_limit": schema.Int64Attribute{
 										Description: "Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.",
@@ -196,7 +220,6 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 									"grace_period": schema.StringAttribute{
 										Description: "Time after the usage goes above `soft_limit`, in the `D HH:MM:SS` format. The maximum is 365 days. You must also specify `soft_limit`.",
 										Optional:    true,
-										Validators:  []validator.String{gracePeriodValidator{}},
 									},
 									"soft_limit": schema.Int64Attribute{
 										Description: "Capacity in bytes that starts the grace period. Write operations fail when the grace period ends and the usage is still above this limit. It must not be more than `hard_limit`.",
@@ -208,25 +231,20 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 								},
 							},
 						},
-						// Omitting quota must keep the state value. Planning null
-						// would send quota: null, which disables quotas and removes
-						// all defaults and overrides permanently.
-						PlanModifiers: []planmodifier.Object{planmodifiers.ObjectUseStateForUnknownInclNull()},
 					},
 					"root_squash": schema.BoolAttribute{
-						Description:   "Enables or disables root squash for NFS clients.\n  - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.\n  - If `false`, root squash is disabled: the NFS client `root` user retains root privileges. Use this option if you trust the root user not to perform operations that will corrupt data.",
-						Computed:      true,
-						Optional:      true,
-						PlanModifiers: []planmodifier.Bool{planmodifiers.BoolUseStateForUnknownInclNull()},
+						Description: "Enables or disables root squash for NFS clients.\n  - If `true`, root squash is enabled: the root user is mapped to nobody for all file and folder management operations on the export.\n  - If `false`, root squash is disabled: the NFS client `root` user retains root privileges. Use this option if you trust the root user not to perform operations that will corrupt data.",
+						Computed:    true,
+						Optional:    true,
+						Default:     booldefault.StaticBool(true),
 					},
 					"trash_access": schema.BoolAttribute{
-						Description:   "Enables or disables access to the hidden `.vast_trash` folder of the share.\n  - If `false`, the folder is not accessible.\n  - If `true`, clients within the share's access range can move files and folders to `.vast_trash` for asynchronous deletion, which is much faster than deleting large directory trees in place.\n\nRequires `root_squash` to be disabled, because VAST ignores trash folder access for hosts that are under root squash.",
-						Computed:      true,
-						Optional:      true,
-						PlanModifiers: []planmodifier.Bool{planmodifiers.BoolUseStateForUnknownInclNull()},
+						Description: "Enables or disables access to the hidden `.vast_trash` folder of the share.\n  - If `false`, the folder is not accessible.\n  - If `true`, clients within the share's access range can move files and folders to `.vast_trash` for asynchronous deletion, which is much faster than deleting large directory trees in place.\n\nRequires `root_squash` to be disabled, because VAST ignores trash folder access for hosts that are under root squash.",
+						Computed:    true,
+						Optional:    true,
+						Default:     booldefault.StaticBool(false),
 					},
 				},
-				PlanModifiers: []planmodifier.Object{objectplanmodifier.UseStateForUnknown()},
 			},
 			"connection_point": schema.StringAttribute{
 				Description: "Connection point. Can be null during File share creation",
@@ -237,9 +255,8 @@ func ResourceSchema(ctx context.Context) schema.Schema {
 				Computed:    true,
 			},
 			"creator_task_id": schema.StringAttribute{
-				Description:   "Task that created this entity",
-				Computed:      true,
-				PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()},
+				Description: "Task that created this entity",
+				Computed:    true,
 			},
 			"network_id": schema.StringAttribute{
 				Description:        "Deprecated. Use `network.network_id` instead. Network ID.",
@@ -314,93 +331,5 @@ func (r *CloudFileShareResource) Schema(ctx context.Context, req resource.Schema
 }
 
 func (r *CloudFileShareResource) ConfigValidators(_ context.Context) []resource.ConfigValidator {
-	return []resource.ConfigValidator{
-		&typeNameShareSettingsValidator{},
-		&typeNameNetworkValidator{},
-		&quotaValidator{},
-	}
-}
-
-type typeNameShareSettingsValidator struct{}
-
-func (v *typeNameShareSettingsValidator) Description(_ context.Context) string {
-	return "share_settings is only allowed when type_name is 'vast'"
-}
-
-func (v *typeNameShareSettingsValidator) MarkdownDescription(ctx context.Context) string {
-	return v.Description(ctx)
-}
-
-func (v *typeNameShareSettingsValidator) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var config CloudFileShareModel
-
-	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// If share_settings is provided but type_name is not "vast", add error
-	if !config.ShareSettings.IsNull() && !config.ShareSettings.IsUnknown() {
-		typeName := config.TypeName.ValueString()
-		if typeName != "" && typeName != "vast" {
-			resp.Diagnostics.AddAttributeError(
-				path.Root("share_settings"),
-				"Invalid Attribute Combination",
-				"share_settings can only be provided when type_name is 'vast'",
-			)
-		}
-	}
-}
-
-type typeNameNetworkValidator struct{}
-
-func (v *typeNameNetworkValidator) Description(_ context.Context) string {
-	return "network is only allowed when type_name is 'standard'"
-}
-
-func (v *typeNameNetworkValidator) MarkdownDescription(ctx context.Context) string {
-	return v.Description(ctx)
-}
-
-func (v *typeNameNetworkValidator) ValidateResource(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
-	var config CloudFileShareModel
-
-	resp.Diagnostics.Append(req.Config.Get(ctx, &config)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// An unknown value (e.g. from a variable) cannot be checked until apply
-	if config.Network.IsNull() || config.Network.IsUnknown() {
-		return
-	}
-
-	// network_id is computed so that a share without a network block keeps the
-	// one the API returns, but a configured block still needs it
-	var networkID types.String
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("network").AtName("network_id"), &networkID)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-	if networkID.IsNull() {
-		resp.Diagnostics.AddAttributeError(
-			path.Root("network").AtName("network_id"),
-			"Missing Required Attribute",
-			"network_id is required when network is provided",
-		)
-	}
-
-	if config.TypeName.IsUnknown() {
-		return
-	}
-
-	// If network is provided but type_name is not "standard", add error
-	typeName := config.TypeName.ValueString()
-	if typeName != "" && typeName != "standard" {
-		resp.Diagnostics.AddAttributeError(
-			path.Root("network"),
-			"Invalid Attribute Combination",
-			"network can only be provided when type_name is 'standard'",
-		)
-	}
+	return []resource.ConfigValidator{}
 }

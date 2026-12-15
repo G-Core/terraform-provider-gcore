@@ -81,7 +81,7 @@ func (r *CloudLoadBalancerPoolHealthMonitorResource) Create(ctx context.Context,
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Pools.HealthMonitors.NewAndPoll(
+	_, err = r.client.Cloud.LoadBalancers.Pools.HealthMonitors.New(
 		ctx,
 		data.PoolID.ValueString(),
 		params,
@@ -136,7 +136,7 @@ func (r *CloudLoadBalancerPoolHealthMonitorResource) Update(ctx context.Context,
 		return
 	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Pools.HealthMonitors.UpdateAndPoll(
+	_, err = r.client.Cloud.LoadBalancers.Pools.HealthMonitors.Update(
 		ctx,
 		data.PoolID.ValueString(),
 		params,
@@ -223,7 +223,7 @@ func (r *CloudLoadBalancerPoolHealthMonitorResource) Delete(ctx context.Context,
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.LoadBalancers.Pools.HealthMonitors.DeleteAndPoll(
+	err := r.client.Cloud.LoadBalancers.Pools.HealthMonitors.Delete(
 		ctx,
 		data.PoolID.ValueString(),
 		params,

@@ -14,7 +14,6 @@ import (
 	"github.com/G-Core/terraform-provider-gcore/internal/apijson"
 	"github.com/G-Core/terraform-provider-gcore/internal/importpath"
 	"github.com/G-Core/terraform-provider-gcore/internal/logging"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
@@ -65,13 +64,6 @@ func (r *CDNCertificateResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	// Write-only fields are null in plan; read from config
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ssl_certificate_wo"), &data.SslCertificate)...)
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ssl_private_key_wo"), &data.SslPrivateKey)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
 	dataBytes, err := data.MarshalJSON()
 	if err != nil {
 		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
@@ -96,53 +88,11 @@ func (r *CDNCertificateResource) Create(ctx context.Context, req resource.Create
 		return
 	}
 
-	data.SslID = data.ID
-
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
 
 func (r *CDNCertificateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *CDNCertificateModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// Write-only fields are null in plan; read from config
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ssl_certificate_wo"), &data.SslCertificate)...)
-	resp.Diagnostics.Append(req.Config.GetAttribute(ctx, path.Root("ssl_private_key_wo"), &data.SslPrivateKey)...)
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-	res := new(http.Response)
-	_, err = r.client.CDN.Certificates.Replace(
-		ctx,
-		data.SslID.ValueInt64(),
-		cdn.CertificateReplaceParams{},
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to make http request", err.Error())
-		return
-	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Update is not supported for this resource
 }
 
 func (r *CDNCertificateResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -205,23 +155,23 @@ func (r *CDNCertificateResource) Delete(ctx context.Context, req resource.Delete
 func (r *CDNCertificateResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
 	var data = new(CDNCertificateModel)
 
-	var pathSslID int64
+	path := int64(0)
 	diags := importpath.ParseImportID(
 		req.ID,
 		"<ssl_id>",
-		&pathSslID,
+		&path,
 	)
 	resp.Diagnostics.Append(diags...)
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
-	data.SslID = types.Int64Value(pathSslID)
+	data.ID = types.Int64Value(path)
 
 	res := new(http.Response)
 	_, err := r.client.CDN.Certificates.Get(
 		ctx,
-		pathSslID,
+		path,
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -234,14 +184,6 @@ func (r *CDNCertificateResource) ImportState(ctx context.Context, req resource.I
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-
-	data.SslID = data.ID
-
-	// validate_root_ca has no_refresh tag so Unmarshal skips it.
-	// Set to schema default to avoid drift from Default(false).
-	if data.ValidateRootCa.IsNull() || data.ValidateRootCa.IsUnknown() {
-		data.ValidateRootCa = types.BoolValue(false)
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)

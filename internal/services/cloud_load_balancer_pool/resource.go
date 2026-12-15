@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
 
 	"github.com/G-Core/gcore-go"
 	"github.com/G-Core/gcore-go/cloud"
@@ -66,17 +65,7 @@ func (r *CloudLoadBalancerPoolResource) Create(ctx context.Context, req resource
 		return
 	}
 
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-
 	params := cloud.LoadBalancerPoolNewParams{}
-	if err := params.UnmarshalJSON(dataBytes); err != nil {
-		resp.Diagnostics.AddError("failed to deserialize into params", err.Error())
-		return
-	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -86,10 +75,16 @@ func (r *CloudLoadBalancerPoolResource) Create(ctx context.Context, req resource
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
+	dataBytes, err := data.MarshalJSON()
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
 	res := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Pools.NewAndPoll(
+	_, err = r.client.Cloud.LoadBalancers.Pools.New(
 		ctx,
 		params,
+		option.WithRequestBody("application/json", dataBytes),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -101,10 +96,6 @@ func (r *CloudLoadBalancerPoolResource) Create(ctx context.Context, req resource
 	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-		return
-	}
-	resp.Diagnostics.Append(backfillParentIDs(ctx, data)...)
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -128,55 +119,7 @@ func (r *CloudLoadBalancerPoolResource) Update(ctx context.Context, req resource
 		return
 	}
 
-	dataBytes, err := data.MarshalJSONForUpdate(*state)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-
-	dataStr := strings.TrimSpace(string(dataBytes))
-
-	// If no fields have changed, skip the update and just refresh from API
-	if dataStr == "{}" || dataStr == "null" || len(dataBytes) == 0 {
-		// No changes to send - just read current state
-		getParams := cloud.LoadBalancerPoolGetParams{}
-		if !data.ProjectID.IsNull() {
-			getParams.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
-		}
-		if !data.RegionID.IsNull() {
-			getParams.RegionID = param.NewOpt(data.RegionID.ValueInt64())
-		}
-		res := new(http.Response)
-		_, err := r.client.Cloud.LoadBalancers.Pools.Get(
-			ctx,
-			data.ID.ValueString(),
-			getParams,
-			option.WithResponseBodyInto(&res),
-			option.WithMiddleware(logging.Middleware(ctx)),
-		)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to read pool", err.Error())
-			return
-		}
-		bytes, _ := io.ReadAll(res.Body)
-		err = apijson.UnmarshalComputed(bytes, &data)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to deserialize response", err.Error())
-			return
-		}
-		resp.Diagnostics.Append(backfillParentIDs(ctx, data)...)
-		if resp.Diagnostics.HasError() {
-			return
-		}
-		resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
-		return
-	}
-
 	params := cloud.LoadBalancerPoolUpdateParams{}
-	if err := params.UnmarshalJSON(dataBytes); err != nil {
-		resp.Diagnostics.AddError("failed to deserialize into params", err.Error())
-		return
-	}
 
 	if !data.ProjectID.IsNull() {
 		params.ProjectID = param.NewOpt(data.ProjectID.ValueInt64())
@@ -186,26 +129,28 @@ func (r *CloudLoadBalancerPoolResource) Update(ctx context.Context, req resource
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	resUpdate := new(http.Response)
-	_, err = r.client.Cloud.LoadBalancers.Pools.UpdateAndPoll(
+	dataBytes, err := data.MarshalJSONForUpdate(*state)
+	if err != nil {
+		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
+		return
+	}
+	res := new(http.Response)
+	_, err = r.client.Cloud.LoadBalancers.Pools.Update(
 		ctx,
 		data.ID.ValueString(),
 		params,
-		option.WithResponseBodyInto(&resUpdate),
+		option.WithRequestBody("application/json", dataBytes),
+		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to make http request", err.Error())
 		return
 	}
-	bytesUpdate, _ := io.ReadAll(resUpdate.Body)
-	err = apijson.UnmarshalComputed(bytesUpdate, &data)
+	bytes, _ := io.ReadAll(res.Body)
+	err = apijson.UnmarshalComputed(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-		return
-	}
-	resp.Diagnostics.Append(backfillParentIDs(ctx, data)...)
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -249,13 +194,9 @@ func (r *CloudLoadBalancerPoolResource) Read(ctx context.Context, req resource.R
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-		return
-	}
-	resp.Diagnostics.Append(refreshParentIDs(ctx, data)...)
-	if resp.Diagnostics.HasError() {
 		return
 	}
 
@@ -281,7 +222,7 @@ func (r *CloudLoadBalancerPoolResource) Delete(ctx context.Context, req resource
 		params.RegionID = param.NewOpt(data.RegionID.ValueInt64())
 	}
 
-	err := r.client.Cloud.LoadBalancers.Pools.DeleteAndPoll(
+	_, err := r.client.Cloud.LoadBalancers.Pools.Delete(
 		ctx,
 		data.ID.ValueString(),
 		params,
@@ -336,11 +277,6 @@ func (r *CloudLoadBalancerPoolResource) ImportState(ctx context.Context, req res
 	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-		return
-	}
-
-	resp.Diagnostics.Append(refreshParentIDs(ctx, data)...)
-	if resp.Diagnostics.HasError() {
 		return
 	}
 

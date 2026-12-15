@@ -46,6 +46,7 @@ Available values: "DEGRADED", "DRAINING", "ERROR", "NO_MONITOR", "OFFLINE", "ONL
 Available values: "created_at.asc", "created_at.desc", "flavor.asc", "flavor.desc", "name.asc", "name.desc", "operating_status.asc", "operating_status.desc", "provisioning_status.asc", "provisioning_status.desc", "updated_at.asc", "updated_at.desc", "vip_address.asc", "vip_address.desc", "vip_ip_family.asc", "vip_ip_family.desc".
 - `provisioning_status` (String) Filter by provisioning (lifecycle) status
 Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELETE", "PENDING_UPDATE".
+- `show_stats` (Boolean) Show statistics
 - `tag_key` (List of String) Optional. Filter by tag keys. ?`tag_key`=key1&`tag_key`=key2
 - `tag_key_value` (String) Optional. Filter by tag key-value pairs.
 - `with_ddos` (Boolean) Show Advanced DDoS protection profile, if exists
@@ -78,7 +79,9 @@ Available values: "L2", "L3".
 Available values: "ACTIVE", "DELETED", "ERROR", "PENDING_CREATE", "PENDING_DELETE", "PENDING_UPDATE".
 - `region` (String) Region name
 - `region_id` (Number) Region ID
+- `stats` (Attributes) Statistics of load balancer. Null unless requested via `show_stats`. (see [below for nested schema](#nestedatt--items--stats))
 - `tags` (Attributes List) List of key-value tags associated with the resource. A tag is a key-value pair that can be associated with a resource, enabling efficient filtering and grouping for better organization and management. Some tags are read-only and cannot be modified by the user. Tags are also integrated with cost reports, allowing cost data to be filtered based on tag keys or values. (see [below for nested schema](#nestedatt--items--tags))
+- `task_id` (String) The UUID of the active task that currently holds a lock on the resource. This lock prevents concurrent modifications to ensure consistency. If `null`, the resource is not locked.
 - `updated_at` (String) Datetime when the load balancer was last updated. Null until the first update.
 - `vip_address` (String) Load balancer IP address
 - `vip_fqdn` (String) Fully qualified domain name for the load balancer VIP. Null when no FQDN is assigned.
@@ -217,6 +220,18 @@ Read-Only:
 
 - `period` (Number) Duration of days for which logs must be kept.
 
+
+
+<a id="nestedatt--items--stats"></a>
+### Nested Schema for `items.stats`
+
+Read-Only:
+
+- `active_connections` (Number) Currently active connections
+- `bytes_in` (Number) Total bytes received
+- `bytes_out` (Number) Total bytes sent
+- `request_errors` (Number) Total requests that were unable to be fulfilled
+- `total_connections` (Number) Total connections handled
 
 
 <a id="nestedatt--items--tags"></a>

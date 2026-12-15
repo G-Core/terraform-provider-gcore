@@ -74,10 +74,6 @@ func (r *FastedgeTemplateResource) Create(ctx context.Context, req resource.Crea
 		ctx,
 		fastedge.TemplateNewParams{},
 		option.WithRequestBody("application/json", dataBytes),
-		// The API rejects a body without "owned" and ignores the value sent.
-		// It also rejects readOnly properties in a request, so drop this
-		// line once the API marks "owned" readOnly.
-		option.WithJSONSet("owned", true),
 		option.WithResponseBodyInto(&res),
 		option.WithMiddleware(logging.Middleware(ctx)),
 	)
@@ -96,46 +92,7 @@ func (r *FastedgeTemplateResource) Create(ctx context.Context, req resource.Crea
 }
 
 func (r *FastedgeTemplateResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
-	var data *FastedgeTemplateModel
-	var state *FastedgeTemplateModel
-
-	resp.Diagnostics.Append(req.Plan.Get(ctx, &data)...)
-	resp.Diagnostics.Append(req.State.Get(ctx, &state)...)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	// PUT replaces the template: send the full body. The API rejects the
-	// explicit nulls MarshalJSONForUpdate emits for attributes removed from
-	// the configuration, and clears any attribute the body leaves out.
-	dataBytes, err := data.MarshalJSON()
-	if err != nil {
-		resp.Diagnostics.AddError("failed to serialize http request", err.Error())
-		return
-	}
-	res := new(http.Response)
-	_, err = r.client.Fastedge.Templates.Replace(
-		ctx,
-		data.ID.ValueInt64(),
-		fastedge.TemplateReplaceParams{},
-		option.WithRequestBody("application/json", dataBytes),
-		option.WithJSONSet("owned", true),
-		option.WithResponseBodyInto(&res),
-		option.WithMiddleware(logging.Middleware(ctx)),
-	)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to make http request", err.Error())
-		return
-	}
-	bytes, _ := io.ReadAll(res.Body)
-	err = apijson.UnmarshalComputed(bytes, &data)
-	if err != nil {
-		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
-		return
-	}
-
-	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
+	// Update is not supported for this resource
 }
 
 func (r *FastedgeTemplateResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -164,15 +121,11 @@ func (r *FastedgeTemplateResource) Read(ctx context.Context, req resource.ReadRe
 		return
 	}
 	bytes, _ := io.ReadAll(res.Body)
-	// Save id since the GET response does not include it.
-	savedID := data.ID
-	// Use UnmarshalComputed to preserve required/optional fields from state
-	err = apijson.UnmarshalComputed(bytes, &data)
+	err = apijson.Unmarshal(bytes, &data)
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
 	}
-	data.ID = savedID
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
 }
@@ -232,33 +185,6 @@ func (r *FastedgeTemplateResource) ImportState(ctx context.Context, req resource
 	if err != nil {
 		resp.Diagnostics.AddError("failed to deserialize http request", err.Error())
 		return
-	}
-	// Restore ID since the GET response does not include it
-	data.ID = types.Int64Value(path)
-	// Normalize API response values to match Terraform conventions:
-	// - The API returns "" for unset optional strings (metadata, descr),
-	//   but Terraform configs use null when these are not specified.
-	// - The API returns null for empty params array, but Terraform uses [].
-	// Without this, import causes drift (see GCLOUD2-23812).
-	if data.Params == nil {
-		emptyParams := make([]*FastedgeTemplateParamsModel, 0)
-		data.Params = &emptyParams
-	} else {
-		for _, p := range *data.Params {
-			if p.Metadata.ValueString() == "" {
-				p.Metadata = types.StringNull()
-			}
-			if p.Descr.ValueString() == "" {
-				p.Descr = types.StringNull()
-			}
-		}
-	}
-	// Also normalize top-level optional strings
-	if data.ShortDescr.ValueString() == "" {
-		data.ShortDescr = types.StringNull()
-	}
-	if data.LongDescr.ValueString() == "" {
-		data.LongDescr = types.StringNull()
 	}
 
 	resp.Diagnostics.Append(resp.State.Set(ctx, &data)...)
