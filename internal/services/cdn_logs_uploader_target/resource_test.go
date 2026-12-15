@@ -151,7 +151,7 @@ func TestAccCDNLogsUploaderTarget_sftp(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("storage_type"), knownvalue.StringExact("sftp")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("hostname"), knownvalue.StringExact("sftp.example.com")),
+						tfjsonpath.New("config").AtMapKey("hostname"), knownvalue.StringExact("example.com")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("user"), knownvalue.StringExact("loguser")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
@@ -176,7 +176,7 @@ func TestAccCDNLogsUploaderTarget_sftp(t *testing.T) {
 				Config: testAccCDNLogsUploaderTargetSFTPKeyConfig(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("hostname"), knownvalue.StringExact("sftp-key.example.com")),
+						tfjsonpath.New("config").AtMapKey("hostname"), knownvalue.StringExact("example.net")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("user"), knownvalue.StringExact("keyuser")),
 					compareIDSame.AddStateValue(
@@ -214,7 +214,7 @@ func TestAccCDNLogsUploaderTarget_ftp(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("storage_type"), knownvalue.StringExact("ftp")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("hostname"), knownvalue.StringExact("ftp.example.com")),
+						tfjsonpath.New("config").AtMapKey("hostname"), knownvalue.StringExact("example.com")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("user"), knownvalue.StringExact("ftpuser")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
@@ -255,7 +255,7 @@ func TestAccCDNLogsUploaderTarget_http(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("content_type"), knownvalue.StringExact("json")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("upload").AtMapKey("url"), knownvalue.StringExact("https://logs.example.com/upload")),
+						tfjsonpath.New("config").AtMapKey("upload").AtMapKey("url"), knownvalue.StringExact("https://example.com/upload")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("upload").AtMapKey("method"), knownvalue.StringExact("POST")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
@@ -288,7 +288,7 @@ func TestAccCDNLogsUploaderTarget_http(t *testing.T) {
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("content_type"), knownvalue.StringExact("text")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("upload").AtMapKey("url"), knownvalue.StringExact("https://logs-v2.example.com/upload")),
+						tfjsonpath.New("config").AtMapKey("upload").AtMapKey("url"), knownvalue.StringExact("https://example.net/upload")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("config").AtMapKey("upload").AtMapKey("method"), knownvalue.StringExact("PUT")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
@@ -313,9 +313,9 @@ func TestAccCDNLogsUploaderTarget_http(t *testing.T) {
 				Config: testAccCDNLogsUploaderTargetHTTPFullConfig(rName),
 				ConfigStateChecks: []statecheck.StateCheck{
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("append").AtMapKey("url"), knownvalue.StringExact("https://logs.example.com/append")),
+						tfjsonpath.New("config").AtMapKey("append").AtMapKey("url"), knownvalue.StringExact("https://example.com/append")),
 					statecheck.ExpectKnownValue("gcore_cdn_logs_uploader_target.test",
-						tfjsonpath.New("config").AtMapKey("retry").AtMapKey("url"), knownvalue.StringExact("https://logs.example.com/retry")),
+						tfjsonpath.New("config").AtMapKey("retry").AtMapKey("url"), knownvalue.StringExact("https://example.com/retry")),
 					compareIDSame.AddStateValue(
 						"gcore_cdn_logs_uploader_target.test",
 						tfjsonpath.New("id"),
@@ -494,7 +494,7 @@ resource "gcore_cdn_logs_uploader_target" "test" {
   storage_type = "sftp"
 
   config = {
-    hostname        = "sftp.example.com"
+    hostname        = "example.com"
     user            = "loguser"
     password        = "acctest-sftp-password"
     directory       = "/uploads/logs"
@@ -510,7 +510,7 @@ resource "gcore_cdn_logs_uploader_target" "test" {
   storage_type = "sftp"
 
   config = {
-    hostname        = "sftp-key.example.com"
+    hostname        = "example.net"
     user            = "keyuser"
     private_key     = "-----BEGIN OPENSSH PRIVATE KEY-----\nfake-key-content\n-----END OPENSSH PRIVATE KEY-----"
     key_passphrase  = "acctest-passphrase"
@@ -527,7 +527,7 @@ resource "gcore_cdn_logs_uploader_target" "test" {
   storage_type = "ftp"
 
   config = {
-    hostname        = "ftp.example.com"
+    hostname        = "example.com"
     user            = "ftpuser"
     password        = "acctest-ftp-password"
     directory       = "/logs"
@@ -547,7 +547,7 @@ resource "gcore_cdn_logs_uploader_target" "test" {
     content_type = "json"
 
     upload = {
-      url             = "https://logs.example.com/upload"
+      url             = "https://example.com/upload"
       method          = "POST"
       timeout_seconds = 60
       use_compression = true
@@ -565,12 +565,12 @@ resource "gcore_cdn_logs_uploader_target" "test" {
     }
 
     append = {
-      url    = "https://logs.example.com/append"
+      url    = "https://example.com/append"
       method = "PUT"
     }
 
     retry = {
-      url             = "https://logs.example.com/retry"
+      url             = "https://example.com/retry"
       timeout_seconds = 10
     }
 
@@ -620,7 +620,7 @@ resource "gcore_cdn_logs_uploader_target" "test" {
     content_type = "text"
 
     upload = {
-      url             = "https://logs-v2.example.com/upload"
+      url             = "https://example.net/upload"
       method          = "PUT"
       timeout_seconds = 120
       use_compression = false
