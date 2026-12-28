@@ -39,7 +39,7 @@ resource "gcore_cdn_resource" "cdn_example_com" {
 
 resource "gcore_cdn_applied_preset" "demo_preset" {
   preset_id = data.gcore_cdn_preset.live_streaming.id
-  object_id = gcore_cdn_resource.demo_resource.id
+  object_id = gcore_cdn_resource.cdn_example_com.id
 }
 ```
 
